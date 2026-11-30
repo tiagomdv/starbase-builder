@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0.20.1-iterate · design — starbase-builder</title>
+  <style>
+    :root {
+      --bg: #1c2118; --panel: #2a2218; --panel2: #221c14; --border: #5a4830;
+      --text: #e8d9b0; --muted: #a89878; --accent: #d4a84b; --link: #e8c56a; --code: #c4e08a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; line-height: 1.55; }
+    .wrap { max-width: 1340px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+    .doc-hero { background: var(--panel); border: 1px solid var(--border); border-radius: 0.85rem; padding: 1.15rem 1.25rem 1.25rem; margin-bottom: 1.25rem; }
+    .doc-hero h1 { font-size: 1.55rem; font-weight: 650; color: #f5edd8; margin: 0.35rem 0 0.4rem; }
+    .doc-hero .lede { margin: 0; font-size: 0.9rem; color: var(--muted); max-width: 62rem; }
+    .role { margin: 0 0 12px; padding: 12px 14px; background: #24180f; color: #f4ead8; border-left: 6px solid #c45c26; font: 15px/1.45 system-ui, sans-serif; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #3a2e20; color: #e8c56a; border: 1px solid #6a5638; }
+    .tag.muted { background: #1e1a14; color: var(--muted); border-color: #4a3c28; }
+    .toc { background: var(--panel); border: 1px solid var(--border); border-radius: 0.65rem; padding: 0.6rem 0.85rem; margin-bottom: 1rem; font-size: 0.8rem; }
+    .toc a { color: var(--link); text-decoration: none; margin-right: 0.85rem; white-space: nowrap; }
+    h2 { font-size: 1.12rem; color: #f5edd8; margin: 1.7rem 0 0.65rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); scroll-margin-top: 0.75rem; }
+    h3 { font-size: 0.95rem; color: var(--accent); margin: 0.2rem 0 0.45rem; }
+    p, li { font-size: 0.9rem; max-width: 62rem; }
+    p { margin: 0.45rem 0 0.7rem; }
+    ul { margin: 0.35rem 0 0.75rem; padding-left: 1.35rem; }
+    li { margin: 0.28rem 0; }
+    code { font-family: ui-monospace, Menlo, monospace; color: var(--code); font-size: 0.86em; }
+    strong { color: #f5edd8; }
+    figure.look { margin: 0 0 1.35rem; }
+    figcaption { font-size: 0.82rem; color: var(--muted); margin-top: 0.45rem; max-width: 68rem; }
+    figcaption p { margin: 0.28rem 0; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 980px) { .pair { grid-template-columns: 1fr; } }
+    .footer-note { color: var(--muted); font-size: 0.82rem; margin-top: 2rem; max-width: 62rem; }
+    .g { background: #0a0a0a; color: #f2f2f2; font-family: system-ui, sans-serif; line-height: 1.3; }
+    .screen { border: 1px solid #333; background: #0a0a0a; overflow: hidden; }
+    .bar { height: 44px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 4px 8px; border-bottom: 1px solid #fff; font: 11px ui-monospace, Menlo, monospace; background: #050505; }
+    .bar .lamp { width: 10px; height: 10px; border-radius: 50%; background: #3dd68c; display: inline-block; vertical-align: middle; margin-right: 6px; }
+    .bar .sky { display: inline-block; vertical-align: middle; }
+    .bar .sky b { display: block; font-size: 13px; }
+    .bar .sky i { display: block; font-style: normal; font-size: 10px; color: #c8c8c8; }
+    .bar .ctr { color: #c8c8c8; margin: 0 5px; }
+    .bar .ctr b { color: #c4a15a; margin-left: 3px; }
+    .bar .right { display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+    .bar .chip { border: 1px solid #fff; padding: 1px 5px; font-size: 11px; }
+    .main { display: flex; min-height: 460px; }
+    .land { width: 168px; flex: none; border-right: 1px solid #2a2a2a; display: flex; flex-direction: column; padding: 8px; }
+    .map { flex: 1; position: relative; background: #0f4a57; min-height: 460px; }
+    .map .sand { position: absolute; inset: 0; background: #e2cb9b; clip-path: polygon(0 58%, 18% 48%, 40% 40%, 58% 18%, 70% 0, 100% 0, 100% 100%, 0 100%); }
+    .map .bldg { position: absolute; border: 1px solid #222; background: #c9c9c9; font-size: 11px; color: #111; padding: 2px 4px; }
+    .insp { width: 280px; flex: none; border-left: 1px solid #2a2a2a; display: flex; flex-direction: column; }
+    .insp .in { padding: 10px; flex: 1; }
+    .sh { color: #c4a15a; font: 600 12px ui-monospace, Menlo, monospace; border-bottom: 1px solid #333; margin: 0 0 6px; padding-bottom: 3px; }
+    .title { font-size: 16px; font-weight: 650; }
+    .blurb { font-size: 12px; color: #c8c8c8; margin: 2px 0 8px; }
+    .r { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; font-size: 14px; color: #c8c8c8; border-bottom: 1px solid #1c1c1c; }
+    .r b { font: 650 14px ui-monospace, Menlo, monospace; color: #f2f2f2; }
+    .slot { display: grid; grid-template-columns: 1fr auto; border: 1px solid #f2f2f2; box-shadow: inset 3px 0 #e10600; padding: 4px 7px; margin-top: 8px; font-size: 14px; }
+    .now { font-size: 12px; color: #c8c8c8; margin: 8px 0 0; }
+    .acts { border-top: 1px solid #f2f2f2; padding: 6px 10px 8px; }
+    .a { display: block; width: 100%; border: 1px solid #444; padding: 6px 8px; margin-top: 6px; background: #0a0a0a; color: #f2f2f2; text-align: left; }
+    .a .l1 { display: flex; justify-content: space-between; font-size: 14px; font-weight: 650; }
+    .a .l2 { font-size: 12px; color: #9a9a9a; margin-top: 3px; }
+    .a.on { border-color: #f2f2f2; box-shadow: inset 0 -2px 0 #e07030; }
+    .a.fire { border-color: #e07030; background: #160e0a; }
+    .a.build { border-color: #6a8ab0; background: #101418; }
+    .trio { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+    .trio .a { margin-top: 0; text-align: center; }
+    .trio .a .l1 { justify-content: center; }
+    .foot { border: 1px solid #8a8a8a; background: #0e0e0e; color: #e6e6e6; font-size: 14px; font-weight: 650; text-align: center; padding: 8px; margin-top: auto; }
+    .own { border: 1px solid #555; padding: 5px 7px; margin-bottom: 5px; }
+    .own.sel { border-color: #e10600; box-shadow: inset 3px 0 #e10600; }
+    .own .name { font-size: 14px; font-weight: 650; }
+    .own .line { font-size: 12px; color: #c8c8c8; }
+    .log { border-top: 1px solid #2a2a2a; padding: 6px 10px; font: 11px/1.4 ui-monospace, Menlo, monospace; color: #c8c8c8; min-height: 52px; }
+    .log .bad { color: #e10600; }
+    .goal-panel { background: #0a0a0a; color: #f2f2f2; padding: 22px 22px 16px; border: 1px solid #333; }
+    .goal-panel .top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .goal-panel .left { font-size: 42px; line-height: 0.9; font-weight: 650; }
+    .goal-panel .left span { display: block; font-size: 11px; color: #9a9a9a; font-weight: 500; margin-top: 6px; }
+    .goal-panel .x { font-size: 12px; color: #9a9a9a; }
+    .goal-row { display: flex; gap: 12px; align-items: baseline; margin-top: 8px; padding: 8px 10px; border: 1px solid rgba(242,242,242,0.55); }
+    .goal-row .idx { font-size: 12px; color: #9a9a9a; width: 22px; }
+    .goal-row .name { font-size: 14px; color: #c8c8c8; }
+    .goal-row .line { font-size: 12px; color: #9a9a9a; margin-top: 2px; }
+    .goal-row.now { border-color: #f2f2f2; }
+    .goal-row.now .name { font-size: 16px; font-weight: 650; color: #f2f2f2; }
+    .goal-row.done { opacity: 0.4; }
+    .goal-row.done .name { text-decoration: line-through; }
+    .real { margin-top: 10px; padding: 8px 10px; border-left: 3px solid #e10600; background: #120a0a; font-size: 12px; color: #f2f2f2; }
+    .real b { display: block; margin-bottom: 4px; }
+    .camp { margin-top: 12px; border: 1px solid #f2f2f2; }
+    .camp .hd { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 10px; border-bottom: 1px solid #333; }
+    .camp .hd b { font-size: 16px; }
+    .camp .hd span { font-size: 12px; color: #9a9a9a; }
+    .hop-line { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-bottom: 1px solid #1c1c1c; }
+    .hop-line .idx { font-size: 12px; color: #9a9a9a; }
+    .hop-line .name { font-size: 14px; }
+    .hop-line .pay { font: 650 22px/1 ui-monospace, Menlo, monospace; color: #c4a15a; }
+    .hop-line.on { background: #141414; }
+    .hop-line.on .name { font-weight: 650; }
+    .figs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 8px 0; }
+    .figs div { background: #141414; border: 1px solid #333; padding: 8px 6px; text-align: center; }
+    .figs b { display: block; font: 650 22px/1 ui-monospace, Menlo, monospace; }
+    .figs span { display: block; margin-top: 4px; font-size: 11px; color: #9a9a9a; }
+    .sheet { background: #0a0a0a; border: 1px solid #333; color: #f2f2f2; }
+    .sheet .top { display: flex; gap: 10px; align-items: baseline; padding: 10px 12px; border-bottom: 1px solid #2a2a2a; }
+    .sheet .nm { font-size: 16px; font-weight: 650; }
+    .sheet .place { font-size: 12px; color: #9a9a9a; }
+    .sheet .miss { font-size: 12px; color: #e10600; }
+    .sheet .x { margin-left: auto; font-size: 12px; color: #9a9a9a; }
+    .sheet .body { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 12px; }
+    table.parts { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.parts th { font-size: 11px; font-weight: 400; color: #9a9a9a; text-align: left; padding-bottom: 4px; }
+    table.parts td { padding: 6px 6px 6px 0; border-top: 1px solid #1f1f1f; }
+    table.parts td.n { font: 650 14px ui-monospace, Menlo, monospace; }
+    table.parts tr.hot td:first-child { box-shadow: inset 3px 0 #e10600; padding-left: 6px; }
+    .scrap-note { margin: 0 12px 12px; padding: 8px 10px; border-left: 3px solid #e10600; font-size: 14px; }
+    .yard { position: relative; height: 280px; background: #0f4a57; border: 1px solid #333; overflow: hidden; }
+    .yard .sand { position: absolute; inset: 0; background: #e2cb9b; clip-path: polygon(0 62%, 22% 50%, 48% 42%, 62% 16%, 74% 0, 100% 0, 100% 100%, 0 100%); }
+    .pair-draw { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: #0a0a0a; border: 1px solid #333; padding: 12px; }
+    .pair-draw h4 { margin: 0 0 6px; font-size: 14px; color: #f2f2f2; font-weight: 650; }
+    .pair-draw p { margin: 4px 0 0; font-size: 12px; color: #9a9a9a; max-width: none; }
+    svg.veh { width: 100%; height: 220px; display: block; background: #e2cb9b; }
+    svg.cut { width: 100%; height: 240px; display: block; background: #0a0a0a; }
+      table.d { width: 100%; max-width: 62rem; border-collapse: collapse; font-size: 0.86rem; margin: 0.4rem 0 1rem; }
+    table.d th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--border); }
+    table.d td { padding: 5px 8px 5px 0; border-bottom: 1px solid #3a3022; vertical-align: top; }
+    table.d td.n { font-family: ui-monospace, Menlo, monospace; color: var(--code); white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="doc-hero">
+      <div class="meta-row">
+        <span class="tag">0.20.1-iterate</span>
+        <span class="tag">Design · 2026-11-28</span>
+        <span class="tag muted">Four systems, real units, and a factory that learns from every test</span>
+      </div>
+      <h1>Build, test, learn, and build the next SN better</h1>
+      <p class="lede">Tiago approved this row on 2026-11-28. It replaces Structure and the fuel lines with four systems in real units. The build note at the end says what the game does.</p>
+    </header>
+    <div class="role">Every number on the screen is a real quantity with a unit. Nothing rolls in secret. A test tells you what you built, and the factory builds the next SN from what the tests taught.</div>
+    <nav class="toc">
+      <a href="#systems">Four systems</a>
+      <a href="#phases">Three phases</a>
+      <a href="#gates">Gates</a>
+      <a href="#permits">Permits and shapes</a>
+      <a href="#lesson">The lesson rule</a>
+      <a href="#bay">The bay</a>
+      <a href="#seed">Seed 11</a>
+      <a href="#save">Old saves</a>
+      <a href="#build">The build</a>
+    </nav>
+
+    <h2 id="systems">Four systems</h2>
+    <p>Every SN carries four systems. Each has a built rating, fatigue that stays, and damage that a bay repair fixes. The value now is the rating less the fatigue and the damage. The reach is the rating less the fatigue, so it is the best a repair can give back.</p>
+    <table class="d">
+      <tr><th>System</th><th>Unit</th><th>Better is</th><th>Card start</th><th>Tank-shape target</th><th>Build spread</th></tr>
+      <tr><td>Tank, the burst pressure</td><td class="n">bar</td><td>Higher</td><td class="n">6.2</td><td class="n">6.8</td><td class="n">±0.2</td></tr>
+      <tr><td>Plumbing, the methane leak</td><td class="n">kg/min</td><td>Lower</td><td class="n">0.55</td><td class="n">0.40</td><td class="n">±0.1</td></tr>
+      <tr><td>Raptor thrust</td><td class="n">kN</td><td>Higher</td><td class="n">1540</td><td class="n">1564</td><td class="n">±8</td></tr>
+      <tr><td>Landing rating, the touchdown speed it survives</td><td class="n">m/s</td><td>Higher</td><td class="n">2.7</td><td class="n">2.7</td><td class="n">±0.2</td></tr>
+    </table>
+    <p>The Raptor also has a life of 180 seconds. A fire spends 5 seconds and a hop spends its burn. Each second of burn takes 0.2 kN for good.</p>
+
+    <h2 id="phases">Three phases</h2>
+    <p>The pad runs the proof, the tanking run, and the static fire, in that order. Then the hop reads lift-off, the burn, and the landing.</p>
+    <ul>
+      <li>The cryo proof takes the tank to its gate. A tank that holds writes a floor. A tank under the gate bursts, and the SN is scrap.</li>
+      <li>The tanking run writes the exact leak and leaves 0.05 kg/min of fatigue.</li>
+      <li>The static fire writes the exact thrust. A short engine or pad still lights, and that fire is a miss.</li>
+      <li>A hop needs thrust over the floor at lift-off, a tank over its gate and a leak under the gate through the burn, life for the burn, and a landing rating over the touchdown speed.</li>
+      <li>A landing up to 3 m/s past the rating is hard. The rocket comes back with damage. Past 3 m/s it is crushed.</li>
+      <li>A Raptor with too little life shuts down early, and the touchdown is 4 m/s faster. The sheet shows the short life before the hop.</li>
+      <li>When no repair can reach a gate, the log says so and tells you to retire that SN.</li>
+    </ul>
+
+    <h2 id="gates">Gates</h2>
+    <table class="d">
+      <tr><th>Hop</th><th>Burn</th><th>Thrust floor</th><th>Leak under</th><th>Touchdown</th><th>Methane and oxygen</th></tr>
+      <tr><td>25 m</td><td class="n">22 s</td><td class="n">1487 kN</td><td class="n">1.5 kg/min</td><td class="n">1.5 m/s</td><td class="n">551 kg, 1984 kg</td></tr>
+      <tr><td>50 m</td><td class="n">36 s</td><td class="n">1515 kN</td><td class="n">1.0 kg/min</td><td class="n">2.0 m/s</td><td class="n">982 kg, 3535 kg</td></tr>
+      <tr><td>150 m</td><td class="n">57 s</td><td class="n">1555 kN</td><td class="n">0.6 kg/min</td><td class="n">2.5 m/s</td><td class="n">1584 kg, 5702 kg</td></tr>
+    </table>
+    <p>The tank gate goes by shape: 5.5 bar for a hopper and 6.5 bar for the tank shape. The gates never move. They sit between SN4's 4.9 bar and Test Tank 2's 8.5 bar. The leak and landing numbers are game numbers.</p>
+
+    <h2 id="permits">Permits and shapes</h2>
+    <p>The range opens 25 m first. A soft 25 m hop opens 50 m. A soft 50 m hop opens 150 m. The hopper flies 25 m and 50 m. The tank shape flies 150 m only. A hopper that lands soft earns the title Starhopper. The 150 m hop needs level 2 pad tanks, at 24 steel each.</p>
+    <p>The factory builds the tank shape once the permit is 50 m or more and the card meets all four targets. A target is the gate plus the build spread plus the wear before the hop, plus one step when the gate is strict. The factory card says which shape comes next. For each system it says where the card is, the target, the hop gate, and what all tests have taught.</p>
+
+    <h2 id="lesson">The lesson rule</h2>
+    <p>Every test that writes a number teaches the card for that system. The card moves by half the shortfall between the measured value and the target. It moves at least one step and never more than the cap. A burst, a leak fire, or a hard landing doubles the cap. A value already at the target teaches nothing.</p>
+    <table class="d">
+      <tr><th>System</th><th>Step</th><th>Cap</th><th>Hard cap</th></tr>
+      <tr><td>Tank</td><td class="n">0.1 bar</td><td class="n">0.3 bar</td><td class="n">0.6 bar</td></tr>
+      <tr><td>Plumbing</td><td class="n">0.05 kg/min</td><td class="n">0.1 kg/min</td><td class="n">0.2 kg/min</td></tr>
+      <tr><td>Raptor</td><td class="n">1 kN</td><td class="n">15 kN</td><td class="n">15 kN</td></tr>
+      <tr><td>Landing</td><td class="n">0.1 m/s</td><td class="n">0.2 m/s</td><td class="n">0.4 m/s</td></tr>
+    </table>
+
+    <h2 id="bay">The bay</h2>
+    <p>Mid Bay works on one system at a time. A check costs 1 day and no money, and each SN gets two checks per system. The first band is wide and the second is narrow. The check is the only place a health percent shows. The sheet shows Now, Best refurb, and Gate in units for each system. A reading that wear may have pulled under its gate shows as Unproven. A repair fixes damage and never fatigue. Retire frees the bay place and returns 7 steel. Test to burst takes 1 day and shows the tank's built rating, and the SN is scrap.</p>
+
+    <h2 id="seed">Seed 11</h2>
+    <p>A careful player on seed 11 skips a hop the sheet already shows short, and retires an SN that cannot fly again. Build days come from a random span, so the days move a little from run to run.</p>
+    <table class="d">
+      <tr><th>SN</th><th>Shape</th><th>Built as</th><th>What happened</th></tr>
+      <tr><td>SN1</td><td>Hopper</td><td class="n">6.4 bar, 0.55 kg/min, 1535 kN, 2.5 m/s</td><td>Soft at 25 m and 50 m. It earns the title SN1 Starhopper and opens 150 m.</td></tr>
+      <tr><td>SN2</td><td>Hopper</td><td class="n">6.4 bar, 0.45 kg/min, 1579 kN, 3.2 m/s</td><td>Soft at 50 m. A hopper cannot fly 150 m, so it retires.</td></tr>
+      <tr><td>SN3</td><td>Tank</td><td class="n">6.9 bar, 0.5 kg/min, 1590 kN, 3.1 m/s</td><td>Soft at 150 m. This is the first tank landing. Then the leak reads 0.6 kg/min and it retires.</td></tr>
+      <tr><td>SN4</td><td>Tank</td><td class="n">7.0 bar, 0.3 kg/min, 1589 kN, 3.1 m/s</td><td>Soft at 150 m twice.</td></tr>
+      <tr><td>SN5</td><td>Tank</td><td class="n">7.1 bar, 0.4 kg/min, 1580 kN, 2.9 m/s</td><td>Soft at 150 m twice.</td></tr>
+    </table>
+
+    <h2 id="save">Old saves</h2>
+    <p>An old save keeps its rockets. Structure becomes the tank in bar, the fuel lines become the plumbing leak, and the engine becomes the Raptor. A Starhopper keeps its title as SN1 Starhopper. Every SN name loses its space, and a clash moves to the next free number. The log says so once.</p>
+
+    <h2 id="build">The build</h2>
+    <p>The live file is <code>index.html</code>. The previous live file is <code>archive/index-0.20.0-tank.html</code>. The card start for the plumbing moved from 0.9 to 0.55 kg/min, so the first tank SN comes by SN3 on seed 11. No gate moved. START_STEEL and ENV_STEEL_PER_DAY are gone, because nothing used them. The 10 km hop still waits for <code>0.21.0-nose</code>.</p>
+    <p class="footer-note">Sources: NASASpaceflight, 27 August 2019, 4 August 2020, and 3 September 2020. SN4's tank failed at 4.9 bar, and Test Tank 2 held to 8.5 bar.</p>
+  </div>
+</body>
+</html>
