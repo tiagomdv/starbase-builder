@@ -29,3 +29,4 @@
 | index-0.17.0-tidy.html | 0.17.0-tidy | Playable site before the hop, the 25, 50, and 150 m burns, and the 30 day review. |
 | index-0.18.0-hop.html | 0.18.0-hop | Playable site before the 10 km hop, the SN name, and the header fire count. |
 | index-0.19.0-high-hop.html | 0.19.0-high-hop | Playable site before Mid Bay, the tank rocket, and the factory card. |
+| index-0.20.0-tank.html | 0.20.0-tank | Playable site before the four systems in real units, the three hop phases, the permits, the factory lessons, Retire, and Test to burst. |

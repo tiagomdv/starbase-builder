@@ -451,3 +451,28 @@ History of what **shipped**, keyed by **version**.
 - The bay check stays a window, about 30 wide and then about 10. It does not roll again. The cryo proof writes the real Structure. A window that still reaches 70 is not marked short. A failed cryo on the hopper sends it back to Mid Bay. A failed cryo on the tank rocket scraps that rocket. Land a tank hop stays open. The static fire still wants 1500 kN. Tanking still wants 5 seconds. Raptor 2 stays the lab button on one rocket.
 - The first soft landing pays Land a hop, 60, and Land a 25 m hop, 20, together. Land a 50 m hop pays 40. Land a 150 m hop pays 60. Land a tank hop pays 80. House 2 vehicles says Mid Bay and still pays 70. The open count matches the open rows. The highlighted row is the first open goal.
 - The 10 km hop stays off the pad. The nose rocket, the High Bay, the booster, the ship, and the tower stay off this row. Save stays version 1. The previous live file is `archive/index-0.19.0-high-hop.html`. The design page is `design-docs/0.20.0-tank-design.html`.
+
+## `0.20.1-iterate` — 2026-11-28
+
+**Version:** `0.20.1-iterate`
+
+- Four systems in real units replace Structure, the fuel lines, and the engine number. The tank is burst pressure in bar. The plumbing is the methane leak in kg per minute, and lower is better. The Raptor is thrust in kN with 180 seconds of life. The landing rating is the touchdown speed in m/s that the legs survive.
+- Each system has a built rating, fatigue that stays, and damage that a bay repair fixes. The sheet shows the value now, the best a repair can reach, and the gate for the picked hop. A margin bar shows how far the known value sits from the gate.
+- The cryo proof takes the tank to 5.5 bar on a hopper and 6.5 bar on the tank shape. A tank that holds writes a floor. A tank under the gate bursts, and the SN is scrap. The tanking run writes the exact leak. The static fire writes the exact thrust.
+- A hop reads lift-off, the burn, and the landing against fixed gates. Thrust needs 1487, 1515, and 1555 kN. The leak must stay under 1.5, 1.0, and 0.6 kg per minute. Touchdown is 1.5, 2.0, and 2.5 m/s. A landing up to 3 m/s past the rating is hard and comes back with damage. Past that it is crushed. There is no hidden chance and no ignition abort.
+- Permits open 50 m after a soft 25 m hop and 150 m after a soft 50 m hop. The hopper flies 25 m and 50 m. The tank shape flies 150 m only. A soft hopper earns the title Starhopper.
+- Every test teaches the factory card by half the shortfall against the tank-shape target, at least one step and within a cap. A burst, a leak fire, or a hard landing doubles the cap. The factory builds the tank shape once the 50 m permit is held and the card meets 6.8 bar, 0.4 kg per minute, 1564 kN, and 2.7 m/s.
+- Mid Bay checks one system at a time, twice per SN, for 1 day and no money. The check is the only place a health percent shows. Retire frees the bay place and returns 7 steel. Test to burst takes 1 day and shows the tank's built rating.
+- SN names lose their space: SN1, SN2, and so on. The wiki defines SN once and has a page for each system.
+- Pacing: the plumbing card start moved from 0.9 to 0.55 kg per minute. On seed 11 the first tank shape is SN3, and SN3 makes the first tank landing. No gate moved.
+- Each target is the gate plus the build spread plus the wear before the hop, plus one step when the gate is strict, so the tank target is 6.8 bar, the leak target 0.40 kg per minute, and the thrust target 1564 kN.
+- The factory card says the target and the hop gate in two separate sentences, with what all tests have taught per system.
+- When no repair can reach a gate, the log says so and tells the player to retire that SN.
+- An early Raptor cut adds EARLY_CUT_TOUCH_MS, 4 m/s, to the touchdown, so a short life the sheet already shows can crush the legs.
+- The rocket sheet shows Now, Best refurb, and Gate in units for each system, and a reading that wear may have pulled under the gate shows as Unproven, not Fit.
+- A soft landing logs its touchdown speed.
+- Log lines and labels are full sentences, the pad slot keeps a short word with its sentence on the line below, and the check says "It has no wear yet." when there is none.
+- In a hop the view buttons step aside and the count sits at the top centre, and the pad row reads Flying.
+- START_STEEL and ENV_STEEL_PER_DAY are gone, because nothing used them.
+- An old save maps Structure to bar, the fuel lines to a leak, and the engine to the Raptor. A Starhopper becomes SN1 Starhopper. A name clash moves to the next free number. The log says so once. Save stays version 1.
+- The previous live file is `archive/index-0.20.0-tank.html`. The design page is `design-docs/0.20.1-iterate-design.html`.

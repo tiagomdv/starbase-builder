@@ -568,6 +568,16 @@
     .slot .pc { font-size: 14px; }
     .slot .pc.w { font: 400 12px system-ui, sans-serif; color: #c8c8c8; }
     .slot .pl { font-size: 12px; }
+    .slot { grid-template-columns: 1fr auto; }
+    .slot .pl { grid-column: 1 / -1; text-align: left; white-space: normal; }
+    .card-lead { font-size: 14px; color: #f2f2f2; margin: 6px 0 10px; }
+    .card-line { font-size: 12px; line-height: 1.35; color: #c8c8c8; margin: 0 0 6px; }
+    .card-line b { margin-right: 6px; }
+    .card-line b { font-weight: 650; color: #e10600; }
+    .card-line.met b { color: #f2f2f2; }
+    .card-line i { display: block; font-style: normal; color: #9a9a9a; margin-top: 1px; }
+    #map-wrap.hop-on #map-chips, #map-wrap.hop-on #map-zoom { visibility: hidden; }
+    .bldg .wait.short, .rocket-panel .wait.short { color: #e10600; }
     .upg { border-top: 0; margin-top: 0; padding-top: 0; }
     .upg .sh { margin-top: 12px; }
     .upg .u { gap: 8px; border: 0; border-bottom: 1px solid #1c1c1c; padding: 2px 0; margin-top: 0; font-size: 14px; color: #c8c8c8; }
@@ -591,7 +601,7 @@
     #insp-acts .act.on { border-color: #e10600; background: #140a0a; }
     #insp-acts .hop-fact { font-size: 12px; color: #9a9a9a; margin: 4px 0 0; line-height: 1.25; }
     #hop-count {
-      position: absolute; left: 16px; top: 52px; z-index: 4; pointer-events: none;
+      position: absolute; left: 50%; transform: translateX(-50%); top: 12px; z-index: 4; pointer-events: none; text-align: center;
       font: 650 16px/1.2 ui-monospace, Menlo, monospace; color: #1a140e;
     }
     #hop-alt {
@@ -657,15 +667,25 @@
     table.parts { width: 100%; border-collapse: collapse; font-size: 14px; }
     table.parts th { font-size: 12px; font-weight: 400; color: #9a9a9a; text-align: left; padding: 0 8px 4px 0; border-bottom: 1px solid #333; }
     table.parts td { padding: 9px 8px 9px 0; border-bottom: 1px solid #1f1f1f; vertical-align: middle; }
-    table.parts td.p { font-weight: 650; width: 132px; }
+    table.parts td.p { font-weight: 650; width: 84px; vertical-align: top; }
     table.parts td.p span { display: block; font-size: 12px; font-weight: 400; color: #9a9a9a; }
     table.parts td.n { font: 650 16px ui-monospace, Menlo, monospace; white-space: nowrap; width: 92px; }
+    table.parts td.s { font-size: 14px; line-height: 1.35; color: #e6e6e6; }
+    table.parts td.s .c { display: block; font-size: 12px; color: #9a9a9a; margin-top: 3px; }
+    table.parts td.s .c.short { color: #e10600; }
     table.parts td.n.short { color: #e10600; }
     table.parts td.n.dim { font: 400 12px system-ui, sans-serif; color: #9a9a9a; }
     table.parts td.b { width: 112px; }
     table.parts td.j { font-size: 12px; color: #9a9a9a; white-space: nowrap; }
     table.parts td.j.off { color: #5a5a5a; }
     table.parts td.k { text-align: right; white-space: nowrap; width: 128px; }
+    table.parts td.v { font: 650 13px/1.3 ui-monospace, Menlo, monospace; color: #f2f2f2; }
+    table.parts td.v.dim { font: 400 12px system-ui, sans-serif; color: #9a9a9a; }
+    table.parts td.v.short { color: #e10600; }
+    table.parts tr.has-sub td { border-bottom: 0; padding-bottom: 2px; }
+    table.parts tr.sub td { padding-top: 0; }
+    table.parts tr.sub td.s .c { display: inline; margin: 0; }
+    table.parts tr.sub.hot td.p { box-shadow: inset 3px 0 #e10600; }
     table.parts tr.hot td.p { box-shadow: inset 3px 0 #e10600; padding-left: 8px; }
     .meter, .band { position: relative; height: 6px; width: 100px; background: #2a2a2a; }
     .meter i { display: block; height: 100%; }
@@ -801,7 +821,7 @@
 (() => {
   "use strict";
 
-  const VERSION = "0.20.0-tank";
+  const VERSION = "0.20.1-iterate";
   const CELL = 32, MAP_W = 40, MAP_H = 30;
   // ?test is a normal open with a short day. The purse, the tanks, and the yard start the same.
   const TEST = new URLSearchParams(location.search).has("test");
@@ -812,8 +832,6 @@
   const PAD_LAT = 25.997, PAD_LON = -97.157;
 
   const TUNING = {
-    START_STEEL: 150,
-    ENV_STEEL_PER_DAY: 6,
     START_MONEY: 150,
     STEEL_PACK: 10,
     STEEL_PACK_COST: 10,
@@ -835,10 +853,6 @@
       hop_150: 60,
       hop_tank: 80,
     },
-    // Half-gap caps. Game numbers. A 25 m landing moves thrust only. A 50 m landing moves fuel lines only.
-    HOP_THRUST_25: 1600,
-    HOP_LINES_50: 20,
-    HOP_FLOOR_150: 60,
     // A clean first stage reaches these. A short tank or a closed range falls short.
     LAUNCH_OK_KM: 89.2,
     LAUNCH_OK_MS: 1932,
@@ -864,22 +878,13 @@
     // A 5 second Raptor 1 hold. Raptor 2 uses the same load. That fixed load is a game number.
     SF_CH4_KG: 609,
     SF_LOX_KG: 2193,
-    // The cryo proof buys liquid nitrogen. It is not a stock. 4.9 bar is the SN4 label, not a check.
-    PROOF_BAR: 4.9,
+    // The cryo proof buys liquid nitrogen. It is not a stock. It pressurizes to the gate for the SN's shape.
     PROOF_COST: 20,
     PROOF_DAYS: 1,
-    // The cryo proof passes at 70. A healthy article has 100. This line is a game number.
-    PROOF_STRUCT_MIN: 70,
     TANKING_DAYS: 1,
     // About 10 percent of the static fire load, rounded. Game numbers.
     TANKING_CH4_LOSS_KG: 61,
     TANKING_LOX_LOSS_KG: 219,
-    // A new article can leave with 0 seconds on the fuel lines. A healthy article has 40. This floor is a game number.
-    TANKING_LINES_MIN: 5,
-    // Null-seed short. A seeded yard rolls Structure instead and stores it. Game number.
-    DEFECT_STRUCT: 60,
-    DEFECT_LINES_S: 0,
-    DEFECT_THRUST_KN: 1400,
     // Two fires in each live tank. The tanks start empty.
     CH4_CAP: 1218,
     LOX_CAP: 4386,
@@ -925,17 +930,37 @@
     REFURB_OK_DAYS: 2,
     REFURB_FAIL_MIN: 4,
     REFURB_FAIL_MAX: 5,
-    // Below this the engine is short. Game number. A new article can leave at 1400 kN. A healthy Raptor clears it.
-    SF_THRUST_BAR_KN: 1500,
-    SF_MISS_CONDITION: 40,
-    // A clean hold no longer spends this. A lit miss takes up to this much off Structure and leaves it at the scrap floor.
-    SF_OK_CONDITION: 12,
-    SCRAP_FLOOR: 20,
-    // First Structure reading in the bay. The second is narrower. A third check does not start. Initial balance.
-    BAY_BAND_1: 30,
-    BAY_BAND_2: 10,
-    // Retired at 0.20.0-tank. A bay fix no longer moves the factory floor.
-    STRUCT_FLOOR_STEP: 8,
+    // Tank gates go by shape, not height. Both sit between SN4's 4.9 bar and Test Tank 2's 8.5 bar. Game numbers.
+    TANK_GATE_HOPPER: 5.5,
+    TANK_GATE_TANK: 6.5,
+    // Each proof and each soft hop leaves fatigue. A hard landing or a lit miss leaves damage a weld repair can fix.
+    TANK_PROOF_FATIGUE: 0.1,
+    TANK_HOP_FATIGUE: 0.1,
+    TANK_HARD_DAMAGE: 0.4,
+    // No public leak figure exists, so every leak number is a game number.
+    LEAK_RUN_FATIGUE: 0.05,
+    LEAK_HOP_FATIGUE: 0.05,
+    LEAK_HARD_DAMAGE: 0.3,
+    LEAK_FIRE_DAMAGE: 0.3,
+    // Burning wears the Raptor. Each second of burn takes this much thrust for good.
+    THRUST_FATIGUE_PER_S: 0.2,
+    // Only SN10's 10 m/s crush is public. The lower landing numbers are game numbers.
+    LAND_SOFT_FATIGUE: 0.1,
+    LAND_HARD_DAMAGE: 0.5,
+    LAND_CRUSH_MS: 3,
+    // An early Raptor cut drops the rocket faster. SN10 lost thrust and hit at about 10 m/s; 4 is a game number.
+    EARLY_CUT_TOUCH_MS: 4,
+    LEG_REPAIR_DAYS: 2,
+    // Retire returns a quarter of the 28 steel build. Test to burst returns nothing.
+    RETIRE_STEEL: 7,
+    BURST_DAYS: 1,
+    // Rocket tanks by shape. A fill never loads more than the rocket holds.
+    HOPPER_CH4_KG: 1100,
+    HOPPER_LOX_KG: 3960,
+    TANK_CH4_KG: 1700,
+    TANK_LOX_KG: 6120,
+    // The watch plays every hop burn in this many real seconds at 1x, so the 57 second hop does not drag.
+    HOP_WATCH_S: 15,
     WIND_LIMIT_L1: 20,
     WIND_LIMIT_L2: 28,
     // Game numbers. Level 1 holds Raptor 1 and not Raptor 2. Level 2 holds both.
@@ -970,13 +995,22 @@
     ENGINE_FIRE_LIMIT_S: 180,
     // The same steel as a tank buy.
     ENGINE_REFURB_COST: 24,
-    // No public page prints a life for this nut. 40 sits above the hold. Game number.
-    FITTING_LIFE_S: 40,
     // The hidden launch still uses this long fuel-line burn.
     FITTING_BURN_S: 169,
     // The hidden launch still uses this short fuel-line abort time.
     FITTING_ABORT_S: 34,
   };
+
+  // Each system has a card start, a build spread, a tank-shape target, a smallest lesson, and a cap.
+  // A target is the gate plus the spread plus the wear before the hop, plus one step when the gate is strict.
+  // A burst, a leak fire, or a hard landing doubles the cap. The bands are the first and second bay check.
+  const SYS = {
+    tank: { grid: 0.1, digits: 1, start: 6.2, spread: 0.2, target: 6.8, step: 0.1, cap: 0.3, capHard: 0.6, band1: 1.2, band2: 0.4 },
+    leak: { grid: 0.05, digits: 2, start: 0.55, spread: 0.1, target: 0.4, step: 0.05, cap: 0.1, capHard: 0.2, band1: 0.8, band2: 0.2, low: true },
+    thrust: { grid: 1, digits: 0, start: 1540, spread: 8, target: 1564, step: 1, cap: 15, capHard: 15, band1: 80, band2: 25 },
+    land: { grid: 0.1, digits: 1, start: 2.7, spread: 0.2, target: 2.7, step: 0.1, cap: 0.2, capHard: 0.4, band1: 1.6, band2: 0.6 },
+  };
+  const SYS_KEYS = ["tank", "leak", "thrust", "land"];
 
   // Real Falcon 1 figures for the wiki notes. Article numbers read TUNING and ROCKET_DEFS.
   const REAL_REFS = {
@@ -1226,7 +1260,8 @@
   const BUILD_ORDER = ["starfactory", "mega_bay", "pad_orbital"];
 
   // ── State ──
-  // vehicle: { id, name, rocketId, buildingId|null, status, engineLifeS, fittingLifeS, stageLife, thrustKn, refurbPart, refurbLeft, inspectLeft, proofDone, tankingDone, proofSkipped, tankingSkipped, structTested, fittingTested, engineTested, testLeft, wx, wy, baySlot }
+  // vehicle: { id, name, rocketId, shape, buildingId|null, status, sys: { tank, leak, thrust, land }, engineLifeS, refurbPart, refurbLeft, inspectLeft, proofDone, tankingDone, proofSkipped, tankingSkipped, testLeft, titled, wx, wy, baySlot }
+  // sys[key]: { rating, fat, dmg, lo, hi, checks }. lo and hi are what the tests have shown of the rating.
   // status: at_factory | in_bay | rolling | on_pad | proof | tanking | inspect | ready | flying | needs_return | refurb | destroyed
   const G = {
     day: 1, dayAcc: 0, paused: false,
@@ -1251,13 +1286,13 @@
     fleet: [],
     // builtArticles counts new vehicles only. The factory card sets the next rocket.
     builtArticles: 0,
-    defectRestored: { stage: false, fitting: false, engine: false },
-    // The hopper floor. The tank rocket keeps its own floor on factory.tank.
-    structFloor: TUNING.SCRAP_FLOOR,
-    factory: null,
-    engineLanded: false,
-    tankOpen: false,
-    tankScrap: null,
+    // The factory card for the next SN, one number per system.
+    card: null,
+    // Heights open by permit. A soft hop at the highest open height opens the next one.
+    permit: 25,
+    lastLesson: "",
+    // What every test so far has moved the card, per system.
+    learned: null,
     factoryJob: null,
     // Road rolls overlap. The pad still raises, lowers, loads, and burns one rocket.
     rollouts: [],
@@ -1329,15 +1364,6 @@
   function daySpan(min, max) { return min === max ? dayCount(min) : `${min} to ${max} days`; }
   function spanDays(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
 
-  const DEFECT_ORDERS = [
-    ["stage", "fitting", "engine"],
-    ["stage", "engine", "fitting"],
-    ["fitting", "stage", "engine"],
-    ["fitting", "engine", "stage"],
-    ["engine", "stage", "fitting"],
-    ["engine", "fitting", "stage"],
-  ];
-
   function mix32(n) {
     n = n >>> 0;
     n = Math.imul(n ^ (n >>> 16), 0x7feb352d);
@@ -1347,67 +1373,217 @@
   function roll(seed, salt) {
     return mix32((seed >>> 0) + Math.imul(salt >>> 0, 0x9e3779b9));
   }
-  function partCode(part) {
-    if (part === "fitting") return 1;
-    if (part === "engine") return 2;
-    return 0;
+  // ── The four systems ──
+  // A number on the grid of its system, so 0.1 bar steps never print as 0.30000000000000004.
+  function qv(key, n) {
+    const g = SYS[key].grid;
+    return Number((Math.round(Number(n) / g) * g).toFixed(SYS[key].digits === 0 ? 0 : 2));
   }
-  // The build salt stays clear of the defect order and the sky.
-  function hiddenSalt(articleN, part) {
-    return 20 + articleN * 3 + partCode(part);
+  // Leak prints with two places only when it needs them, so 1.0 reads as 1.0 and 0.85 as 0.85.
+  function fmtSys(key, n) {
+    const v = qv(key, n);
+    if (key === "leak") return Math.abs(v * 10 - Math.round(v * 10)) < 1e-6 ? v.toFixed(1) : v.toFixed(2);
+    return v.toFixed(SYS[key].digits);
   }
-  function readSalt(articleN, part, checkN) {
-    if (checkN === 1) return 80 + articleN * 3 + partCode(part);
-    return 140 + articleN * 3 + partCode(part);
+  function sysUnit(key) {
+    if (key === "tank") return "bar";
+    if (key === "leak") return "kg per minute";
+    if (key === "thrust") return "kN";
+    return "m/s";
   }
-  function freshShape() {
-    return {
-      thrustKn: TUNING.DEFECT_THRUST_KN,
-      linesS: TUNING.DEFECT_LINES_S,
-      structFloor: TUNING.SCRAP_FLOOR,
-    };
+  function freshCard() {
+    return { tank: SYS.tank.start, leak: SYS.leak.start, thrust: SYS.thrust.start, land: SYS.land.start };
   }
-  function ensureFactory() {
-    if (!G.factory) G.factory = { hopper: freshShape(), tank: freshShape() };
-    if (!G.factory.hopper) G.factory.hopper = freshShape();
-    if (!G.factory.tank) G.factory.tank = freshShape();
-    return G.factory;
+  function ensureCard() {
+    if (!G.card || typeof G.card !== "object") G.card = freshCard();
+    for (const key of SYS_KEYS) {
+      const n = Number(G.card[key]);
+      G.card[key] = Number.isFinite(n) ? qv(key, n) : SYS[key].start;
+    }
+    return G.card;
+  }
+  function ensureLearned() {
+    if (!G.learned || typeof G.learned !== "object") G.learned = {};
+    for (const key of SYS_KEYS) {
+      const n = Number(G.learned[key]);
+      G.learned[key] = Number.isFinite(n) && n > 0 ? qv(key, n) : 0;
+    }
+    return G.learned;
+  }
+  function cardMeets(key, n) {
+    return SYS[key].low ? n <= SYS[key].target + 1e-9 : n >= SYS[key].target - 1e-9;
+  }
+  // The next SN is a tank once the 50 m permit is held and the card clears every tank-shape target.
+  function nextShape() {
+    const card = ensureCard();
+    if (G.permit < 50) return "hopper";
+    return SYS_KEYS.every((key) => cardMeets(key, card[key])) ? "tank" : "hopper";
   }
   function shapeOf(v) {
     return v && v.shape === "tank" ? "tank" : "hopper";
   }
-  function factorySpec(shape) {
-    return ensureFactory()[shape === "tank" ? "tank" : "hopper"];
+  // The build salt keeps each system on its own roll, clear of the sky and the old salts.
+  function buildSpread(articleN, key) {
+    if (!wholeSeed(G.seed)) return 0;
+    const s = SYS[key];
+    const k = Math.round(s.spread / s.grid);
+    return ((roll(G.seed, 300 + articleN * 5 + SYS_KEYS.indexOf(key)) % (2 * k + 1)) - k) * s.grid;
   }
-  // Half of the gap toward the cap, from either side. The last point still closes.
-  function closeHalf(current, cap) {
-    const now = Math.round(Number(current));
-    const top = Math.round(Number(cap));
-    if (now === top) return now;
-    const step = Math.floor(Math.abs(top - now) / 2);
-    const move = step < 1 ? 1 : step;
-    return now < top ? now + move : now - move;
+  function freshSys(rating) {
+    return { rating, fat: 0, dmg: 0, lo: null, hi: null, checks: 0 };
   }
-  function syncHopperFloor() {
-    G.structFloor = factorySpec("hopper").structFloor;
+  function newSystems(articleN) {
+    const card = ensureCard();
+    const out = {};
+    for (const key of SYS_KEYS) {
+      let n = qv(key, card[key] + buildSpread(articleN, key));
+      if (key === "leak") n = Math.max(SYS.leak.grid, n);
+      out[key] = freshSys(n);
+    }
+    return out;
   }
-  function hiddenStruct(seed, articleN, floor) {
-    const lo = Math.max(TUNING.SCRAP_FLOOR, floor);
-    const span = 100 - lo + 1;
-    return lo + roll(seed, hiddenSalt(articleN, "stage")) % span;
+  function sysOf(v, key) {
+    if (!v.sys) v.sys = {};
+    if (!v.sys[key]) v.sys[key] = freshSys(SYS[key].start);
+    return v.sys[key];
   }
-  // The band always holds the stored number. It is not a new roll of that number.
-  function readBand(seed, articleN, part, checkN, value, width) {
-    const d = roll(seed, readSalt(articleN, part, checkN)) % (width + 1);
-    let lo = value - d;
-    let hi = lo + width;
-    if (lo < TUNING.SCRAP_FLOOR) { lo = TUNING.SCRAP_FLOOR; hi = lo + width; }
-    if (hi > 100) { hi = 100; lo = hi - width; }
-    if (value < lo) { lo = value; hi = Math.min(100, value + width); }
-    if (value > hi) { hi = value; lo = Math.max(TUNING.SCRAP_FLOOR, value - width); }
+  function sysWear(s) {
+    return (s.fat || 0) + (s.dmg || 0);
+  }
+  // Wear lowers tank, thrust, and landing. It raises the leak, because a lower leak is better.
+  function shiftBy(key, n, wear) {
+    return qv(key, SYS[key].low ? n + wear : Math.max(0, n - wear));
+  }
+  function sysNow(v, key) {
+    const s = sysOf(v, key);
+    return shiftBy(key, s.rating, sysWear(s));
+  }
+  function sysRead(v, key) {
+    const s = sysOf(v, key);
+    return s.lo != null || s.hi != null;
+  }
+  function sysExact(v, key) {
+    const s = sysOf(v, key);
+    return s.lo != null && s.hi != null && Math.abs(s.hi - s.lo) < SYS[key].grid / 2;
+  }
+  // What the player knows of the number now, from the known span of the built rating.
+  function knownSpan(v, key, wear) {
+    const s = sysOf(v, key);
+    return {
+      lo: s.lo == null ? null : shiftBy(key, s.lo, wear),
+      hi: s.hi == null ? null : shiftBy(key, s.hi, wear),
+    };
+  }
+  function knownNow(v, key) { return knownSpan(v, key, sysWear(sysOf(v, key))); }
+  function knownReach(v, key) { return knownSpan(v, key, sysOf(v, key).fat || 0); }
+  function writeExact(v, key) {
+    const s = sysOf(v, key);
+    s.lo = s.rating;
+    s.hi = s.rating;
+  }
+  // A held proof proves a floor, not the rating.
+  function writeFloor(v, key, floor) {
+    const s = sysOf(v, key);
+    const lo = Math.min(s.rating, qv(key, floor));
+    s.lo = s.lo == null ? lo : Math.max(s.lo, lo);
+    if (s.hi != null && s.hi < s.lo) s.hi = s.lo;
+  }
+  function spanText(key, span) {
+    if (span.lo == null && span.hi == null) return "";
+    if (span.lo != null && span.hi != null && Math.abs(span.hi - span.lo) < SYS[key].grid / 2) return fmtSys(key, span.lo);
+    if (span.lo != null && span.hi != null) return `${fmtSys(key, span.lo)} to ${fmtSys(key, span.hi)}`;
+    if (span.lo != null) return SYS[key].low ? `${fmtSys(key, span.lo)} or more` : `at least ${fmtSys(key, span.lo)}`;
+    return SYS[key].low ? `at most ${fmtSys(key, span.hi)}` : `${fmtSys(key, span.hi)} or less`;
+  }
+  // The leak must be under its gate. The other three must reach theirs.
+  function meetsGate(key, n, gate) {
+    return SYS[key].low ? n < gate - 1e-9 : n >= gate - 1e-9;
+  }
+  // The player's view against a gate: short, ok, open when a band sits across it, or untested.
+  function gateView(v, key, gate) {
+    const k = knownNow(v, key);
+    if (k.lo == null && k.hi == null) return "untested";
+    if (SYS[key].low) {
+      if (k.lo != null && k.lo >= gate - 1e-9) return "short";
+      if (k.hi != null && k.hi < gate - 1e-9) return "ok";
+      return "open";
+    }
+    if (k.hi != null && k.hi < gate - 1e-9) return "short";
+    if (k.lo != null && k.lo >= gate - 1e-9) return "ok";
+    return "open";
+  }
+  // A bay check reads a band of the built rating. The band always holds the stored number.
+  function readSysBand(v, key) {
+    const s = sysOf(v, key);
+    const n = (s.checks || 0) + 1;
+    if (n > 2) return null;
+    const spec = SYS[key];
+    const width = n === 1 ? spec.band1 : spec.band2;
+    const steps = Math.round(width / spec.grid);
+    const d = wholeSeed(G.seed)
+      ? roll(G.seed, 600 + (articleForRead(v) * 5 + SYS_KEYS.indexOf(key)) * 2 + n - 1) % (steps + 1)
+      : Math.floor(steps / 2);
+    let lo = qv(key, s.rating - d * spec.grid);
+    if (key === "leak" && lo < 0) lo = 0;
+    let hi = qv(key, lo + width);
+    if (s.lo != null) lo = Math.max(lo, s.lo);
+    if (s.hi != null) hi = Math.min(hi, s.hi);
+    s.lo = lo;
+    s.hi = hi;
+    s.checks = n;
     return { lo, hi };
   }
-  // An old rocket has no article count. The check uses its id, or 0, and does not reroll Structure.
+  // Health is now against built. A worse leak reads lower, so the leak uses built over now.
+  function healthPct(v, key) {
+    const s = sysOf(v, key);
+    const now = sysNow(v, key);
+    const r = SYS[key].low ? s.rating / Math.max(now, 1e-6) : now / Math.max(s.rating, 1e-6);
+    return Math.round(Math.max(0, Math.min(1, r)) * 100);
+  }
+  function tankGate(v) {
+    return shapeOf(v) === "tank" ? TUNING.TANK_GATE_TANK : TUNING.TANK_GATE_HOPPER;
+  }
+  // The static fire passes at the thrust floor of the lowest height the shape can fly.
+  function sfBarKn(v) {
+    return hopLoad(shapeOf(v) === "tank" ? 150 : 25).floor;
+  }
+  function gateFor(v, key, meters) {
+    const load = meters ? hopLoad(meters) : null;
+    if (key === "tank") return tankGate(v);
+    if (key === "leak") return load ? load.leak : null;
+    if (key === "thrust") return load ? load.floor : sfBarKn(v);
+    return load ? load.touch : null;
+  }
+  // The card moves by half the shortfall against the target, at least the smallest step, never past the cap.
+  function teach(key, measured, hard) {
+    const spec = SYS[key];
+    const card = ensureCard();
+    const short = spec.low ? measured - spec.target : spec.target - measured;
+    if (short <= 1e-9) return 0;
+    const move = qv(key, clamp(qv(key, short / 2), spec.step, hard ? spec.capHard : spec.cap));
+    card[key] = qv(key, spec.low ? card[key] - move : card[key] + move);
+    const sum = ensureLearned();
+    sum[key] = qv(key, sum[key] + move);
+    return move;
+  }
+  function lessonBit(key, move) {
+    if (key === "tank") return `${fmtSys(key, move)} bar of tank pressure`;
+    if (key === "leak") return `${fmtSys(key, move)} kg per minute off the leak`;
+    if (key === "thrust") return `${fmtSys(key, move)} kN of thrust`;
+    return `${fmtSys(key, move)} m/s of landing rating`;
+  }
+  function joinWords(list) {
+    if (list.length <= 1) return list.join("");
+    return `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+  }
+  // One sentence per test: "SN2 taught the factory 0.3 bar of tank pressure and 9 kN of thrust."
+  function logLesson(v, moves) {
+    const bits = moves.filter((m) => m && m[1] > 0).map((m) => lessonBit(m[0], m[1]));
+    if (!bits.length) return;
+    G.lastLesson = `${v.name} taught the factory ${joinWords(bits)}.`;
+    log(G.lastLesson, "good");
+  }
+  // An old rocket has no article count. The check uses its id, or 0, so the same check reads the same band.
   function articleForRead(v) {
     if (v && Number.isInteger(v.articleN)) return v.articleN;
     if (v && Number.isFinite(v.id)) return v.id;
@@ -1442,10 +1618,6 @@
     } catch (err) {
       return Math.floor(Math.random() * 4294967296);
     }
-  }
-  function defectOrder() {
-    if (!wholeSeed(G.seed)) return DEFECT_ORDERS[0];
-    return DEFECT_ORDERS[roll(G.seed, 1) % 6];
   }
   function skyRows() {
     if (G.skyTable) return G.skyTable;
@@ -1490,25 +1662,17 @@
   function vehicleById(id) { return G.fleet.find((v) => v.id === id) || null; }
   function selectedVehicle() { return vehicleById(G.selectedVehicleId); }
   function liveFleet() { return G.fleet.filter((v) => v.status !== "destroyed"); }
-  // The SN number is the smallest free serial. A destroyed vehicle leaves its number.
+  // One counter for every shape. A scrapped or retired serial stays taken, so SN numbers only go up.
   function snNumber(name) {
-    const m = /^SN (\d+)$/.exec(String(name || ""));
+    const m = /^SN(\d+)\b/.exec(String(name || ""));
     return m ? Number(m[1]) : 0;
   }
   function isSnName(name) { return snNumber(name) > 0; }
   function nextSnName() {
-    const used = new Set();
-    for (const v of G.fleet) {
-      const n = snNumber(v.name);
-      if (n) used.add(n);
-    }
-    if (G.factoryJob && G.factoryJob.vehicleName) {
-      const n = snNumber(G.factoryJob.vehicleName);
-      if (n) used.add(n);
-    }
-    let n = 1;
-    while (used.has(n)) n += 1;
-    return `SN ${n}`;
+    let top = 0;
+    for (const v of G.fleet) top = Math.max(top, snNumber(v.name));
+    if (G.factoryJob && G.factoryJob.vehicleName) top = Math.max(top, snNumber(G.factoryJob.vehicleName));
+    return `SN${top + 1}`;
   }
   function isHopKind(kind) {
     return kind === "count" || kind === "burn" || kind === "climb" || kind === "belly" || kind === "flip" || kind === "land";
@@ -1605,67 +1769,65 @@
   }
   function firedLine(v) {
     const left = Math.max(0, Math.round(v && v.engineLifeS != null ? v.engineLifeS : 0));
-    return `Raptor ${left} of ${TUNING.ENGINE_FIRE_LIMIT_S} seconds.`;
+    return `The Raptor has ${left} of ${TUNING.ENGINE_FIRE_LIMIT_S} seconds of life.`;
   }
   function partName(key) {
-    if (key === "engine") return "Engine (Raptor)";
-    if (key === "fitting") return "Fuel lines";
-    return "Structure";
-  }
-  function partLifeValue(v, key) {
-    if (!v) return 0;
-    if (key === "engine") return Math.max(0, v.engineLifeS || 0);
-    if (key === "fitting") return Math.max(0, v.fittingLifeS || 0);
-    return Math.max(0, v.stageLife || 0);
-  }
-  function partLives(v) {
-    return {
-      engine: partLifeValue(v, "engine") / TUNING.ENGINE_FIRE_LIMIT_S,
-      // The sheet uses the 40 second life. The 169 second burn stays on the hidden launch.
-      fitting: partLifeValue(v, "fitting") / TUNING.FITTING_LIFE_S,
-      stage: partLifeValue(v, "stage") / 100,
-    };
-  }
-  function lifePct(v, key) {
-    const raw = partLives(v)[key] || 0;
-    return Math.round(Math.max(0, Math.min(1, raw)) * 100);
+    if (key === "tank") return "Tank";
+    if (key === "leak") return "Plumbing";
+    if (key === "thrust") return "Raptor";
+    if (key === "land") return "Landing";
+    return "Part";
   }
   function lifeTone(pct) {
     if (pct < 40) return "low";
     if (pct < 70) return "mid";
     return "";
   }
-  function partTested(v, key) {
-    if (!v) return false;
-    if (key === "stage") return !!v.structTested;
-    if (key === "fitting") return !!v.fittingTested;
-    if (key === "engine") return !!v.engineTested;
-    return false;
+  function heightsFor(v) {
+    return shapeOf(v) === "tank" ? [150] : [25, 50];
   }
-  // A passed proof already wrote the number. A short hull can still take both bay readings.
-  function structChecksClosed(v) {
-    if (!v || (v.structChecks || 0) >= 2) return true;
-    return partTested(v, "stage") && Math.round(v.stageLife || 0) >= TUNING.PROOF_STRUCT_MIN;
+  // The sheet reads the picked hop. With none picked it reads the highest height the shape may fly.
+  function gateMeters(v) {
+    const picked = hopSelection(v);
+    if (picked) return picked.meters;
+    const open = heightsFor(v).filter((m) => m <= G.permit);
+    return open.length ? open[open.length - 1] : heightsFor(v)[0];
   }
-  // An untested short stays out of the lowest part, so a hidden 60 or 0 cannot paint the rocket red.
-  function worstPart(v) {
-    const lives = partLives(v);
-    let key = null;
-    for (const part of ["engine", "fitting", "stage"]) {
-      if (!partTested(v, part)) continue;
-      if (key == null || lives[part] < lives[key]) key = part;
+  // Every gate the tests already show short for that height, worst first by the share it is short.
+  function knownShorts(v, meters) {
+    const out = [];
+    for (const key of SYS_KEYS) {
+      const gate = gateFor(v, key, meters);
+      if (gate == null || gateView(v, key, gate) !== "short") continue;
+      const k = knownNow(v, key);
+      const n = SYS[key].low ? k.lo : k.hi;
+      out.push({ key, share: Math.abs(n - gate) / gate });
     }
-    return key;
+    const load = meters ? hopLoad(meters) : null;
+    if (load && (v.engineLifeS || 0) < load.burn) out.push({ key: "life", share: (load.burn - (v.engineLifeS || 0)) / load.burn });
+    out.sort((a, b) => b.share - a.share);
+    return out.map((row) => row.key);
   }
-  function rocketPct(v) {
-    const key = worstPart(v);
-    if (!key) return null;
-    return lifePct(v, key);
+  // A gate the readings neither pass nor fail, like a tank floor that wear has pulled under the gate.
+  function openGates(v, meters) {
+    return SYS_KEYS.filter((key) => {
+      const gate = gateFor(v, key, meters);
+      return gate != null && sysRead(v, key) && gateView(v, key, gate) === "open";
+    });
+  }
+  function fitWord(v) {
+    if (v && v.retired) return { text: "Retired", tone: "w" };
+    if (!v || v.status === "destroyed") return { text: "Scrap", tone: "low" };
+    if (v.status === "flying" || (motionFor(v.id) && isHopKind(motionFor(v.id).kind))) return { text: "Flying", tone: "w" };
+    if (knownShorts(v, gateMeters(v)).length) return { text: "Short", tone: "low" };
+    if (openGates(v, gateMeters(v)).length) return { text: "Unproven", tone: "mid" };
+    if (SYS_KEYS.some((key) => !sysRead(v, key))) return { text: "Not tested", tone: "w" };
+    return { text: "Fit", tone: "" };
   }
   function worstLifeLine(v) {
-    const key = worstPart(v);
-    if (!key) return "not tested";
-    return `${lifePct(v, key)}% · ${partName(key)}`;
+    const shorts = knownShorts(v, gateMeters(v));
+    if (shorts.length) return `${shorts[0] === "life" ? "Raptor life" : partName(shorts[0])} is short for ${gateMeters(v)} m`;
+    return fitWord(v).text.toLowerCase();
   }
   function engineRefurbDays() {
     const pad = buildingOfType("pad_orbital");
@@ -1813,9 +1975,9 @@
     if (G.factoryJob) {
       G.factoryJob.daysLeft--;
       if (G.factoryJob.daysLeft <= 0) finishFactoryJob();
-      else if (!skipQuiet && G.factoryJob.kind === "engine") log(`Raptor thrust · ${dayCount(G.factoryJob.daysLeft)} left`, "info");
-      else if (!skipQuiet && G.factoryJob.kind === "structure") log(`Stage dry mass · ${dayCount(G.factoryJob.daysLeft)} left`, "info");
-      else if (!skipQuiet) log(`Starfactory · building ${G.factoryJob.vehicleName || rocketOf(G.factoryJob.rocketId).name} · ${dayCount(G.factoryJob.daysLeft)} left`, "info");
+      else if (!skipQuiet && G.factoryJob.kind === "engine") log(`The Raptor thrust job has ${dayCount(G.factoryJob.daysLeft)} left.`, "info");
+      else if (!skipQuiet && G.factoryJob.kind === "structure") log(`The dry mass job has ${dayCount(G.factoryJob.daysLeft)} left.`, "info");
+      else if (!skipQuiet) log(`Starfactory is building ${G.factoryJob.vehicleName || rocketOf(G.factoryJob.rocketId).name}, with ${dayCount(G.factoryJob.daysLeft)} left.`, "info");
     }
 
     for (const v of liveFleet()) {
@@ -1856,132 +2018,129 @@
     }
   }
 
+  // A scrapped or lost SN leaves the yard. Its serial stays taken.
+  function loseVehicle(v) {
+    v.status = "destroyed";
+    v.buildingId = null;
+    v.refurbPart = null;
+    v.refurbLeft = 0;
+    v.inspectLeft = 0;
+    v.needsDetank = false;
+    clearMotion(v.id);
+  }
   // A proof or a tanking run ends on the mount. It never sets ready, and it does not touch inspectLeft.
   function finishPadTest(v) {
     v.testLeft = 0;
     if (v.status === "proof") {
-      v.structTested = true;
-      const have = Math.round(v.stageLife || 0);
-      if (have < TUNING.PROOF_STRUCT_MIN) v.structFound = true;
-      if (have >= TUNING.PROOF_STRUCT_MIN) {
+      const gate = tankGate(v);
+      // The cycle itself leaves fatigue, and the tank must still hold the gate after it.
+      sysOf(v, "tank").fat = qv("tank", (sysOf(v, "tank").fat || 0) + TUNING.TANK_PROOF_FATIGUE);
+      const now = sysNow(v, "tank");
+      if (meetsGate("tank", now, gate)) {
+        writeFloor(v, "tank", gate + sysWear(sysOf(v, "tank")));
         v.proofDone = true;
         v.status = "on_pad";
-        log(`${v.name} holds the cryo proof at ${TUNING.PROOF_BAR} bar.`, "good");
-      } else if (shapeOf(v) === "tank") {
-        scrapTank(v, have);
+        log(`${v.name} holds the cryo proof. The tank held ${fmtSys("tank", gate)} bar.`, "good");
+        logLesson(v, [["tank", teach("tank", gate, false)]]);
+        G.testDays.push({ day: G.day, kind: "proof", result: "clean" });
       } else {
-        v.status = "needs_return";
-        log(`${v.name} fails the cryo proof. Structure is short. It needs ${TUNING.PROOF_STRUCT_MIN} and has ${have}.`, "bad");
+        writeExact(v, "tank");
+        loseVehicle(v);
+        log(`${v.name} bursts in the cryo proof at ${fmtSys("tank", now)} bar. The ${shapeOf(v)} shape needs ${fmtSys("tank", gate)} bar. ${v.name} is scrap.`, "bad");
+        logLesson(v, [["tank", teach("tank", now, true)]]);
+        G.testDays.push({ day: G.day, kind: "proof", result: "miss" });
+        G.selectedVehicleId = v.id;
+        G.rocketSheet = v.id;
       }
-      G.testDays.push({ day: G.day, kind: "proof", result: have >= TUNING.PROOF_STRUCT_MIN ? "clean" : "miss" });
       return;
     }
-    v.fittingTested = true;
-    const lines = Math.round(v.fittingLifeS || 0);
-    if (lines >= TUNING.TANKING_LINES_MIN) {
-      v.tankingDone = true;
-      v.status = "on_pad";
-      log(`The fuel lines on ${v.name} hold. ${TUNING.TANKING_CH4_LOSS_KG} kg of methane and ${TUNING.TANKING_LOX_LOSS_KG} kg of liquid oxygen boiled off.`, "good");
-    } else {
-      v.status = "needs_return";
-      log(`${v.name} fails the tanking run. The fuel lines are short. They need ${TUNING.TANKING_LINES_MIN} seconds and have ${lines}.`, "bad");
-    }
-    G.testDays.push({ day: G.day, kind: "tanking", result: lines >= TUNING.TANKING_LINES_MIN ? "clean" : "miss" });
+    // The tanking run writes the exact leak, then the run itself adds fatigue.
+    const leak = sysNow(v, "leak");
+    writeExact(v, "leak");
+    sysOf(v, "leak").fat = qv("leak", (sysOf(v, "leak").fat || 0) + TUNING.LEAK_RUN_FATIGUE);
+    v.tankingDone = true;
+    v.status = "on_pad";
+    log(`${v.name} finishes the tanking run. The leak is ${fmtSys("leak", leak)} kg per minute. ${TUNING.TANKING_CH4_LOSS_KG} kg of methane and ${TUNING.TANKING_LOX_LOSS_KG} kg of liquid oxygen boiled off.`, "good");
+    logLesson(v, [["leak", teach("leak", leak, false)]]);
+    G.testDays.push({ day: G.day, kind: "tanking", result: "clean" });
   }
 
-  function clampStructFloor(n) {
-    const value = Math.round(Number.isFinite(n) ? n : TUNING.SCRAP_FLOOR);
-    return Math.max(TUNING.SCRAP_FLOOR, Math.min(100, value));
+  function checkName(key) {
+    if (key === "tank") return "weld inspection";
+    if (key === "leak") return "leak check";
+    if (key === "thrust") return "engine inspection";
+    return "legs load test and guidance simulation";
   }
 
-  // A bay fix repairs this rocket. It does not move the factory floor.
-  function payStructFloor(v) {
-    if (v) v.structFloorPaid = true;
-  }
-
-  function scrapTank(v, have) {
-    const lo = v.structReadLo;
-    const hi = v.structReadHi;
-    v.status = "destroyed";
-    v.buildingId = null;
-    G.tankScrap = {
-      name: v.name,
-      have,
-      lo: lo == null ? null : lo,
-      hi: hi == null ? null : hi,
-    };
-    log(`${v.name} fails the cryo proof. Structure is short. It needs ${TUNING.PROOF_STRUCT_MIN} and has ${have}. ${v.name} is scrap.`, "bad");
-    if (!G.objectives.hop_tank) log("Land a tank hop stays open.", "info");
-    G.selectedVehicleId = v.id;
-    G.rocketSheet = v.id;
-  }
-
-  function finishBayCheck(v) {
-    const n = (v.structChecks || 0) + 1;
-    if (n <= 2 && wholeSeed(G.seed)) {
-      const width = n === 1 ? TUNING.BAY_BAND_1 : TUNING.BAY_BAND_2;
-      const value = Math.round(v.stageLife || 0);
-      const band = readBand(G.seed, articleForRead(v), "stage", n, value, width);
-      v.structChecks = n;
-      v.structReadLo = band.lo;
-      v.structReadHi = band.hi;
-      if (band.hi < TUNING.PROOF_STRUCT_MIN) v.structFound = true;
-      log(`${v.name} · Structure reads ${band.lo} to ${band.hi}.`, "info");
+  function finishBayCheck(v, key) {
+    const band = readSysBand(v, key);
+    if (band) {
+      const s = sysOf(v, key);
+      const wear = sysWear(s);
+      const worn = wear > 1e-9 ? `Wear ${key === "leak" ? "adds" : "takes"} ${fmtSys(key, wear)}${key === "leak" ? "" : " off"}, so it gives ${healthPct(v, key)} percent of what it was built to.` : "It has no wear yet.";
+      log(`${v.name}'s ${checkName(key)} reads the ${key === "leak" ? "plumbing" : partName(key).toLowerCase()} built at ${fmtSys(key, band.lo)} to ${fmtSys(key, band.hi)} ${sysUnit(key)}. ${worn}`, "info");
     }
     v.refurbPart = null;
     v.refurbLeft = 0;
     v.status = "in_bay";
+  }
+
+  function repairName(key) {
+    if (key === "tank") return "weld repair";
+    if (key === "leak") return "seal repair";
+    if (key === "thrust") return "Raptor refurb";
+    return "leg repair";
   }
 
   function finishPartRefurb(v) {
     const part = v.refurbPart;
-    // The check stores a band. It does not restore the part, pay the goal, or retire a short.
-    if (part === "check") {
-      finishBayCheck(v);
+    // A check stores a band. It does not repair the part.
+    if (part && part.indexOf("check:") === 0) {
+      finishBayCheck(v, part.slice(6));
       return;
     }
-    if (part === "engine") {
-      v.engineLifeS = TUNING.ENGINE_FIRE_LIMIT_S;
-      v.thrustKn = v.engineTier >= 2 ? TUNING.ENGINE_2_KN : TUNING.ENGINE_THRUST_KN;
-      v.engineTested = true;
+    if (part === "burst") {
+      finishBurst(v);
+      return;
     }
-    // Inspect restores the life the sheet shows, not the hidden burn.
-    else if (part === "fitting") {
-      v.fittingLifeS = TUNING.FITTING_LIFE_S;
-      v.fittingTested = true;
-    } else if (part === "stage") {
-      v.stageLife = 100;
-      v.structTested = true;
-      payStructFloor(v);
+    if (SYS_KEYS.indexOf(part) < 0) {
+      v.refurbPart = null;
+      v.refurbLeft = 0;
+      v.status = "in_bay";
+      return;
     }
+    // A refurb reaches the rating minus fatigue, never higher, and adds no fatigue of its own.
+    sysOf(v, part).dmg = 0;
+    if (part === "thrust") v.engineLifeS = TUNING.ENGINE_FIRE_LIMIT_S;
     v.refurbPart = null;
     v.refurbLeft = 0;
     v.status = "in_bay";
-    log(`${v.name} · ${partName(part)} is restored.`, "good");
+    const known = spanText(part, knownNow(v, part));
+    const tail = part === "thrust"
+      ? ` The Raptor has ${TUNING.ENGINE_FIRE_LIMIT_S} seconds of life again.`
+      : known ? ` The ${partName(part).toLowerCase()} reads ${known} ${sysUnit(part)} now.` : "";
+    log(`${v.name}'s ${repairName(part)} is done.${tail}`, "good");
     fundGoal("refurb");
   }
 
-  // The factory card is this rocket. A bay fix does not change the next one.
+  // Test to burst writes the exact rating, teaches the tank card, and leaves scrap.
+  function finishBurst(v) {
+    const now = sysNow(v, "tank");
+    writeExact(v, "tank");
+    v.refurbPart = null;
+    v.refurbLeft = 0;
+    loseVehicle(v);
+    log(`${v.name} bursts at ${fmtSys("tank", now)} bar in the test to burst. It was built to ${fmtSys("tank", sysOf(v, "tank").rating)} bar. ${v.name} is scrap.`, "info");
+    logLesson(v, [["tank", teach("tank", now, true)]]);
+  }
+
+  // The factory card plus a seeded spread sets all four systems on the new SN.
   function applyNewArticle(v) {
     G.builtArticles += 1;
-    const spec = factorySpec(shapeOf(v));
     v.proofSkipped = false;
     v.tankingSkipped = false;
-    v.structTested = false;
-    v.fittingTested = false;
-    v.engineTested = false;
     v.articleN = G.builtArticles;
-    v.structChecks = 0;
-    v.structReadLo = null;
-    v.structReadHi = null;
-    v.structFound = false;
-    v.structFloorPaid = false;
-    v.thrustKn = spec.thrustKn;
-    v.fittingLifeS = spec.linesS;
-    v.stageLife = wholeSeed(G.seed)
-      ? hiddenStruct(G.seed, v.articleN, spec.structFloor)
-      : spec.structFloor;
-    v.structBuiltShort = v.stageLife < TUNING.PROOF_STRUCT_MIN;
+    v.sys = newSystems(v.articleN);
   }
 
   function finishFactoryJob() {
@@ -1993,7 +2152,8 @@
       const v = vehicleById(job.vehicleId);
       if (v) {
         v.engineTier = 2;
-        v.thrustKn = TUNING.ENGINE_2_KN;
+        // Raptor 2 is a new engine with its own rating, so the old fatigue and readings go with Raptor 1.
+        v.sys.thrust = freshSys(TUNING.ENGINE_2_KN);
         log(`Raptor thrust on ${v.name} is now ${TUNING.ENGINE_2_KN} kN. Engine mass is ${TUNING.ENGINE_2_MASS_KG} kg.`, "good");
       }
       renderChrome();
@@ -2028,19 +2188,14 @@
       tankingDone: false,
       testLeft: 0,
       engineLifeS: TUNING.ENGINE_FIRE_LIMIT_S,
-      fittingLifeS: TUNING.FITTING_LIFE_S,
-      stageLife: 100,
-      thrustKn: TUNING.ENGINE_THRUST_KN,
       proofSkipped: false,
       tankingSkipped: false,
-      structTested: false,
-      fittingTested: false,
-      engineTested: false,
       refurbPart: null,
       refurbLeft: 0,
       inspectLeft: 0,
       inspectKind: null,
       hops: 0,
+      titled: false,
       hopMeters: null,
       hopNote: "",
       shape: job.shape === "tank" ? "tank" : "hopper",
@@ -2055,11 +2210,11 @@
     renderChrome();
   }
 
-  function startBuildRocket(rocketId, shape) {
+  // There is one Build button. The tests pick the shape, so the player never does.
+  function startBuildRocket(rocketId) {
     const r = rocketOf(rocketId);
     if (!r.unlocked) { log("Not on roadmap yet", "warn"); return; }
-    const buildShape = shape === "tank" ? "tank" : "hopper";
-    if (buildShape === "tank" && !G.tankOpen) { log("Land a 150 m hop on the hopper first.", "warn"); return; }
+    const buildShape = nextShape();
     const factory = buildingById(G.selectedId);
     if (!factory || factory.type !== "starfactory") { log("Select Starfactory", "warn"); return; }
     if (G.factoryJob) { log("Factory already building", "warn"); return; }
@@ -2070,8 +2225,8 @@
     const buildDays = spanDays(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX);
     const vehicleName = nextSnName();
     G.factoryJob = { kind: "rocket", rocketId: r.id, daysLeft: buildDays, totalDays: buildDays, vehicleName, shape: buildShape };
-    const kind = buildShape === "tank" ? "the tank rocket" : "the hopper";
-    log(`Starfactory · building ${vehicleName}, ${kind} · −${r.steelCost} steel · ${dayCount(buildDays)}`, "good");
+    const kind = buildShape === "tank" ? "in the tank shape" : "as a hopper";
+    log(`Starfactory starts ${vehicleName} ${kind}. It costs ${r.steelCost} steel and takes ${dayCount(buildDays)}.`, "good");
     renderChrome();
   }
 
@@ -2100,7 +2255,7 @@
     }
     const dur = beginRoad(v, factory, bay, "bay", "in_bay", TUNING.ROLLOUT_PX_PER_DAY, slot);
     G.selectedVehicleId = v.id;
-    log(`${v.name} rolls to Mid Bay · ${dayWord(dur)}`, "info");
+    log(`${v.name} rolls to Mid Bay in ${dayWord(dur)}.`, "info");
     renderChrome();
   }
 
@@ -2193,7 +2348,7 @@
       if (v.status !== "in_bay") { log("Only bay-ready vehicles roll to pad", "warn"); return; }
       if (padHold() || padBusy()) { log("Pad occupied — one stack on OLM", "warn"); return; }
       const dur = beginRoad(v, bay, pad, "pad", "on_pad", TUNING.ROLLOUT_PX_PER_DAY, 0);
-      log(`${v.name} rolls to the Orbital Pad · ${dayWord(dur)}`, "info");
+      log(`${v.name} rolls to the Orbital Pad in ${dayWord(dur)}.`, "info");
       renderChrome();
       return;
     }
@@ -2221,7 +2376,7 @@
       baySlot: slot,
       flatHeading: pathHeading(back),
     });
-    log(`${v.name} lowers onto the transporter · ${dayWord(TUNING.LIFT_DAYS)}`, "info");
+    log(`${v.name} lowers onto the transporter in ${dayWord(TUNING.LIFT_DAYS)}.`, "info");
     renderChrome();
   }
 
@@ -2239,7 +2394,7 @@
     const bay = buildingById(r.destId);
     if (!pad || !bay) { clearMotion(v.id); return; }
     const dur = beginRoad(v, pad, bay, "bay", r.destStatus, TUNING.RETURN_PX_PER_DAY, r.baySlot || 0);
-    log(`${v.name} returns to Mid Bay · ${dayWord(dur)}`, "info");
+    log(`${v.name} returns to Mid Bay in ${dayWord(dur)}.`, "info");
     renderChrome();
   }
 
@@ -2475,8 +2630,7 @@
   }
 
   function engineNowKn(v) {
-    if (v && v.engineTier >= 2) return TUNING.ENGINE_2_KN;
-    if (v && v.thrustKn != null) return v.thrustKn;
+    if (v && v.sys) return sysNow(v, "thrust");
     return engineFreshKn(v);
   }
 
@@ -2503,13 +2657,13 @@
 
   // Every short part, in the order a pad would see them.
   // fuelWord is "ch4" on a static fire. The hidden launch still passes "rp1".
-  function fireShorts(thrust, padThrust, fuel, lox, needFuel, needLox, wind, windLimit, storm, fuelWord) {
+  function fireShorts(thrust, padThrust, fuel, lox, needFuel, needLox, wind, windLimit, storm, fuelWord, barKn) {
     const shorts = [];
     if (rangeShut(storm, wind, windLimit)) shorts.push("weather");
     if (fuel < needFuel) shorts.push(fuelWord || "ch4");
     if (lox < needLox) shorts.push("lox");
     if (thrust > padThrust) shorts.push("pad");
-    if (thrust < TUNING.SF_THRUST_BAR_KN) shorts.push("engine");
+    if (thrust < (barKn || hopLoad(25).floor)) shorts.push("engine");
     return shorts;
   }
 
@@ -2525,31 +2679,21 @@
     return shorts.map(shortReason).join(". ");
   }
 
-  // Status after a lit fire. The caller writes part life. This does not start a refurb.
-  function sfNext(success, engineLifeS, stageLife) {
+  // Status after a lit fire. The caller writes the wear. This does not start a refurb.
+  function sfNext(success, engineLifeS) {
     if (success) {
       if ((engineLifeS || 0) <= 0) return { scrap: false, status: "needs_return", inspectLeft: 0 };
       return { scrap: false, status: "inspect", inspectLeft: TUNING.INSPECT_DAYS };
     }
-    // A lit miss never arrives under this floor. afterFireLives already stopped the cut there.
-    if ((stageLife || 0) < TUNING.SCRAP_FLOOR) return { scrap: true, status: "destroyed", inspectLeft: 0 };
     return { scrap: false, status: "needs_return", inspectLeft: 0 };
   }
 
-  // A lit fire spends the 5 second hold on the engine. The fuel lines stay put.
-  // A lit miss damages Structure and still comes home. The loss stops at the scrap floor.
+  // A lit fire spends the 5 second hold on the engine. A lit miss damages the tank and still comes home.
   function afterFireLives(v, success, limiter, shorts) {
     let engine = Math.max(0, (v.engineLifeS || 0) - 5);
-    let stage = v.stageLife || 0;
     const engineShort = limiter === "engine" || (shorts && shorts.indexOf("engine") >= 0);
     if (!success && engineShort) engine = 0;
-    if (!success) stage = Math.max(TUNING.SCRAP_FLOOR, stage - TUNING.SF_MISS_CONDITION);
-    return { engine, stage };
-  }
-
-  // The static fire hold is 5 seconds. Fuel lines cannot stretch that hold.
-  function padThrustS(v) {
-    return Math.min(5, Math.max(0, (v && v.fittingLifeS) || 0));
+    return { engine, tankDamage: success ? 0 : TUNING.TANK_HARD_DAMAGE };
   }
 
   let lastFireShorts = [];
@@ -2560,17 +2704,15 @@
     const thrust = engineNowKn(v);
     const needCh4 = TUNING.SF_CH4_KG;
     const needLox = TUNING.SF_LOX_KG;
-    const shared = fireShorts(thrust, limits.thrust, G.ch4, G.lox, needCh4, needLox, sky.wind, limits.wind, sky.storm, "ch4");
+    const shared = fireShorts(thrust, limits.thrust, G.ch4, G.lox, needCh4, needLox, sky.wind, limits.wind, sky.storm, "ch4", sfBarKn(v));
     const head = [];
     const tail = [];
     for (const word of shared) {
       if (word === "pad" || word === "engine") tail.push(word);
       else head.push(word);
     }
-    // Structure and Fuel lines stay off the shared list. The hidden launch has its own line rule.
+    // The scrubs come first, then the parts that still light.
     const shorts = head.slice();
-    if ((v.stageLife || 0) < TUNING.PROOF_STRUCT_MIN) shorts.push("structure");
-    if ((v.fittingLifeS || 0) < TUNING.TANKING_LINES_MIN) shorts.push("fitting");
     shorts.push(...tail);
     lastFireShorts = shorts.slice();
     const word = shorts[0] || "hold";
@@ -2600,7 +2742,7 @@
       return { ok: false, limiter: "farm", thrust, sky, limits };
     }
     const shorts = fireShorts(thrust, limits.thrust, G.rp1, G.lox, TUNING.FLIGHT_RP1_KG, TUNING.FLIGHT_LOX_KG, sky.wind, limits.wind, sky.storm, "rp1");
-    if ((v.fittingLifeS || 0) < TUNING.FITTING_BURN_S) shorts.push("fitting");
+    if (sysNow(v, "leak") >= hopLoad(150).leak) shorts.push("fitting");
     const word = shorts[0] || "hold";
     return {
       ok: word === "hold",
@@ -2621,9 +2763,9 @@
   }
 
   function fittingCardLine(v) {
-    if (!v || (v.fittingLifeS || 0) >= TUNING.FITTING_BURN_S) return "";
-    const have = Math.max(0, Math.round(v.fittingLifeS || 0));
-    return `The fuel lines have ${have} seconds. Launch needs ${TUNING.FITTING_BURN_S} seconds.`;
+    const gate = hopLoad(150).leak;
+    if (!v || sysNow(v, "leak") < gate) return "";
+    return `The leak is too high for a launch. Launch needs under ${fmtSys("leak", gate)} kg per minute.`;
   }
 
   function launchCardLine(v, check) {
@@ -2642,20 +2784,15 @@
     if (word === "rp1") return "Fuel is short";
     if (word === "lox") return "Liquid oxygen is short";
     if (word === "pad") return "The pad is short";
-    if (word === "structure") return "Structure is short";
-    if (word === "fitting") return "The fuel lines are short";
-    if (word === "engine") return "The engine is short";
+    if (word === "engine") return "The Raptor is short";
     return "The engine is short";
   }
 
   function shortDetail(v, word) {
-    if (word === "structure") {
-      const have = Math.round((v && v.stageLife) || 0);
-      return `Structure is short. It needs ${TUNING.PROOF_STRUCT_MIN} and has ${have}`;
-    }
-    if (word === "fitting") {
-      const have = Math.max(0, Math.round((v && v.fittingLifeS) || 0));
-      return `The fuel lines are short. They need ${TUNING.TANKING_LINES_MIN} seconds and have ${have}. Thrust ends early`;
+    if (word === "engine" && v) return `The Raptor is short. The fire needs ${sfBarKn(v)} kN`;
+    if (word === "pad" && v) {
+      const pad = buildingOfType("pad_orbital");
+      return `The pad is short. It holds ${padLimits(pad).thrust} kN`;
     }
     return shortReason(word);
   }
@@ -2668,16 +2805,14 @@
 
   function fireCardLine(v, check) {
     if (check && check.ok) {
-      return `Structure needs ${TUNING.PROOF_STRUCT_MIN}. Fuel lines need ${TUNING.TANKING_LINES_MIN} seconds. Thrust holds.`;
+      return `The fire reads the Raptor. It passes at ${sfBarKn(v)} kN.`;
     }
     return `${missWords(v, check)}.`;
   }
 
   function anomalyName(word) {
-    if (word === "structure") return "Structure";
-    if (word === "fitting") return "Fuel lines";
     if (word === "pad") return "Pad";
-    return "Engine";
+    return "Raptor";
   }
 
   function finishScrub(v, check, kind) {
@@ -2776,7 +2911,7 @@
     if (v.proofSkipped) return;
     v.proofSkipped = true;
     G.testDays.push({ day: G.day, kind: "proof-skip" });
-    log(`${v.name} skips the cryo proof. Structure needs ${TUNING.PROOF_STRUCT_MIN} and the tanks stay unproven.`, "info");
+    log(`${v.name} skips the cryo proof. The ${shapeOf(v)} shape needs ${fmtSys("tank", tankGate(v))} bar, and the tank stays not tested.`, "info");
     renderChrome();
   }
 
@@ -2793,46 +2928,44 @@
     if (v.tankingSkipped) return;
     v.tankingSkipped = true;
     G.testDays.push({ day: G.day, kind: "tanking-skip" });
-    log(`${v.name} skips the tanking run. Fuel lines need ${TUNING.TANKING_LINES_MIN} seconds and the lines stay unproven.`, "info");
+    log(`${v.name} skips the tanking run. The leak stays not tested.`, "info");
     renderChrome();
   }
 
   function proofSettled(v) { return !!(v && (v.proofDone || v.proofSkipped)); }
   function tankSettled(v) { return !!(v && (v.tankingDone || v.tankingSkipped)); }
 
-  // Dry mass includes the Raptor. The printed loads come from this pair of formulas.
-  function hopProp(burnS) {
-    const x = burnS / 330;
-    const prop = 102000 * x / (1 - x);
-    const ch4 = Math.round(prop / 4.6);
-    const lox = Math.round(ch4 * 3.6);
-    return { ch4, lox, flightKg: 102000 + ch4 + lox };
-  }
   function hopFloorKn(flightKg) {
     return Math.round(flightKg * FLIGHT_G * 1.45 / 1000);
   }
+  // Real hops flew light and throttled, so the loads are fixed per height. Touch is the expected touchdown speed.
   const HOP_PROFILE = {
-    25: { burn: 8, climb: 3, hover: 2, descent: 3, cut: 4 },
-    50: { burn: 14, climb: 5, hover: 4, descent: 5, cut: 6 },
-    150: { burn: 22, climb: 7, hover: 8, descent: 7, cut: 10 },
-    // Lit time is the climb plus the landing burn. The belly and the flip stay dark.
-    10000: { burn: 18, climb: 12, hover: 0, descent: 0, cut: 0, belly: 8, flip: 3, land: 6, high: true },
+    25: { burn: 22, climb: 6, hover: 10, descent: 6, ch4: 551, lox: 1984, leak: 1.5, touch: 1.5 },
+    50: { burn: 36, climb: 9, hover: 18, descent: 9, ch4: 982, lox: 3535, leak: 1.0, touch: 2.0 },
+    150: { burn: 57, climb: 14, hover: 29, descent: 14, ch4: 1584, lox: 5702, leak: 0.6, touch: 2.5 },
+    // Dormant until 0.21.0-nose. Lit time is the climb plus the landing burn. The belly and the flip stay dark.
+    10000: { burn: 18, climb: 12, hover: 0, descent: 0, belly: 8, flip: 3, land: 6, high: true, ch4: 1279, lox: 4604, leak: 0.6, touch: 2.5 },
   };
+  // Dry mass includes the Raptor. The flight mass adds the fixed load.
   function hopLoad(meters) {
-    const profile = HOP_PROFILE[meters];
-    if (!profile) return null;
-    const prop = hopProp(profile.burn);
+    const p = HOP_PROFILE[meters];
+    if (!p) return null;
+    const flightKg = 102000 + p.ch4 + p.lox;
     return {
-      meters, burn: profile.burn, climb: profile.climb, hover: profile.hover || 0, descent: profile.descent || 0, cut: profile.cut,
-      belly: profile.belly || 0, flip: profile.flip || 0, land: profile.land || 0, high: !!profile.high,
-      ch4: prop.ch4, lox: prop.lox, flightKg: prop.flightKg, floor: hopFloorKn(prop.flightKg),
+      meters, burn: p.burn, climb: p.climb, hover: p.hover || 0, descent: p.descent || 0,
+      belly: p.belly || 0, flip: p.flip || 0, land: p.land || 0, high: !!p.high,
+      ch4: p.ch4, lox: p.lox, flightKg, floor: hopFloorKn(flightKg), leak: p.leak, touch: p.touch,
     };
   }
+  function rocketTanks(v) {
+    return shapeOf(v) === "tank"
+      ? { ch4: TUNING.TANK_CH4_KG, lox: TUNING.TANK_LOX_KG }
+      : { ch4: TUNING.HOPPER_CH4_KG, lox: TUNING.HOPPER_LOX_KG };
+  }
+  // A height needs its permit and the shape. The hopper flies 25 m and 50 m. The tank shape flies 150 m.
   function allowedHops(v) {
     if (!v) return [];
-    if (shapeOf(v) === "tank") return [150];
-    if (!G.engineLanded) return [25];
-    return [25, 50, 150];
+    return heightsFor(v).filter((m) => m <= G.permit);
   }
   function hopMetersOk(v, meters) {
     return allowedHops(v).indexOf(Number(meters)) >= 0;
@@ -2841,31 +2974,6 @@
     const n = Number(meters);
     if (n === 25 || n === 50 || n === 150) return n;
     return null;
-  }
-  function teachFactory(v, meters) {
-    const shape = shapeOf(v);
-    const spec = factorySpec(shape);
-    const n = Number(meters);
-    if (shape === "hopper" && n === 25) {
-      spec.thrustKn = closeHalf(spec.thrustKn, TUNING.HOP_THRUST_25);
-      G.engineLanded = true;
-      log(`The next hopper leaves at ${spec.thrustKn} kN.`, "good");
-    } else if (shape === "hopper" && n === 50) {
-      spec.linesS = closeHalf(spec.linesS, TUNING.HOP_LINES_50);
-      log(`The next hopper leaves with ${spec.linesS} seconds of fuel lines.`, "good");
-    } else if (n === 150) {
-      spec.thrustKn = closeHalf(spec.thrustKn, TUNING.ENGINE_THRUST_KN);
-      spec.linesS = closeHalf(spec.linesS, TUNING.FITTING_LIFE_S);
-      spec.structFloor = closeHalf(spec.structFloor, TUNING.HOP_FLOOR_150);
-      if (shape === "hopper") {
-        G.tankOpen = true;
-        log(`The next hopper leaves at ${spec.thrustKn} kN, ${spec.linesS} seconds, and a Structure floor of ${spec.structFloor}.`, "good");
-        log("The tank rocket is open.", "good");
-      } else {
-        log(`The next tank rocket leaves at ${spec.thrustKn} kN, ${spec.linesS} seconds, and a Structure floor of ${spec.structFloor}.`, "good");
-      }
-    }
-    syncHopperFloor();
   }
   function fundNamed(key, name) {
     if (G.objectives[key]) return;
@@ -2877,10 +2985,10 @@
   function payHopGoals(v, meters) {
     fundNamed("hop", "Land a hop");
     const n = Number(meters);
-    if (shapeOf(v) === "tank") fundNamed("hop_tank", "Land a tank hop");
-    else if (n === 25) fundNamed("hop_25", "Land a 25 m hop");
+    if (n === 25) fundNamed("hop_25", "Land a 25 m hop");
     else if (n === 50) fundNamed("hop_50", "Land a 50 m hop");
     else if (n === 150) fundNamed("hop_150", "Land a 150 m hop");
+    if (shapeOf(v) === "tank") fundNamed("hop_tank", "Land a tank hop");
   }
   function hopSelection(v) {
     if (!v || v.hopMeters == null) return null;
@@ -2995,7 +3103,7 @@
       altEl.innerHTML = `${hopHeightLabel(highHopAlt(high))}<small>Height</small>`;
       return;
     }
-    const alt = hopAlt(burn.meters, burn.burned, Math.min(burn.t, burn.duration));
+    const alt = hopAlt(burn.meters, burn.stay ? 0 : burn.burned, Math.min(burn.t, burn.duration));
     countEl.innerHTML = `T+${Math.floor(Math.min(burn.t, burn.duration))}<small>${burn.meters} m burn</small>`;
     altEl.innerHTML = `${Math.round(alt)} m<small>Height</small>`;
   }
@@ -3007,14 +3115,8 @@
     if (G.paused) { log("The day is paused.", "warn"); return false; }
     v.hopMeters = meters;
     const load = hopLoad(meters);
-    const have = Math.round(v.stageLife || 0);
-    if (have < TUNING.PROOF_STRUCT_MIN) {
-      log(`${v.name} does not hop. Structure needs ${TUNING.PROOF_STRUCT_MIN} and has ${have}.`, "bad");
-      renderChrome();
-      return false;
-    }
     if ((v.engineLifeS || 0) <= 0) {
-      log(`${v.name} does not light. The engine has 0 seconds.`, "bad");
+      log(`${v.name} does not light. The Raptor has 0 seconds of life.`, "bad");
       renderChrome();
       return false;
     }
@@ -3024,6 +3126,15 @@
     const limits = padLimits(pad);
     if (rangeShut(sky.storm, sky.wind, limits.wind)) {
       log(`${v.name} scrubs the hop. The range is closed. Nothing is spent.`, "bad");
+      renderChrome();
+      return true;
+    }
+    const tanks = rocketTanks(v);
+    const shortRocket = [];
+    if (load.ch4 > tanks.ch4) shortRocket.push(`The rocket holds ${tanks.ch4} kg of methane and this hop needs ${load.ch4} kg.`);
+    if (load.lox > tanks.lox) shortRocket.push(`The rocket holds ${tanks.lox} kg of oxygen and this hop needs ${load.lox} kg.`);
+    if (shortRocket.length) {
+      log(`${v.name} scrubs the hop. ${shortRocket.join(" ")} Nothing is spent.`, "bad");
       renderChrome();
       return true;
     }
@@ -3057,7 +3168,6 @@
       preWy: v.wy,
       homeId: v.buildingId,
       preEngine: v.engineLifeS || 0,
-      preLines: v.fittingLifeS || 0,
     });
     log(`${v.name} loads ${load.ch4} kg of methane and ${load.lox} kg of liquid oxygen.`, "info");
     renderChrome();
@@ -3078,31 +3188,112 @@
       preWy: fill.preWy,
       homeId: fill.homeId,
       preEngine: fill.preEngine,
-      preLines: fill.preLines,
     });
     paintHopRead();
   }
+  // Three phases read fixed gates in order: lift-off, then burn and hover, then landing. No roll decides it.
+  function hopOutcome(v, meters) {
+    const load = hopLoad(meters);
+    const pad = buildingOfType("pad_orbital");
+    const limitKn = pad ? padLimits(pad).thrust : Infinity;
+    const thrust = sysNow(v, "thrust");
+    const leak = sysNow(v, "leak");
+    const tank = sysNow(v, "tank");
+    const land = sysNow(v, "land");
+    const life = Math.max(0, v.engineLifeS || 0);
+    const lines = [];
+    const out = { kind: "soft", burned: load.burn, lines, stay: false, lost: false };
+    if (thrust > limitKn) lines.push(`The pad is short. It holds ${limitKn} kN and the Raptor gives ${thrust} kN.`);
+    if (thrust < load.floor) lines.push(`The Raptor is short. It gives ${thrust} kN and the ${meters} m hop needs ${load.floor} kN.`);
+    const leakFire = !meetsGate("leak", leak, load.leak);
+    if (leakFire) lines.push(`The leak is ${fmtSys("leak", leak)} kg per minute and the ${meters} m hop needs under ${fmtSys("leak", load.leak)}.`);
+    if (lines.length) {
+      out.kind = leakFire ? "leak" : "mount";
+      out.stay = true;
+      out.burned = Math.min(5, life);
+      return out;
+    }
+    let touch = load.touch;
+    if (life < load.burn) {
+      touch = qv("land", load.touch + TUNING.EARLY_CUT_TOUCH_MS);
+      lines.push(`The Raptor has ${Math.round(life)} seconds of life and the ${meters} m hop burns ${load.burn}. It shuts down early, and the rocket comes down at ${fmtSys("land", touch)} m/s.`);
+      out.burned = life;
+      out.early = true;
+    }
+    out.touch = touch;
+    const gate = tankGate(v);
+    if (!meetsGate("tank", tank, gate)) {
+      lines.push(`The tank holds ${fmtSys("tank", tank)} bar and the ${shapeOf(v)} shape needs ${fmtSys("tank", gate)} bar. It gives way.`);
+      out.kind = "tank";
+      out.lost = true;
+      out.burned = Math.min(out.burned, load.climb);
+      return out;
+    }
+    const short = touch - land;
+    if (short > TUNING.LAND_CRUSH_MS + 1e-9) {
+      lines.push(`The landing rating is ${fmtSys("land", land)} m/s and the hop comes down at ${fmtSys("land", touch)} m/s. The legs crush.`);
+      out.kind = "crush";
+      out.lost = true;
+      return out;
+    }
+    if (short > 1e-9) {
+      lines.push(`The landing rating is ${fmtSys("land", land)} m/s and the hop comes down at ${fmtSys("land", touch)} m/s. It lands hard.`);
+      out.kind = "hard";
+      return out;
+    }
+    if (out.early) out.kind = "hard";
+    return out;
+  }
+  // The best a repair gives back is the rating less fatigue. Only an exact reading can say no repair reaches the gate.
+  function reachValue(v, key) {
+    const s = sysOf(v, key);
+    return SYS[key].low ? s.rating + (s.fat || 0) : Math.max(0, s.rating - (s.fat || 0));
+  }
+  function noRepairWords(v, key, meters) {
+    const gate = gateFor(v, key, meters);
+    if (gate == null || !sysExact(v, key) || meetsGate(key, reachValue(v, key), gate)) return "";
+    if (key === "tank") return `No weld repair can bring the tank back to ${fmtSys("tank", gate)} bar.`;
+    if (key === "leak") return `No seal repair can bring the leak under ${fmtSys("leak", gate)} kg per minute.`;
+    if (key === "thrust") return `No refurb can bring the Raptor to ${gate} kN.`;
+    return `No leg repair can bring the landing rating to ${fmtSys("land", gate)} m/s.`;
+  }
+  // One sentence for what a repair can and cannot do after a miss, and Retire when nothing reaches the gate.
+  function repairVerdict(v, keys, meters, quietFix) {
+    const dead = keys.map((key) => noRepairWords(v, key, meters)).filter(Boolean);
+    const fix = keys.filter((key) => !noRepairWords(v, key, meters) && (sysOf(v, key).dmg || 0) > 0).map((key) => `a ${repairName(key)}`);
+    let out = "";
+    if (fix.length && !quietFix) out += ` ${joinWords(fix).replace(/^./, (c) => c.toUpperCase())} ${fix.length > 1 ? "fix" : "fixes"} the damage, up to what the SN was built to.`;
+    if (dead.length) out += ` ${dead.join(" ")} Retire ${v.name}.`;
+    return out;
+  }
+  // The watch runs faster than the clock, so every hop burn plays in about HOP_WATCH_S seconds.
+  function hopRate(meters) {
+    const load = hopLoad(meters);
+    return load ? load.burn / TUNING.HOP_WATCH_S : 1;
+  }
   function beginHopBurn(v, count) {
-    const load = hopLoad(count.meters);
-    const burned = Math.min(load.burn, Math.max(0, v.fittingLifeS || 0), Math.max(0, v.engineLifeS || 0));
+    const out = hopOutcome(v, count.meters);
+    const burned = out.burned;
     const pad = buildingOfType("pad_orbital");
     const mount = buildingAnchor(pad, 0);
     const mark = hopMark();
+    const leaves = !out.stay && burned >= 2 && mark;
     const pack = {
       vehicleId: v.id,
       meters: count.meters,
       burned,
+      stay: out.stay,
+      outcome: out,
       preCh4: count.preCh4,
       preLox: count.preLox,
       preWx: count.preWx,
       preWy: count.preWy,
       homeId: count.homeId,
       preEngine: count.preEngine,
-      preLines: count.preLines,
       fromX: mount.x,
       fromY: mount.y,
-      toX: burned >= 2 && mark ? mark.x : mount.x,
-      toY: burned >= 2 && mark ? mark.y : mount.y,
+      toX: leaves ? mark.x : mount.x,
+      toY: leaves ? mark.y : mount.y,
     };
     if (burned <= 0) { finishHop(pack); return; }
     setMotion(Object.assign({ kind: "burn", t: 0, duration: burned }, pack));
@@ -3118,9 +3309,9 @@
     else beginHopBurn(v, r);
   }
   function updateHopBurn(r, dt) {
-    r.t += dt;
+    r.t += dt * hopRate(r.meters);
     const v = vehicleById(r.vehicleId);
-    if (v && r.burned >= 2) {
+    if (v && r.burned >= 2 && !r.stay) {
       const u = clamp(r.t / r.duration, 0, 1);
       v.wx = r.fromX + (r.toX - r.fromX) * u;
       v.wy = r.fromY + (r.toY - r.fromY) * u;
@@ -3173,17 +3364,15 @@
       preWy: src.preWy,
       homeId: src.homeId,
       preEngine: src.preEngine,
-      preLines: src.preLines,
       litSpent: src.litSpent || 0,
     };
   }
-  // A lit piece burns for the shorter of the clock, the engine life, and the fuel lines. The fuel lines stay.
+  // A lit piece burns for the shorter of the clock and the engine life.
   function spendHopLit(r) {
     const v = vehicleById(r.vehicleId);
     if (!v) return;
-    const lines = Math.max(0, v.fittingLifeS || 0);
     const eng = Math.max(0, v.engineLifeS || 0);
-    const spent = Math.min(r.duration, eng, lines);
+    const spent = Math.min(r.duration, eng);
     v.engineLifeS = eng - spent;
     r.litSpent = (r.litSpent || 0) + spent;
   }
@@ -3214,12 +3403,10 @@
     if (kind === "land") {
       const thrust = engineNowKn(v);
       const limitKn = pad ? padLimits(pad).thrust : 0;
-      const linesNow = Math.max(0, v.fittingLifeS || 0);
       const engNow = Math.max(0, v.engineLifeS || 0);
       const msgs = [];
       if (thrust + 1e-6 < load.floor) msgs.push(`The engine is short. It has ${Math.round(thrust)} kN. The landing needs ${load.floor} kN.`);
       if (thrust > limitKn) msgs.push(`The pad is short. It holds ${limitKn} kN. The hop asks for ${Math.round(thrust)} kN.`);
-      if (linesNow + 1e-6 < load.land) msgs.push(`Fuel lines are short. They have ${Math.round(linesNow)} seconds. The landing burn needs ${load.land}.`);
       if (engNow + 1e-6 < load.land) msgs.push(`The engine is short. It has ${Math.round(engNow)} seconds. The landing burn needs ${load.land}.`);
       pack.hard = msgs.length > 0;
       pack.miss = msgs;
@@ -3256,11 +3443,11 @@
     unlockHopCam();
     clearMotion(v.id);
     if (!hard) {
-      v.stageLife = Math.max(TUNING.SCRAP_FLOOR, (v.stageLife || 0) - load.cut);
+      wearSoftHop(v);
       v.hops = (v.hops || 0) + 1;
       v.hopNote = "";
       G.testDays.push({ day: G.day, kind: "hop", result: "clean" });
-      log(`${v.name} landed the 10 km hop. Structure is ${Math.round(v.stageLife)}.`, "good");
+      log(`${v.name} landed the 10 km hop.`, "good");
       fundNamed("hop", "Land a hop");
       const mark = hopMark();
       v.wx = mark ? mark.x : r.toX;
@@ -3270,8 +3457,28 @@
       renderChrome();
       return;
     }
-    v.stageLife = Math.max(TUNING.SCRAP_FLOOR, (v.stageLife || 0) - TUNING.SF_MISS_CONDITION);
-    if (Math.round(v.stageLife) < TUNING.PROOF_STRUCT_MIN) v.structFound = true;
+    wearHardHop(v);
+    sendHome(v, pad, (r.miss || []).join(" "));
+    G.testDays.push({ day: G.day, kind: "hop", result: "miss" });
+    log(`${v.name} lands hard and needs Mid Bay.`, "bad");
+    renderChrome();
+  }
+  function addWear(v, key, field, n) {
+    const s = sysOf(v, key);
+    s[field] = qv(key, (s[field] || 0) + n);
+  }
+  function wearSoftHop(v) {
+    addWear(v, "tank", "fat", TUNING.TANK_HOP_FATIGUE);
+    addWear(v, "leak", "fat", TUNING.LEAK_HOP_FATIGUE);
+    addWear(v, "land", "fat", TUNING.LAND_SOFT_FATIGUE);
+  }
+  function wearHardHop(v) {
+    addWear(v, "tank", "dmg", TUNING.TANK_HARD_DAMAGE);
+    addWear(v, "leak", "dmg", TUNING.LEAK_HARD_DAMAGE);
+    addWear(v, "land", "dmg", TUNING.LAND_HARD_DAMAGE);
+  }
+  // A rocket that needs the bay stays on the mount, and its pad tests start again after the repair.
+  function sendHome(v, pad, note) {
     v.proofDone = false;
     v.tankingDone = false;
     v.proofSkipped = false;
@@ -3280,18 +3487,7 @@
     v.inspectKind = null;
     v.inspectLeft = 0;
     parkVehicle(v, pad.id, 0);
-    v.hopNote = (r.miss || []).join(" ");
-    G.testDays.push({ day: G.day, kind: "hop", result: "miss" });
-    log(`${v.name} needs Mid Bay. Structure is ${Math.round(v.stageLife)}.`, "bad");
-    renderChrome();
-  }
-  function hopMissLines(thrust, limitKn, load, preLines, preEngine) {
-    const msgs = [];
-    if (thrust > limitKn) msgs.push(`The pad is short. It holds ${limitKn} kN. The hop asks for ${Math.round(thrust)} kN.`);
-    if (thrust + 1e-6 < load.floor) msgs.push(`The engine is short. It has ${Math.round(thrust)} kN. The landing needs ${load.floor} kN.`);
-    if (preLines + 1e-6 < load.burn) msgs.push(`The fuel lines are short. They had ${Math.round(preLines)} seconds. The hop needs ${load.burn}.`);
-    if (preEngine + 1e-6 < load.burn) msgs.push(`The engine is short. It had ${Math.round(preEngine)} seconds. The hop needs ${load.burn}.`);
-    return msgs;
+    v.hopNote = note || "";
   }
   function startHopReturn(v, pad) {
     const mount = buildingAnchor(pad, 0);
@@ -3308,7 +3504,7 @@
       t: 0, duration,
       destKind: "pad", destId: pad.id, destStatus: "hop_inspect", baySlot: 0,
     });
-    log(`${v.name} rolls back to the mount · ${dayWord(duration)}`, "info");
+    log(`${v.name} rolls back to the mount in ${dayWord(duration)}.`, "info");
   }
   // A hop spends its own seconds. It does not call afterFireLives, startLaunch, or launchFarmReady.
   function finishHop(r) {
@@ -3316,25 +3512,45 @@
     const pad = buildingOfType("pad_orbital");
     const load = hopLoad(r.meters);
     if (!v || !pad || !load) { clearMotion(r.vehicleId); unlockHopCam(); return; }
+    const out = r.outcome || hopOutcome(v, r.meters);
     const burned = Math.max(0, r.burned || 0);
     const usedCh4 = Math.round(load.ch4 * burned / load.burn);
     const usedLox = Math.round(load.lox * burned / load.burn);
     G.ch4 = r.preCh4 - usedCh4;
     G.lox = r.preLox - usedLox;
+    // Each phase measures before the wear lands, so the lesson uses what flew.
+    const thrustNow = sysNow(v, "thrust");
+    const leakNow = sysNow(v, "leak");
+    const tankNow = sysNow(v, "tank");
+    const landNow = sysNow(v, "land");
     v.engineLifeS = Math.max(0, (v.engineLifeS || 0) - burned);
-    const thrust = engineNowKn(v);
-    const limitKn = padLimits(pad).thrust;
-    const hard = thrust > limitKn || thrust + 1e-6 < load.floor || burned + 1e-6 < load.burn || burned < 2;
+    writeExact(v, "thrust");
+    addWear(v, "thrust", "fat", TUNING.THRUST_FATIGUE_PER_S * burned);
     unlockHopCam();
     clearMotion(v.id);
-    if (!hard) {
-      v.stageLife = Math.max(TUNING.SCRAP_FLOOR, (v.stageLife || 0) - load.cut);
+    const moves = [["thrust", teach("thrust", thrustNow, false)]];
+    const m = r.meters;
+    if (out.kind === "soft") {
+      wearSoftHop(v);
+      writeExact(v, "land");
+      moves.push(["land", teach("land", landNow, false)]);
       v.hops = (v.hops || 0) + 1;
       v.hopNote = "";
       G.testDays.push({ day: G.day, kind: "hop", result: "clean" });
-      log(`${v.name} landed the ${r.meters} m hop. Structure is ${Math.round(v.stageLife)}.`, "good");
-      teachFactory(v, r.meters);
-      payHopGoals(v, r.meters);
+      log(`${v.name} lands the ${m} m hop softly at ${fmtSys("land", out.touch != null ? out.touch : load.touch)} m/s.`, "good");
+      // The title is an honor for a soft hop. Only the hopper shape earns it, and only once.
+      if (shapeOf(v) === "hopper" && !v.titled) {
+        const before = v.name;
+        v.titled = true;
+        v.name = `${before} Starhopper`;
+        log(`${before} is now ${v.name}.`, "good");
+      }
+      if (m === G.permit && G.permit < 150) {
+        G.permit = G.permit === 25 ? 50 : 150;
+        log(`The ${G.permit} m permit is open.`, "good");
+      }
+      logLesson(v, moves);
+      payHopGoals(v, m);
       const mark = hopMark();
       v.wx = mark ? mark.x : r.toX;
       v.wy = mark ? mark.y : r.toY;
@@ -3343,21 +3559,37 @@
       renderChrome();
       return;
     }
-    v.stageLife = Math.max(TUNING.SCRAP_FLOOR, (v.stageLife || 0) - TUNING.SF_MISS_CONDITION);
-    if (Math.round(v.stageLife) < TUNING.PROOF_STRUCT_MIN) v.structFound = true;
-    v.proofDone = false;
-    v.tankingDone = false;
-    v.proofSkipped = false;
-    v.tankingSkipped = false;
-    v.status = "needs_return";
-    v.inspectKind = null;
-    v.inspectLeft = 0;
-    parkVehicle(v, pad.id, 0);
-    const msgs = hopMissLines(thrust, limitKn, load, r.preLines || 0, r.preEngine || 0);
-    v.hopNote = msgs.join(" ");
+    out.lines.forEach((line) => log(line, "bad"));
     G.testDays.push({ day: G.day, kind: "hop", result: "miss" });
-    msgs.forEach((line) => log(line, "bad"));
-    log(`${v.name} needs Mid Bay. Structure is ${Math.round(v.stageLife)}.`, "bad");
+    if (out.kind === "mount") {
+      v.status = "ready";
+      parkVehicle(v, pad.id, 0);
+      v.hopNote = out.lines.join(" ");
+      log(`${v.name} does not leave the mount. The Raptor spent ${Math.round(burned)} seconds of life.${repairVerdict(v, ["thrust"], m, true)}`, "bad");
+    } else if (out.kind === "leak") {
+      writeExact(v, "leak");
+      moves.push(["leak", teach("leak", leakNow, true)]);
+      addWear(v, "leak", "dmg", TUNING.LEAK_FIRE_DAMAGE);
+      sendHome(v, pad, out.lines.join(" "));
+      log(`The leak lights on the mount and the burn stops. ${v.name} needs Mid Bay.${repairVerdict(v, ["leak"], m, false)}`, "bad");
+    } else if (out.kind === "tank") {
+      writeExact(v, "tank");
+      moves.push(["tank", teach("tank", tankNow, true)]);
+      loseVehicle(v);
+      log(`${v.name} is lost. The tank gave way at ${fmtSys("tank", tankNow)} bar.`, "bad");
+    } else if (out.kind === "crush") {
+      writeExact(v, "land");
+      moves.push(["land", teach("land", landNow, true)]);
+      loseVehicle(v);
+      log(`${v.name} is lost. The legs crushed on landing, as SN10's did.`, "bad");
+    } else {
+      wearHardHop(v);
+      writeExact(v, "land");
+      moves.push(["land", teach("land", landNow, true)]);
+      sendHome(v, pad, out.lines.join(" "));
+      log(`${v.name} lands hard and needs Mid Bay.${repairVerdict(v, ["tank", "leak", "land"], m, false)}`, "bad");
+    }
+    logLesson(v, moves);
     renderChrome();
   }
 
@@ -3473,10 +3705,6 @@
       { id: "chill", label: "Engine chill", dur: ph.chill * 0.85 },
       { id: "ignition", label: "Ignition", dur: ph.ignition },
     ];
-    const fittingMiss = check.shorts && check.shorts.indexOf("fitting") >= 0;
-    const thrustS = padThrustS(v);
-    // A short line burns only for the seconds it has, and a line at 0 cuts as the engine lights.
-    if (fittingMiss && thrustS > 0) phases.push({ id: "burn", label: "Thrust", dur: ph.burn * (thrustS / 5) });
     phases.push({ id: "anomaly", label: anomalyName(check.limiter), dur: 1.6 });
     phases.push({ id: "fail", label: "Range safe · vehicle compromised", dur: 1.4 });
     return phases;
@@ -3513,7 +3741,7 @@
     elEvent.phase.classList.remove("fail");
     // The footer names the real outcome, because the result is known before the animation starts.
     const preview = afterFireLives(v, success, success ? null : check.limiter, check.shorts);
-    const next = sfNext(success, preview.engine, preview.stage);
+    const next = sfNext(success, preview.engine);
     const detail = missWords(v, check);
     document.getElementById("event-outcome").textContent = next.scrap
       ? `${detail}. The first stage is scrap.`
@@ -3555,19 +3783,18 @@
     G.testDays.push({ day: G.day, kind: "fire", result: ev.success ? "clean" : "miss" });
     v.fires = (v.fires || 0) + 1;
     const lives = afterFireLives(v, ev.success, ev.limiter, ev.shorts);
+    // The fire reads the Raptor's exact thrust, then the 5 second hold wears it.
+    const thrust = sysOf(v, "thrust");
+    const measured = sysNow(v, "thrust");
+    writeExact(v, "thrust");
+    thrust.fat = qv("thrust", (thrust.fat || 0) + TUNING.THRUST_FATIGUE_PER_S * 5);
     v.engineLifeS = lives.engine;
-    v.stageLife = lives.stage;
-    // A fire cut does not mark the build as short. A written number under 70 can still be found.
-    if (Math.round(v.stageLife) < TUNING.PROOF_STRUCT_MIN) v.structFound = true;
-    const next = sfNext(ev.success, lives.engine, lives.stage);
+    if (lives.tankDamage) sysOf(v, "tank").dmg = qv("tank", (sysOf(v, "tank").dmg || 0) + lives.tankDamage);
+    const next = sfNext(ev.success, lives.engine);
     v.status = next.status;
     v.inspectLeft = next.inspectLeft || 0;
     v.refurbLeft = 0;
     v.refurbPart = null;
-    // A lit fire read Structure, Fuel lines, and the engine, so the sheet can show them.
-    v.engineTested = true;
-    v.structTested = true;
-    v.fittingTested = true;
     // A lit miss clears the tests. A clean fire keeps them, even when the engine is worn.
     if (!ev.success) {
       v.proofDone = false;
@@ -3576,16 +3803,14 @@
       v.tankingSkipped = false;
     }
     const why = (ev.shorts && ev.shorts.length) ? ev.shorts.map(shortReason).join(". ") : shortReason(ev.limiter);
-    if (next.scrap) {
-      v.buildingId = null;
-      log(`${v.name} is scrap. ${why}. Structure is under ${TUNING.SCRAP_FLOOR}.`, "bad");
-    } else if (ev.success && next.status === "inspect") {
-      log(`${v.name} held. Data review starts on the mount. ${firedLine(v)}`, "good");
+    if (ev.success && next.status === "inspect") {
+      log(`${v.name} held. The Raptor gave ${measured} kN. Data review starts on the mount. ${firedLine(v)}`, "good");
     } else if (ev.success) {
-      log(`${v.name} held. The engine is worn. Return it to Mid Bay. ${firedLine(v)}`, "good");
+      log(`${v.name} held. The Raptor gave ${measured} kN. The engine is worn. Return it to Mid Bay. ${firedLine(v)}`, "good");
     } else {
-      log(`${v.name} failed. ${why}. Structure is ${Math.round(v.stageLife)}. A lit miss takes up to ${TUNING.SF_MISS_CONDITION} off Structure and leaves it at ${TUNING.SCRAP_FLOOR} at worst.`, "bad");
+      log(`${v.name} failed. ${why}. The Raptor gave ${measured} kN. The lit miss did ${fmtSys("tank", TUNING.TANK_HARD_DAMAGE)} bar of damage to the tank.`, "bad");
     }
+    logLesson(v, [["thrust", teach("thrust", measured, false)]]);
   }
 
   function finishFire() {
@@ -4171,28 +4396,27 @@
         `You spend steel at ${wikiPlace("starfactory", "Starfactory")}. The factory builds an SN and holds one finished rocket. The next build can start once that rocket has left the hold.`,
         `${wikiPlace("mega_bay", "Mid Bay")} houses the rocket. Roll to the ${wikiPlace("pad_orbital", "Orbital Pad")} moves it along the yard road and sets it on the mount.`,
         `The first test is a cryo proof. Liquid nitrogen is the cold liquid used for the proof. It does not burn. The test buys it. The game keeps no nitrogen tank.`,
-        `The proof takes the tanks to ${TUNING.PROOF_BAR} bar. That figure is a label, not a check. The proof passes when Structure is ${TUNING.PROOF_STRUCT_MIN} or more. Structure is a fixed number you have to measure. The ${TUNING.PROOF_COST} money, the ${dayCount(TUNING.PROOF_DAYS)}, and the proof line of ${TUNING.PROOF_STRUCT_MIN} are game numbers.`,
+        `The proof takes the tank to the gate for its shape: ${fmtSys("tank", TUNING.TANK_GATE_HOPPER)} bar for a hopper and ${fmtSys("tank", TUNING.TANK_GATE_TANK)} bar for the tank shape. A tank at or above the gate holds, and the sheet writes the floor it held. A tank under the gate bursts, and the SN is scrap. The ${TUNING.PROOF_COST} money and the ${dayCount(TUNING.PROOF_DAYS)} are game numbers.`,
         `A tanking run comes next. It loads ${TUNING.SF_CH4_KG} kg of methane and ${TUNING.SF_LOX_KG} kg of liquid oxygen. That is the static fire load. A short tank scrubs the run. Nothing loads, no day passes, and no fluid is spent.`,
-        `The run takes ${dayCount(TUNING.TANKING_DAYS)}. ${TUNING.TANKING_CH4_LOSS_KG} kg of methane and ${TUNING.TANKING_LOX_LOSS_KG} kg of liquid oxygen boil off. The rest drains back to the pad tanks. The boil-off is a game number. The run passes when Fuel lines are ${TUNING.TANKING_LINES_MIN} seconds or more. A new article can leave with Fuel lines at ${TUNING.DEFECT_LINES_S} seconds. That short is a game number. A healthy article has ${TUNING.FITTING_LIFE_S}. That floor is a game number.`,
-        `A static fire lights the engine on the pad. It holds when ${wikiGo("thrust", "thrust")}, the pad, ${wikiGo("propellant", "methane")}, ${wikiGo("propellant", "liquid oxygen")}, the wind, Structure, and the fuel lines are inside the limits. Each test is done or skipped before the fire.`,
+        `The run takes ${dayCount(TUNING.TANKING_DAYS)}. ${TUNING.TANKING_CH4_LOSS_KG} kg of methane and ${TUNING.TANKING_LOX_LOSS_KG} kg of liquid oxygen boil off. The rest drains back to the pad tanks. The run measures the methane leak in kg per minute, and the sheet writes it. The boil-off is a game number.`,
+        `A static fire lights the engine on the pad. It holds when ${wikiGo("thrust", "thrust")}, the pad, ${wikiGo("propellant", "methane")}, ${wikiGo("propellant", "liquid oxygen")}, and the wind are inside the limits. It measures the Raptor thrust in kN. Each test is done or skipped before the fire.`,
         `After a clean fire the rocket stays on the mount for ${dayCount(TUNING.INSPECT_DAYS)} of data review. Then it is ready. A ready rocket can hop, or it can return to the bay. A passed cryo and a passed tanking run stay passed.`,
-        `A miss sends the hopper back to ${wikiPlace("mega_bay", "Mid Bay")}. The sheet names the short part. You start one refurb. The bay runs one part at a time. A failed cryo on the hopper sends it back to Mid Bay. A failed tanking run does the same. Neither one damages the rocket. A failed cryo on the tank rocket scraps that rocket. Land a tank hop stays open.`,
-        `Structure is a fixed number you have to measure. The factory rolls it when the job ends and stores it on the rocket. Check Structure in Mid Bay takes 1 day and no money. The first reading is about 30 wide. The second is about 10 wide. A third check does not start. Only the pad writes the exact number. The hull stays not tested until then.`,
-        `A clean hop is the only thing that moves the next rocket. A 25 m landing moves thrust toward ${TUNING.HOP_THRUST_25} kN. A 50 m landing moves fuel lines toward ${TUNING.HOP_LINES_50} seconds. A 150 m landing moves thrust toward ${TUNING.ENGINE_THRUST_KN} kN, fuel lines toward ${TUNING.FITTING_LIFE_S} seconds, and the Structure floor toward ${TUNING.HOP_FLOOR_150}. The floor starts at ${TUNING.SCRAP_FLOOR}. The cryo proof still wants ${TUNING.PROOF_STRUCT_MIN}. A bay fix repairs that rocket only.`,
-        `The card shows thrust, fuel lines, and the Structure floor before you build. A new hopper starts at ${TUNING.DEFECT_THRUST_KN} kN and ${TUNING.DEFECT_LINES_S} seconds. The tank rocket starts there too, on its own card, after a hopper lands 150 m.`,
-        `The cryo proof finds Structure. The tanking run finds the fuel lines. A fail names the part. A failed cryo on the hopper sends it back to Mid Bay, and the bay can restore it. A failed cryo on the tank rocket scraps that rocket. A failed tanking run sends the rocket back and damages nothing. You can skip a cryo proof or a tanking run. The part stays as it is. An untested part reads not tested.`,
-        `A fire that lights can miss on Structure or the fuel lines. A short pad or a short engine still lights, and that fire is a miss. A fail names the part. A closed range or a short tank does not light. A scrub damages nothing.`,
+        `A burst at the cryo proof scraps the SN, whatever its shape. A tanking run never fails, because it only measures the leak. A missed static fire sends the rocket back to ${wikiPlace("mega_bay", "Mid Bay")}, and the bay runs one job at a time.`,
+        `SN means serial number. SpaceX counted its test ships up the same way, from SN1 on. Every SN has four ${wikiGo("sys_tank", "systems")}, each with a built rating in a real unit. A bay check reads a band in 1 day for no money. Only a test writes an exact number.`,
+        `Every test teaches the factory. When a part falls short of the tank-shape target, the factory card for that part moves by half the shortfall, at least one step and no more than the cap. A burst or a hard landing teaches with a doubled cap. A bay repair fixes that rocket only.`,
+        `The card shows the next shape and the four tank-shape targets before you build. The next SN is a tank once the card meets all four and the 50 m permit is open.`,
+        `The cryo proof finds the tank floor. The tanking run finds the leak. The static fire finds the thrust. The hop finds the landing rating. You can skip a cryo proof or a tanking run, and that part stays not tested.`,
+        `A short pad or a short engine still lights, and that fire is a miss. A lit miss costs the tank ${fmtSys("tank", TUNING.TANK_HARD_DAMAGE)} bar of damage. A closed range or a short tank does not light. A scrub damages nothing.`,
       ]) + wikiFacts([
         { value: `${rocket.steelCost} steel`, label: "Steel for an SN" },
         { value: daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX), label: "Days to build" },
         { value: `${TUNING.PROOF_COST} money`, label: "Cryo proof cost, a game number" },
-        { value: `${TUNING.PROOF_BAR} bar`, label: "Proof pressure, the SN4 figure" },
-        { value: String(TUNING.PROOF_STRUCT_MIN), label: "Cryo proof needs" },
+        { value: `${fmtSys("tank", TUNING.TANK_GATE_HOPPER)} bar`, label: "Hopper tank gate" },
+        { value: `${fmtSys("tank", TUNING.TANK_GATE_TANK)} bar`, label: "Tank-shape tank gate" },
         { value: `${TUNING.TANKING_CH4_LOSS_KG} kg`, label: "Methane boil-off, a game number" },
         { value: `${TUNING.TANKING_LOX_LOSS_KG} kg`, label: "Oxygen boil-off, a game number" },
         { value: dayCount(TUNING.PROOF_DAYS), label: "Cryo proof, a game number" },
         { value: dayCount(TUNING.TANKING_DAYS), label: "Tanking run, a game number" },
-        { value: `${TUNING.TANKING_LINES_MIN} s`, label: "Fuel lines floor, a game number" },
         { value: `${TUNING.SF_CH4_KG} kg`, label: "Methane for a static fire" },
         { value: `${TUNING.SF_LOX_KG} kg`, label: "Liquid oxygen for a static fire" },
       ]) + wikiReal([
@@ -4210,19 +4434,22 @@
       id: "flight",
       title: "Flight",
       body: wikiParas([
-        `A ready hopper hops 25 m. After that landing, 50 m and 150 m open. The tank rocket hops 150 m only. The burns are 8, 14, and 22 seconds.`,
+        `A hopper flies 25 m and 50 m. The tank shape flies 150 m only. A soft landing at the highest open height earns the next permit, from 25 m to 50 m to 150 m. The burns are 22, 36, and 57 seconds. The watch plays each burn in about 15 seconds at 1x.`,
         `The day holds while the tanks load and during the hop. The countdown has no sound.`,
         `Dry mass is 102000 kg, and that includes the Raptor. The window shows the flight mass of the height you pick.`,
-        `A clean low hop cuts Structure by 4, 6, or 10 on the rocket that flew. That cut is not the factory card. The hop leaves the fuel lines on that rocket. A hard landing cuts 40 and leaves it at 20 at worst. The rocket then needs Mid Bay.`,
-        `A short pad or a short engine still lights. A closed range or a short tank scrubs, and nothing is spent.`,
+        `A hop reads three phases. At lift-off, thrust under the floor or a short pad keeps the rocket on the mount, and a leak over the gate lights a fire there. In the burn, too little Raptor life shuts the engine down early, and a tank under its gate gives way and the SN is lost. At landing, a rating at or above the touchdown speed lands soft. Up to 3 m/s under lands hard. More than that crushes the legs, and the SN is lost.`,
+        `The hop button stays on when a gate is short, so you can learn by flying. It is off only for a permit, a shape ceiling, a closed range, a short tank, or a Raptor at 0 seconds of life.`,
         `The landing mark sits about 100 m east of the mount, on land. The rocket rolls back, then waits 1 day for inspection.`,
       ]) + wikiFacts([
         { value: "551 kg / 1984 kg", label: "25 m load, methane and oxygen" },
-        { value: "1487 kN", label: "25 m landing floor" },
+        { value: "1487 kN", label: "25 m thrust floor" },
+        { value: "1.5 kg/min, 1.5 m/s", label: "25 m leak gate and touchdown speed" },
         { value: "982 kg / 3535 kg", label: "50 m load, methane and oxygen" },
-        { value: "1515 kN", label: "50 m landing floor" },
+        { value: "1515 kN", label: "50 m thrust floor" },
+        { value: "1.0 kg/min, 2.0 m/s", label: "50 m leak gate and touchdown speed" },
         { value: "1584 kg / 5702 kg", label: "150 m load, methane and oxygen" },
-        { value: "1555 kN", label: "150 m landing floor" },
+        { value: "1555 kN", label: "150 m thrust floor" },
+        { value: "0.6 kg/min, 2.5 m/s", label: "150 m leak gate and touchdown speed" },
         { value: "102000 kg", label: "Dry mass, including the Raptor" },
         { value: `${RAPTOR_REFS.hopM.n} m`, label: "Hop height in 2019 and 2020" },
         { value: "1", label: "Raptors on those hops" },
@@ -4241,14 +4468,14 @@
         `Raptor 1 makes ${TUNING.ENGINE_THRUST_KN} kN at sea level. Raise Raptor thrust makes this rocket Raptor 2 at ${TUNING.ENGINE_2_KN} kN.`,
         `Engine mass drops from ${TUNING.ENGINE_MASS_KG} kg to ${TUNING.ENGINE_2_MASS_KG} kg with that upgrade. The sheet shows the thrust and the mass for the current tier.`,
         `Pad level 1 holds ${TUNING.PAD_THRUST_L1} kN, so it holds Raptor 1 and not Raptor 2. Pad level 2 holds ${TUNING.PAD_THRUST_L2} kN and holds both. Those pad limits are game numbers.`,
-        `The engine floor is ${TUNING.SF_THRUST_BAR_KN} kN. Below that the engine is short. A new article can leave at ${TUNING.DEFECT_THRUST_KN} kN. That short is a game number. A healthy Raptor clears the floor.`,
+        `Each hop has a thrust floor: 1487 kN at 25 m, 1515 kN at 50 m, and 1555 kN at 150 m. A static fire needs the floor of the lowest height for that shape. A new SN leaves with the card thrust plus a small spread. Each burned second takes 0.2 kN off for good.`,
         `Liftoff comes with the hop. This page does not print a thrust-to-weight.`,
       ]) + wikiFacts([
         { value: `${TUNING.ENGINE_THRUST_KN} kN`, label: "Raptor 1 thrust" },
         { value: `${TUNING.ENGINE_2_KN} kN`, label: "Raptor 2 thrust" },
         { value: `${TUNING.PAD_THRUST_L1} kN`, label: "Pad level 1 limit" },
         { value: `${TUNING.PAD_THRUST_L2} kN`, label: "Pad level 2 limit" },
-        { value: `${TUNING.SF_THRUST_BAR_KN} kN`, label: "Engine floor" },
+        { value: `${hopLoad(25).floor} kN`, label: "Hopper static-fire floor" },
       ]) + wikiReal([
         `The ${wikiSource("raptor")} lists Raptor 1 at ${RAPTOR_REFS.raptor1Kn.n} kN at sea level. The ${wikiSource("raptor2")} lists Raptor 2 at ${RAPTOR_REFS.raptor2Kn.n} kN at sea level. The vacuum figure is higher. This game uses the sea-level thrust.`,
       ]),
@@ -4286,7 +4513,7 @@
         `The rocket equation ties the change in speed to the exhaust speed and to how much of the rocket is propellant.`,
         `Starhopper carries no payload. The hop is a short rise and a landing nearby, not a climb to orbit.`,
         `Dry mass is 102000 kg. That figure includes the Raptor. A 25 m hop flies at 104535 kg. A 50 m hop flies at 106517 kg. A 150 m hop flies at 109286 kg.`,
-        `The dry-mass cut stays off the sheet. The hop cuts Structure, not that mass.`,
+        `The dry-mass cut stays off the sheet. A hop wears the four systems, not that mass.`,
       ]) + wikiFacts([
         { value: "102000 kg", label: "Dry mass, including the Raptor" },
         { value: "104535 kg", label: "Flight mass at 25 m" },
@@ -4335,25 +4562,24 @@
         `These numbers come straight from the game's settings.`,
         `Methane and liquid oxygen are separate stocks. The mix is ${wikiNum(TUNING.LOX_PER_CH4, 1)} kg of liquid oxygen for each kg of methane.`,
         `A static fire loads ${TUNING.SF_CH4_KG} kg of methane and ${TUNING.SF_LOX_KG} kg of liquid oxygen. Raptor 2 uses that same load. The fixed load is a game number.`,
-        `A cryo proof costs ${TUNING.PROOF_COST} money and takes ${dayCount(TUNING.PROOF_DAYS)}. The card says ${TUNING.PROOF_BAR} bar. That figure is the SN4 label, not a check. The proof passes when Structure is ${TUNING.PROOF_STRUCT_MIN} or more. The cost, the day, and the floor are game numbers.`,
-        `A tanking run takes ${dayCount(TUNING.TANKING_DAYS)}. It loses ${TUNING.TANKING_CH4_LOSS_KG} kg of methane and ${TUNING.TANKING_LOX_LOSS_KG} kg of liquid oxygen. It passes when Fuel lines are ${TUNING.TANKING_LINES_MIN} seconds or more. The day, the boil-off, and the floor are game numbers.`,
+        `A cryo proof costs ${TUNING.PROOF_COST} money and takes ${dayCount(TUNING.PROOF_DAYS)}. It pressurizes to ${fmtSys("tank", TUNING.TANK_GATE_HOPPER)} bar for a hopper and ${fmtSys("tank", TUNING.TANK_GATE_TANK)} bar for the tank shape. Each proof cycle adds ${fmtSys("tank", TUNING.TANK_PROOF_FATIGUE)} bar of fatigue. The cost, the day, and the gates are game numbers.`,
+        `A tanking run takes ${dayCount(TUNING.TANKING_DAYS)}. It loses ${TUNING.TANKING_CH4_LOSS_KG} kg of methane and ${TUNING.TANKING_LOX_LOSS_KG} kg of liquid oxygen. It measures the leak and adds ${fmtSys("leak", TUNING.LEAK_RUN_FATIGUE)} kg per minute of fatigue. The day, the boil-off, and the wear are game numbers.`,
         `The methane tank starts at ${TUNING.CH4_CAP} kg and the buy raises it to ${TUNING.CH4_CAP_L2} kg. The oxygen tank starts at ${TUNING.LOX_CAP} kg and the buy raises it to ${TUNING.LOX_CAP_L2} kg. One press fills a tank for ${TUNING.FLUID_FILL_COST} money.`,
-        `Pad level 1 holds ${TUNING.PAD_THRUST_L1} kN. Pad level 2 holds ${TUNING.PAD_THRUST_L2} kN. The engine floor is ${TUNING.SF_THRUST_BAR_KN} kN. Those three are game numbers.`,
-        `Structure is a fixed number you have to measure. The factory rolls it when the job ends, from the floor on the card. Check Structure takes 1 day and no money. The first reading is about 30 wide. The second is about 10 wide. Only the pad writes the exact number. A clean hop moves the next rocket. A bay fix does not. Fuel lines start at ${TUNING.DEFECT_LINES_S} seconds. Thrust starts at ${TUNING.DEFECT_THRUST_KN} kN. The cryo proof finds Structure. The tanking run finds the fuel lines. The static fire also reads both. A fire that lights can miss on either part. A fail names the part. A scrub damages nothing. An untested part reads not tested.`,
-        `Burns is ${TUNING.ENGINE_RESTARTS}. Engine life starts at ${TUNING.ENGINE_FIRE_LIMIT_S} seconds. A lit static fire spends 5. Burns and the engine life are game numbers.`,
+        `Pad level 1 holds ${TUNING.PAD_THRUST_L1} kN. Pad level 2 holds ${TUNING.PAD_THRUST_L2} kN. Those two are game numbers.`,
+        `Each SN has four systems: the tank in bar, the plumbing leak in kg per minute, the Raptor in kN, and the landing rating in m/s. Wear is damage, which a repair fixes, and fatigue, which stays. A soft hop adds ${fmtSys("tank", TUNING.TANK_HOP_FATIGUE)} bar, ${fmtSys("leak", TUNING.LEAK_HOP_FATIGUE)} kg per minute, and ${fmtSys("land", TUNING.LAND_SOFT_FATIGUE)} m/s of fatigue. A hard landing does ${fmtSys("tank", TUNING.TANK_HARD_DAMAGE)} bar, ${fmtSys("leak", TUNING.LEAK_HARD_DAMAGE)} kg per minute, and ${fmtSys("land", TUNING.LAND_HARD_DAMAGE)} m/s of damage. Retire returns ${TUNING.RETIRE_STEEL} steel. These are game numbers.`,
+        `Burns is ${TUNING.ENGINE_RESTARTS}. Raptor life starts at ${TUNING.ENGINE_FIRE_LIMIT_S} seconds. A lit static fire spends 5, and a hop spends its burn. Burns and the life are game numbers.`,
         `A hop uses a dry mass of 102000 kg, including the Raptor. The 25 m flight mass is 104535 kg. The 50 m flight mass is 106517 kg. The 150 m flight mass is 109286 kg. The rocket carries no payload.`,
       ]) + wikiFacts([
         { value: wikiNum(TUNING.LOX_PER_CH4, 1), label: "Liquid oxygen per kg of methane" },
         { value: `${TUNING.SF_CH4_KG} kg`, label: "Methane for a static fire" },
         { value: `${TUNING.SF_LOX_KG} kg`, label: "Liquid oxygen for a static fire" },
         { value: `${TUNING.PROOF_COST} money`, label: "Cryo proof cost, a game number" },
-        { value: `${TUNING.PROOF_BAR} bar`, label: "Proof pressure, the SN4 figure" },
-        { value: String(TUNING.PROOF_STRUCT_MIN), label: "Cryo proof needs" },
+        { value: `${fmtSys("tank", TUNING.TANK_GATE_HOPPER)} bar`, label: "Hopper tank gate" },
+        { value: `${fmtSys("tank", TUNING.TANK_GATE_TANK)} bar`, label: "Tank-shape tank gate" },
         { value: `${TUNING.TANKING_CH4_LOSS_KG} kg`, label: "Methane boil-off, a game number" },
         { value: `${TUNING.TANKING_LOX_LOSS_KG} kg`, label: "Oxygen boil-off, a game number" },
         { value: dayCount(TUNING.PROOF_DAYS), label: "Cryo proof, a game number" },
         { value: dayCount(TUNING.TANKING_DAYS), label: "Tanking run, a game number" },
-        { value: `${TUNING.TANKING_LINES_MIN} s`, label: "Fuel lines floor, a game number" },
         { value: `${TUNING.CH4_CAP} kg`, label: "Methane tank" },
         { value: `${TUNING.LOX_CAP} kg`, label: "Liquid oxygen tank" },
         { value: `${TUNING.ENGINE_THRUST_KN} kN`, label: "Raptor 1 thrust" },
@@ -4361,13 +4587,7 @@
         { value: `${TUNING.ENGINE_FIRE_LIMIT_S} s`, label: "Engine life at build" },
         { value: String(TUNING.ENGINE_RESTARTS), label: "Burns" },
         { value: `${TUNING.PAD_THRUST_L1} kN`, label: "Pad level 1 limit" },
-        { value: `${TUNING.SF_THRUST_BAR_KN} kN`, label: "Engine floor" },
-        { value: "1 day", label: "Check Structure, no money" },
-        { value: "30 wide", label: "First Structure reading" },
-        { value: "10 wide", label: "Second Structure reading" },
-        { value: String(TUNING.HOP_FLOOR_150), label: "Structure floor cap on a 150 m hop" },
-        { value: `${TUNING.DEFECT_LINES_S} s`, label: "Short Fuel lines, a game number" },
-        { value: `${TUNING.DEFECT_THRUST_KN} kN`, label: "Short thrust, a game number" },
+        { value: `${hopLoad(25).floor} kN`, label: "Hopper static-fire floor" },
       ]) + wikiReal([
         `Real Raptors relight in flight. There is no public count of burns, so Burns is a game number. The ${wikiSource("raptor")} is the engine page. The ${wikiSource("vehicles")} lists the early hops.`,
       ]),
@@ -4379,18 +4599,17 @@
       id: "engines",
       title: "Engines and life",
       body: wikiParas([
-        `A static fire is a burn on the pad. It reads ${wikiGo("thrust", "thrust")}, Structure, and the fuel lines. A fire that lights can miss on Structure or the fuel lines. A fail names the part. A scrub damages nothing.`,
-        `The rocket window paints Structure, Fuel lines, and Engine (Raptor) on the rocket, top to bottom. An untested part reads not tested, with no figure. A bay check draws a band on the Structure row. The hull stays not tested until the pad writes the number. After that, the line shows the number the rocket has and the number the test needed. The top bar keeps the name and the place. It names Structure short only when the band is under ${TUNING.PROOF_STRUCT_MIN}, or the pad wrote a number under ${TUNING.PROOF_STRUCT_MIN}. The engine bar stays on the seconds still left, out of ${TUNING.ENGINE_FIRE_LIMIT_S}. After the engine is tested, the line shows the thrust the rocket has. A lit static fire spends 5 seconds. A short engine also sets the seconds to 0. A short pad spends the 5 second hold. Life stops at 0. The ${TUNING.ENGINE_FIRE_LIMIT_S} seconds are a game number.`,
-        `The fuel lines carry methane and liquid oxygen from the tanks to the engine. A new article leaves with the seconds on the factory card. That number starts at ${TUNING.DEFECT_LINES_S}. A clean hop can raise it. A healthy article has ${TUNING.FITTING_LIFE_S} seconds out of ${TUNING.FITTING_LIFE_S}. A static fire does not spend those seconds. The hops spend 8, 14, and 22 seconds. A hop with 0 seconds of fuel lines still runs the whole watch, and the landing burn names Fuel lines. Inspect the fuel lines sets them to ${TUNING.FITTING_LIFE_S} on this rocket only. The hidden launch still asks for ${TUNING.FITTING_BURN_S} seconds.`,
-        `Structure is a fixed number you have to measure. It is rolled when the factory job ends, from that shape's floor. A bay check reads a band and does not write that number. A window that still reaches ${TUNING.PROOF_STRUCT_MIN} is not marked short. A lit miss takes up to ${TUNING.SF_MISS_CONDITION} off Structure and leaves it at ${TUNING.SCRAP_FLOOR} at worst. A bay fix does not move the factory floor.`,
-        `Refurb the engine costs ${TUNING.ENGINE_REFURB_COST} steel and takes ${dayCount(TUNING.REFURB_OK_DAYS)}. Pad level 2 cuts one day from that job only. It restores a short thrust to the healthy thrust for that tier, and the seconds to ${TUNING.ENGINE_FIRE_LIMIT_S}. Refurb the structure takes ${daySpan(TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX)} and no steel.`,
+        `A static fire is a burn on the pad. It measures ${wikiGo("thrust", "thrust")} in kN. A short engine or a short pad still lights, and that fire is a miss. A scrub damages nothing.`,
+        `The rocket window paints the tank, the plumbing, the Raptor, and the legs. A part no test has read says not tested, with no figure. Each row reads as a sentence: the number now, the best a repair reaches, and the gate. The Raptor row adds the seconds of life left, out of ${TUNING.ENGINE_FIRE_LIMIT_S}. A lit static fire spends 5 seconds. Life stops at 0.`,
+        `The plumbing carries methane and liquid oxygen from the tanks to the engine. Its leak is in kg per minute, and lower is better. See ${wikiGo("sys_leak", "Plumbing")}.`,
+        `The Raptor refurb costs ${TUNING.ENGINE_REFURB_COST} steel and takes ${dayCount(TUNING.REFURB_OK_DAYS)}. Pad level 2 cuts one day from that job only. It returns the thrust to the rating minus its fatigue, and the life to ${TUNING.ENGINE_FIRE_LIMIT_S} seconds.`,
         `The bay runs one part at a time. Raise Raptor thrust spends ${TUNING.ENGINE_UP_COST} steel. Raptor 1 at ${TUNING.ENGINE_THRUST_KN} kN becomes Raptor 2 at ${TUNING.ENGINE_2_KN} kN. Mass drops from ${TUNING.ENGINE_MASS_KG} kg to ${TUNING.ENGINE_2_MASS_KG} kg. It does not build a second engine.`,
-        `Burns is ${TUNING.ENGINE_RESTARTS}. That count is a game number. The fire holds when thrust stays between ${TUNING.SF_THRUST_BAR_KN} kN and the pad's thrust limit. The floor and the pad limits are game numbers.`,
+        `Burns is ${TUNING.ENGINE_RESTARTS}. That count is a game number. The fire holds when thrust is between the floor for that shape and the pad's thrust limit. The floor and the pad limits are game numbers.`,
       ]) + wikiFacts([
         { value: `${TUNING.ENGINE_FIRE_LIMIT_S} s`, label: "Raptor seconds at build" },
         { value: "5 s", label: "Seconds a static fire spends" },
         { value: String(TUNING.ENGINE_RESTARTS), label: "Burns" },
-        { value: `${TUNING.ENGINE_REFURB_COST} steel`, label: "Refurb the engine" },
+        { value: `${TUNING.ENGINE_REFURB_COST} steel`, label: "Raptor refurb" },
         { value: `${TUNING.ENGINE_THRUST_KN} kN`, label: "Raptor 1 thrust" },
         { value: `${TUNING.ENGINE_2_KN} kN`, label: "Raptor 2 thrust" },
       ]) + wikiReal([
@@ -4417,7 +4636,7 @@
         `1x and 3x divide that day. The road and the lift run on the day too, so they cost the same days at either speed.`,
         `${wikiPlace("starfactory", "Starfactory")} builds an SN in ${daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX)}.`,
         `Raise Raptor thrust takes ${daySpan(TUNING.ENGINE_UP_DAYS_MIN, TUNING.ENGINE_UP_DAYS_MAX)}. The dry-mass cut waits until a flight uses dry mass. That button is off the sheet.`,
-        `After a clean fire the rocket stays on the mount for ${dayCount(TUNING.INSPECT_DAYS)} of data review. Refurb the engine takes ${dayCount(TUNING.REFURB_OK_DAYS)}. Inspect the fuel lines takes ${dayCount(TUNING.INSPECT_DAYS)}. Refurb the structure takes ${daySpan(TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX)}.`,
+        `After a clean fire the rocket stays on the mount for ${dayCount(TUNING.INSPECT_DAYS)} of data review. A bay check takes 1 day. A weld repair takes ${daySpan(TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX)}. A seal repair takes ${dayCount(TUNING.INSPECT_DAYS)}. The Raptor refurb takes ${dayCount(TUNING.REFURB_OK_DAYS)}. A leg repair takes ${dayCount(TUNING.LEG_REPAIR_DAYS)}. A test to burst takes ${dayCount(TUNING.BURST_DAYS)}.`,
         `The day holds while the tanks load, during a hop, and during a flight. Those keep their real seconds. The purse does not grow on the day. Investors pay when a goal is finished. Every 30 days the review pays 12 money for each clean test. Pause stops the day and the burn.`,
         `The rollout along the yard road takes ${roadSpanText()} between ${wikiPlace("mega_bay", "Mid Bay")} and the ${wikiPlace("pad_orbital", "Orbital Pad")}. A raise or a lower on the mount takes half a day. The road length is a game number. A real rollout takes a few hours.`,
       ]) + wikiFacts([
@@ -4439,8 +4658,8 @@
       title: "Starfactory",
       body: wikiParas([
         `Starfactory builds an SN from steel. It holds one finished rocket. The next build can start once that rocket has left the hold.`,
-        `Build hopper costs ${rocket.steelCost} steel and takes ${daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX)}. Build tank rocket costs the same, after a hopper lands 150 m. Roll to ${wikiPlace("mega_bay", "Mid Bay")} spends no steel and no propellant. The road takes ${roadSpanText()}.`,
-        `The card shows thrust, fuel lines, and the Structure floor before the build. A hopper starts at ${TUNING.DEFECT_THRUST_KN} kN, ${TUNING.DEFECT_LINES_S} seconds, and a floor of ${TUNING.SCRAP_FLOOR}. The tank rocket starts at those same numbers on its own card. A clean hop moves the next rocket of that shape. A bay fix does not.`,
+        `A build costs ${rocket.steelCost} steel and takes ${daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX)}. The factory picks the shape. Roll to ${wikiPlace("mega_bay", "Mid Bay")} spends no steel and no propellant. The road takes ${roadSpanText()}.`,
+        `The card shows the next shape and the four tank-shape targets: ${fmtSys("tank", SYS.tank.target)} bar, a leak of ${fmtSys("leak", SYS.leak.target)} kg per minute, ${SYS.thrust.target} kN, and ${fmtSys("land", SYS.land.target)} m/s. It starts at ${fmtSys("tank", SYS.tank.start)} bar, ${fmtSys("leak", SYS.leak.start)} kg per minute, ${SYS.thrust.start} kN, and ${fmtSys("land", SYS.land.start)} m/s. Each test that falls short moves it. A new SN leaves with the card plus a small spread, the same for every player on the same seed.`,
         `Raise Raptor thrust costs ${TUNING.ENGINE_UP_COST} steel and takes ${daySpan(TUNING.ENGINE_UP_DAYS_MIN, TUNING.ENGINE_UP_DAYS_MAX)}. The dry-mass cut waits until a flight uses dry mass. That button is off the sheet.`,
         `Bigger vehicles come later.`,
         `Raise Raptor thrust runs here. Open a rocket to start it.`,
@@ -4464,17 +4683,16 @@
       group: "Buildings",
       title: "Mid Bay",
       body: wikiParas([
-        `Mid Bay houses the rockets between ${wikiPlace("starfactory", "Starfactory")} and the ${wikiPlace("pad_orbital", "Orbital Pad")}. Open the rocket here to refurb one part.`,
+        `Mid Bay houses the rockets between ${wikiPlace("starfactory", "Starfactory")} and the ${wikiPlace("pad_orbital", "Orbital Pad")}. Open the rocket here to check or repair one part, retire it, or test it to burst.`,
         `Roll to the ${wikiPlace("pad_orbital", "Orbital Pad")} follows the yard road. The trip takes ${roll}. It spends no steel and no propellant.`,
-        `Check Structure takes 1 day and no money. The first reading is about 30 wide. The second is about 10 wide. A third check does not start. The hull stays not tested until the pad writes the number.`,
-        `Refurb the engine costs ${TUNING.ENGINE_REFURB_COST} steel and takes ${dayCount(TUNING.REFURB_OK_DAYS)}. Inspect the fuel lines takes ${dayCount(TUNING.INSPECT_DAYS)} and no steel. Refurb the structure takes ${daySpan(TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX)} and no steel. The bay runs one job at a time. A bay fix repairs that rocket only. It does not move the factory card.`,
+        `A check takes 1 day and no money. It reads one system as a band, and a second check narrows it. A third does not start. The check also shows the health as a percent beside the band and the wear it comes from.`,
+        `A weld repair takes ${daySpan(TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX)}, a seal repair ${dayCount(TUNING.INSPECT_DAYS)}, and a leg repair ${dayCount(TUNING.LEG_REPAIR_DAYS)}, each with no steel. The Raptor refurb costs ${TUNING.ENGINE_REFURB_COST} steel and takes ${dayCount(TUNING.REFURB_OK_DAYS)}. A repair reaches the rating minus fatigue, never higher. The bay runs one job at a time.`,
         `Another slot costs ${TUNING.BAY_SLOT_COST} steel and takes no days. It adds a place in the bay, up to ${TUNING.BAY_MAX === 1 ? "1 vehicle" : `${TUNING.BAY_MAX} vehicles`}.`,
-        `The next step is a cryo proof, then a tanking run, then a static fire on the ${wikiPlace("pad_orbital", "Orbital Pad")}. That fire reads Structure and the fuel lines, plus ${wikiPageLink("thrust", "thrust")}, ${wikiPageLink("propellant", "propellant")}, and the wind.`,
-        `A fire that lights can miss on Structure or the fuel lines. A fail names the part. A scrub damages nothing. The Structure fix can start after a bay check. Fuel lines and the engine stay off until the pad has checked that part.`,
+        `Retire frees the place and returns ${TUNING.RETIRE_STEEL} steel. Test to burst takes ${dayCount(TUNING.BURST_DAYS)}, shows the exact tank rating, teaches the factory, and leaves scrap.`,
       ]) + wikiFacts([
         { value: `${TUNING.BAY_SLOT_COST} steel`, label: "Another slot" },
         { value: String(TUNING.BAY_MAX), label: "Vehicles the bay can hold" },
-        { value: `${TUNING.ENGINE_REFURB_COST} steel`, label: "Refurb the engine" },
+        { value: `${TUNING.ENGINE_REFURB_COST} steel`, label: "Raptor refurb" },
         { value: roll, label: "Roll to the pad" },
       ]) + wikiReal([
         `Starhopper, SN5, and SN6 went back under a roof between the static fire and the hop. The ${wikiSource("vehicles")} lists those tests. This bay is that roof at Starbase.`,
@@ -4494,18 +4712,18 @@
       title: "Orbital Pad",
       body: wikiParas([
         `The Orbital Pad holds the rocket for a cryo proof, a tanking run, a static fire, and a hop. The rocket rolls here from ${wikiPlace("mega_bay", "Mid Bay")}.`,
-        `The cryo proof comes first. It buys liquid nitrogen and takes the tanks to ${TUNING.PROOF_BAR} bar. That figure is a label. The proof costs ${TUNING.PROOF_COST} money and takes ${dayCount(TUNING.PROOF_DAYS)}. It passes when Structure is ${TUNING.PROOF_STRUCT_MIN} or more. It writes the exact Structure number. The cost, the day, and that line are game numbers.`,
-        `The tanking run comes next. It needs ${TUNING.SF_CH4_KG} kg of methane and ${TUNING.SF_LOX_KG} kg of liquid oxygen. A short tank scrubs the run. Nothing loads and no day passes. The run takes ${dayCount(TUNING.TANKING_DAYS)}. ${TUNING.TANKING_CH4_LOSS_KG} kg of methane and ${TUNING.TANKING_LOX_LOSS_KG} kg of liquid oxygen boil off. The rest drains back. The run passes when Fuel lines are ${TUNING.TANKING_LINES_MIN} seconds or more. A new article can leave with ${TUNING.DEFECT_LINES_S} seconds. That short is a game number. The boil-off and that floor are game numbers.`,
+        `The cryo proof comes first. It buys liquid nitrogen and takes the tank to ${fmtSys("tank", TUNING.TANK_GATE_HOPPER)} bar on a hopper or ${fmtSys("tank", TUNING.TANK_GATE_TANK)} bar on the tank shape. It costs ${TUNING.PROOF_COST} money and takes ${dayCount(TUNING.PROOF_DAYS)}. A tank that holds writes a floor. A tank under the gate bursts, and the SN is scrap.`,
+        `The tanking run comes next. It needs ${TUNING.SF_CH4_KG} kg of methane and ${TUNING.SF_LOX_KG} kg of liquid oxygen. A short tank scrubs the run. Nothing loads and no day passes. The run takes ${dayCount(TUNING.TANKING_DAYS)}. ${TUNING.TANKING_CH4_LOSS_KG} kg of methane and ${TUNING.TANKING_LOX_LOSS_KG} kg of liquid oxygen boil off. The rest drains back. The run writes the leak in kg per minute.`,
         `The pad fills the methane tank or the liquid oxygen tank for ${TUNING.FLUID_FILL_COST} money. One press fills that tank.`,
-        `Static fire loads ${TUNING.SF_CH4_KG} kg of methane and ${TUNING.SF_LOX_KG} kg of liquid oxygen. It waits until each test is done or skipped. A fire that lights can miss on Structure or the fuel lines. A short pad or a short engine still lights, and that fire is a miss. A fail names the part. A closed range or a short tank keeps Try static fire off. A scrub takes no fluid, changes no life, and damages nothing.`,
-        `After a clean fire the rocket stays on the mount for ${dayCount(TUNING.INSPECT_DAYS)} of data review. Then it is ready. A hopper starts with Hop 25 m. After that landing it rolls back and waits ${dayCount(TUNING.INSPECT_DAYS)} before the next hop. Then 50 m and 150 m are open. The tank rocket offers Hop 150 m only. A passed cryo and a passed tanking run stay passed. A hard landing clears both tests.`,
+        `Static fire loads ${TUNING.SF_CH4_KG} kg of methane and ${TUNING.SF_LOX_KG} kg of liquid oxygen. It waits until each test is done or skipped. A short pad or a short engine still lights, and that fire is a miss. A closed range or a short tank keeps Try static fire off. A scrub takes no fluid, changes no life, and damages nothing.`,
+        `After a clean fire the rocket stays on the mount for ${dayCount(TUNING.INSPECT_DAYS)} of data review. Then it is ready. A hopper flies 25 m and then 50 m as the permits open. The tank shape flies 150 m only. A passed cryo and a passed tanking run stay passed. A hard landing or a leak fire clears both tests.`,
         `The methane tank buy and the oxygen tank buy raise the caps to ${TUNING.CH4_CAP_L2} kg and ${TUNING.LOX_CAP_L2} kg.`,
-        `A miss still returns to ${wikiPlace("mega_bay", "Mid Bay")}. ${wikiPageLink("engines", "Engines and life")} names the Raptor seconds a lit fire takes off. A lit miss takes up to ${TUNING.SF_MISS_CONDITION} off Structure and leaves it at ${TUNING.SCRAP_FLOOR} at worst. A lit miss clears the cryo proof, the tanking run, and any skip. A clean fire keeps them.`,
+        `A miss still returns to ${wikiPlace("mega_bay", "Mid Bay")}. ${wikiPageLink("engines", "Engines and life")} names the Raptor seconds a lit fire takes off. A lit miss does ${fmtSys("tank", TUNING.TANK_HARD_DAMAGE)} bar of damage to the tank and clears the cryo proof, the tanking run, and any skip. A clean fire keeps them.`,
         `Pad level 2 costs ${TUNING.PAD_L2_COST} steel and takes no days. The thrust limit rises from ${TUNING.PAD_THRUST_L1} kilonewtons (kN) to ${TUNING.PAD_THRUST_L2} kN. The wind limit rises from ${TUNING.WIND_LIMIT_L1} knots to ${TUNING.WIND_LIMIT_L2} knots. The thrust limits are game numbers.${shorten}`,
       ]) + wikiFacts([
         { value: `${TUNING.PROOF_COST} money`, label: "Cryo proof cost, a game number" },
-        { value: `${TUNING.PROOF_BAR} bar`, label: "Proof pressure, the SN4 figure" },
-        { value: String(TUNING.PROOF_STRUCT_MIN), label: "Cryo proof needs" },
+        { value: `${fmtSys("tank", TUNING.TANK_GATE_HOPPER)} bar`, label: "Hopper tank gate" },
+        { value: `${fmtSys("tank", TUNING.TANK_GATE_TANK)} bar`, label: "Tank-shape tank gate" },
         { value: `${TUNING.TANKING_CH4_LOSS_KG} kg`, label: "Methane boil-off, a game number" },
         { value: `${TUNING.TANKING_LOX_LOSS_KG} kg`, label: "Oxygen boil-off, a game number" },
         { value: dayCount(TUNING.PROOF_DAYS), label: "Cryo proof, a game number" },
@@ -4519,11 +4737,51 @@
       ]) + wikiReal([
         `SN4 passed a cryo proof at ${RAPTOR_REFS.proofBar.n} bar in late April 2020, then a second proof at ${RAPTOR_REFS.proofBar2.n} bar on 10 May 2020. The ${wikiSource("sn4")} and the ${wikiSource("sn4hw")} record those tests.`,
         `The SN7 test tank reached ${RAPTOR_REFS.sn7Bar.n} bar on liquid nitrogen, then sprang a leak. The second test came apart. The ${wikiSource("sn7")} is that account.`,
-        `SN5 passed its cryo proof, static-fired on 30 July 2020, and hopped on 4 August. The ${wikiSource("sn5")} and the ${wikiSource("vehicles")} cover that run. This pad stands at Starbase. A hopper here flies 25 m, then 50 m and 150 m. The tank rocket flies 150 m.`,
+        `SN5 passed its cryo proof, static-fired on 30 July 2020, and hopped on 4 August. The ${wikiSource("sn5")} and the ${wikiSource("vehicles")} cover that run. This pad stands at Starbase. A hopper here flies 25 m and 50 m. The tank shape flies 150 m.`,
       ]),
     };
   }
 
+  // One short page per system, each with its real anchor.
+  function wikiSystem(key) {
+    const rows = {
+      tank: {
+        title: "Tank",
+        body: [
+          `The tank rating is the burst pressure in bar. Higher is better. A hopper needs ${fmtSys("tank", TUNING.TANK_GATE_HOPPER)} bar and the tank shape needs ${fmtSys("tank", TUNING.TANK_GATE_TANK)} bar, at the cryo proof and in every burn.`,
+          `A proof that holds writes a floor, not the exact rating. A burst or a test to burst writes the exact rating. A weld repair fixes damage.`,
+        ],
+        real: `Test Tank 2 burst at 8.5 bar in January 2020. SN4 held 4.9 bar at its first proof in April 2020. SN7.1 was tested to destruction and broke at 8 bar at the top of the tank. ${wikiLink("https://www.space.com/spacex-starship-tank-destroyed-in-test-video.html", "Space.com on the test tank")} and the ${wikiSource("sn7")} cover them.`,
+      },
+      leak: {
+        title: "Plumbing",
+        body: [
+          `The plumbing rating is the methane leak in kg per minute. Lower is better. The 25 m hop needs under 1.5, the 50 m hop under 1.0, and the 150 m hop under 0.6.`,
+          `The tanking run measures the leak. A leak over the gate lights a fire on the mount at lift-off. The rocket stays down and needs Mid Bay. A seal repair fixes damage.`,
+        ],
+        real: `SpaceX never published a leak rate, so the kg per minute here is a game unit. SN4 had a methane leak that caught fire in May 2020, and Starhopper's first hop try was scrubbed for methane issues. ${wikiLink("https://spacenews.com/spacex-starship-prototype-destroyed-after-static-fire-test/", "SpaceNews on SN4")} covers that test.`,
+      },
+      thrust: {
+        title: "Raptor",
+        body: [
+          `The Raptor rating is thrust in kN. It needs 1487 kN at 25 m, 1515 kN at 50 m, and 1555 kN at 150 m. Under the floor the rocket does not leave the mount.`,
+          `Life is ${TUNING.ENGINE_FIRE_LIMIT_S} seconds at build. A hop burns 22, 36, or 57 seconds. Too little life shuts the engine down early, and the rocket comes down ${TUNING.EARLY_CUT_TOUCH_MS} m/s faster, so it lands hard or crushes its legs. The Raptor refurb returns the life.`,
+        ],
+        real: `Raptor 1 made about 185 tonnes of force, which is 1814 kN. Late in the 150 m Starhopper hop the exhaust turned orange and an early cutoff made it land hard. The ${wikiSource("raptor")} is the engine page.`,
+      },
+      land: {
+        title: "Landing",
+        body: [
+          `The landing rating is the touchdown speed the legs survive, in m/s. The 25 m hop comes down at 1.5 m/s, the 50 m hop at 2.0, and the 150 m hop at 2.5.`,
+          `A rating at or above that speed lands soft. Up to ${TUNING.LAND_CRUSH_MS} m/s under lands hard. More than that crushes the legs and the SN is lost. A leg repair fixes damage.`,
+          `A Raptor with too little life shuts down early, and the rocket comes down ${TUNING.EARLY_CUT_TOUCH_MS} m/s faster. The sheet shows the short life before the hop.`,
+        ],
+        real: `In real life SN10 lost thrust and hit at about 10 m/s, and its legs were crushed. That was in March 2021, with three legs unlocked, and the skirt crushed too. Starhopper had three fixed legs and SN5 had six. ${wikiLink("https://www.space.com/spacex-starship-sn10-test-launch-landing-explosion", "Space.com on SN10")} covers that landing.`,
+      },
+    };
+    const row = rows[key];
+    return { id: `sys_${key}`, group: "Systems", title: row.title, body: wikiParas(row.body) + wikiReal([row.real]) };
+  }
   function wikiArticles() {
     const on = wikiVehicleOn();
     const pages = [
@@ -4537,6 +4795,7 @@
       on ? wikiEngines() : null,
       wikiTime(),
     ].filter(Boolean);
+    if (on) SYS_KEYS.forEach((key) => pages.push(wikiSystem(key)));
     if (buildingOfType("starfactory")) pages.push(wikiStarfactory());
     if (buildingOfType("mega_bay")) pages.push(wikiBay());
     if (buildingOfType("pad_orbital")) pages.push(wikiPad());
@@ -4624,10 +4883,9 @@
     if (v.status === "ready") return "Ready on the mount";
     if (v.status === "flying") return "In flight";
     if (v.status === "on_pad" || v.status === "needs_return") return "On the pad";
-    if (v.status === "refurb" && v.refurbPart === "check") return `Check Structure · ${dayCount(v.refurbLeft)} left`;
-    if (v.status === "refurb") return `Refurb · ${partName(v.refurbPart)} · ${dayCount(v.refurbLeft)} left`;
+    if (v.status === "refurb") return `${jobWords(v)} has ${dayCount(v.refurbLeft)} left`;
     if (v.status === "rolling") return "On the road";
-    if (v.status === "destroyed") return "Scrap";
+    if (v.status === "destroyed") return v.retired ? "Retired" : "Scrap";
     return v.status;
   }
 
@@ -4635,12 +4893,12 @@
     const name = v ? v.name : "Vehicle";
     const rest = Math.max(0, m.duration - m.t);
     const left = m.kind === "fill" ? `${rest.toFixed(0)} s` : dayWord(rest);
-    if (m.kind === "raise") return `${name} is raising onto the mount · ${left} left`;
-    if (m.kind === "lower") return `${name} is lowering onto the transporter · ${left} left`;
-    if (m.kind === "fill") return `${name} is loading methane and liquid oxygen · ${left} left`;
-    if (m.kind === "fly" || isHopKind(m.kind)) return `${name} is in flight`;
+    if (m.kind === "raise") return `${name} is raising onto the mount, with ${left} left.`;
+    if (m.kind === "lower") return `${name} is lowering onto the transporter, with ${left} left.`;
+    if (m.kind === "fill") return `${name} is loading methane and liquid oxygen, with ${left} left.`;
+    if (m.kind === "fly" || isHopKind(m.kind)) return `${name} is in flight.`;
     const dest = m.destKind === "pad" ? "the Orbital Pad" : "Mid Bay";
-    return `${name} is rolling to ${dest} · ${left} left`;
+    return `${name} is rolling to ${dest}, with ${left} left.`;
   }
 
   // The price sits on the name line. A pair of loads shares it. The fact line is the second line.
@@ -4660,15 +4918,32 @@
   }
 
   function slotRow(v, extra) {
-    const pct = rocketPct(v);
-    const tone = pct == null ? "w" : lifeTone(pct);
+    const fit = fitWord(v);
+    const tone = fit.tone;
     const sel = v.id === G.selectedVehicleId ? " sel" : "";
-    const shown = pct == null ? "not tested" : `${pct}%`;
+    const shown = fit.text;
     return `<button type="button" class="slot${sel}" data-slot="${v.id}"${extra || ""}>
-      <span>${esc(v.name)}</span><span class="pc${tone ? ` ${tone}` : ""}">${shown}</span><span class="pl">${esc(placeLabel(v))}</span>
+      <span>${esc(v.name)}</span><span class="pc${tone ? ` ${tone}` : ""}">${shown}</span><span class="pl">${esc(sentence(`${v.name} is ${placeWords(v)}`))}</span>
     </button>`;
   }
 
+  function sentence(t) {
+    return /[.!?]$/.test(t) ? t : `${t}.`;
+  }
+  // The slot line under the short word: where the SN is, said as part of a sentence.
+  function placeWords(v) {
+    const m = motionFor(v.id);
+    const p = placeLabel(v);
+    if (v.status === "proof") return `in the cryo proof, with ${dayCount(v.testLeft)} left`;
+    if (v.status === "tanking") return `in the tanking run, with ${dayCount(v.testLeft)} left`;
+    if (v.status === "inspect" && v.inspectKind === "hop") return `on the mount for inspection, with ${dayCount(v.inspectLeft)} left`;
+    if (v.status === "inspect") return `in data review, with ${dayCount(v.inspectLeft)} left`;
+    if (v.status === "refurb") return `in Mid Bay for the ${jobNoun(v)}, with ${dayCount(v.refurbLeft)} left`;
+    if (v.status === "in_bay") return `in Mid Bay, ${p.toLowerCase()}`;
+    if (v.retired) return "retired";
+    if (m && m.kind === "roll") return "on the road";
+    return p.charAt(0).toLowerCase() + p.slice(1);
+  }
   function inspRow(k, n) {
     return `<div class="row"><span>${k}</span><b>${n}</b></div>`;
   }
@@ -4716,29 +4991,14 @@
 
     if (b.type === "starfactory") {
       const hold = factoryHold();
-      const hopperSpec = factorySpec("hopper");
-      const tankSpec = factorySpec("tank");
       html += `<div class="sh sub">Data</div>`;
       html += inspRow("Holding", `${hold ? 1 : 0} of 1`);
-      html += `<div class="sh sub">Next hopper</div>`;
-      html += inspRow("Thrust", `${hopperSpec.thrustKn} kN`);
-      html += inspRow("Fuel lines", `${hopperSpec.linesS} s`);
-      html += inspRow("Structure floor", hopperSpec.structFloor);
-      html += `<p class="wait">These numbers are the next hopper.</p>`;
-      if (G.tankOpen) {
-        html += `<div class="sh sub">Next tank rocket</div>`;
-        html += inspRow("Thrust", `${tankSpec.thrustKn} kN`);
-        html += inspRow("Fuel lines", `${tankSpec.linesS} s`);
-        html += inspRow("Structure floor", tankSpec.structFloor);
-        html += `<p class="wait">These numbers are the next tank rocket. 150 m is its only hop.</p>`;
-      } else {
-        html += `<p class="wait">The tank rocket stays off until a hopper lands 150 m.</p>`;
-      }
+      html += factoryCardHtml();
       if (G.factoryJob) {
         const pct = 1 - G.factoryJob.daysLeft / G.factoryJob.totalDays;
         const job = G.factoryJob;
         if (job.kind === "rocket") {
-          const kind = job.shape === "tank" ? "tank rocket" : "hopper";
+          const kind = job.shape === "tank" ? "tank shape" : "hopper";
           html += inspRow("Now", `${esc(job.vehicleName || "SN")}, ${kind}`);
           html += inspRow("Days left", dayCount(job.daysLeft));
         } else {
@@ -4750,12 +5010,9 @@
         const r = rocketOf("article");
         const busy = !!(factoryHold() || G.event);
         const span = daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX);
-        acts += actCard("build", "", ` data-rocket="article" data-shape="hopper"${busy ? " disabled" : ""}`,
-          "Build hopper", r.steelCost, "steel", `${span}. One Raptor.`);
-        if (G.tankOpen) {
-          acts += actCard("build", "", ` data-rocket="article" data-shape="tank"${busy ? " disabled" : ""}`,
-            "Build tank rocket", r.steelCost, "steel", `${span}. Full tank. One Raptor.`);
-        }
+        const shapeLine = nextShape() === "tank" ? "It leaves in the tank shape." : "It leaves as a hopper.";
+        acts += actCard("build", "", ` data-rocket="article"${busy ? " disabled" : ""}`,
+          `Build ${nextSnName()}`, r.steelCost, "steel", `${span}. ${shapeLine}`);
       }
       if (hold) {
         html += slotRow(hold);
@@ -4799,9 +5056,7 @@
         }
         acts += openCard(v);
       } else if (v && v.status === "refurb" && v.buildingId === b.id) {
-        const wait = v.refurbPart === "check"
-          ? `${v.name} · Check Structure · ${dayCount(v.refurbLeft)} left`
-          : `${v.name} · ${partName(v.refurbPart)} · ${dayCount(v.refurbLeft)} left`;
+        const wait = `${v.name}'s ${jobNoun(v)} has ${dayCount(v.refurbLeft)} left.`;
         html += `<p class="wait">${esc(wait)}</p>`;
         acts += openCard(v);
       } else {
@@ -4857,12 +5112,13 @@
         else html += `<p class="wait">Ready for the static fire.</p>`;
         if (on.needsDetank) html += `<p class="wait">Open the rocket and empty the tanks.</p>`;
         if (!proofReady) {
+          const gateText = fmtSys("tank", tankGate(on));
           const proofLine = G.money < TUNING.PROOF_COST
-            ? `Liquid nitrogen to ${TUNING.PROOF_BAR} bar. Need ${TUNING.PROOF_COST} money.`
-            : `Liquid nitrogen to ${TUNING.PROOF_BAR} bar.`;
+            ? `Liquid nitrogen to ${gateText} bar. Need ${TUNING.PROOF_COST} money.`
+            : `Liquid nitrogen to ${gateText} bar. A tank under that bursts.`;
           const proofOff = G.money < TUNING.PROOF_COST ? " disabled" : "";
           acts += actCard(proofOff ? "quiet" : "", "btn-proof", proofOff, "Cryo proof", TUNING.PROOF_COST, "money", proofLine);
-          acts += actCard("quiet", "btn-skip-proof", "", "Skip the cryo proof", null, "", `Structure needs ${TUNING.PROOF_STRUCT_MIN}. A skip leaves it untested.`);
+          acts += actCard("quiet", "btn-skip-proof", "", "Skip the cryo proof", null, "", `The ${shapeOf(on)} shape needs ${gateText} bar. A skip leaves the tank not tested.`);
         } else if (!tankReady) {
           const shorts = tankingShorts();
           if (shorts.length) {
@@ -4870,7 +5126,7 @@
           } else {
             acts += actCard("", "btn-tank", "", "Tanking", TUNING.SF_CH4_KG, "kg CH4", `${TUNING.TANKING_CH4_LOSS_KG} kg of methane and ${TUNING.TANKING_LOX_LOSS_KG} kg of LOX boil off.`, TUNING.SF_LOX_KG, "kg LOX");
           }
-          acts += actCard("quiet", "btn-skip-tank", "", "Skip the tanking run", null, "", `Fuel lines need ${TUNING.TANKING_LINES_MIN} seconds. A skip leaves them untested.`);
+          acts += actCard("quiet", "btn-skip-tank", "", "Skip the tanking run", null, "", "The run measures the leak. A skip leaves it not tested.");
         } else {
           const check = fireCheck(on, b);
           const fireLine = fireCardLine(on, check);
@@ -4889,26 +5145,26 @@
         html += `<p class="wait">${word}, ${dayCount(on.inspectLeft)} left.</p>`;
       } else if (on && on.status === "ready") {
         html += `<p class="wait">${esc(on.name)} is ready.</p>`;
-        const struct = Math.round(on.stageLife || 0);
-        if (struct < TUNING.PROOF_STRUCT_MIN) html += `<p class="wait">Structure needs ${TUNING.PROOF_STRUCT_MIN} and has ${struct}.</p>`;
         if (on.needsDetank) html += `<p class="wait">Open the rocket and empty the tanks.</p>`;
         const heights = allowedHops(on);
+        const shapeHeights = heightsFor(on);
         if (heights.length === 1) on.hopMeters = heights[0];
         else if (heights.indexOf(Number(on.hopMeters)) < 0) on.hopMeters = null;
         const picked = hopSelection(on);
-        if (shapeOf(on) === "hopper" && !G.engineLanded) {
-          html += `<p class="wait">50 m and 150 m stay off until a 25 m hop has landed.</p>`;
-        }
-        if (heights.length > 1) {
-          acts += `<div class="trio">${heights.map((m) => actCard(on.hopMeters === m ? "quiet on" : "quiet", "", ` data-hop="${m}"`, `${m} m`, null, "", "")).join("")}</div>`;
+        if (shapeOf(on) === "hopper" && G.permit < 50) html += `<p class="wait">The 50 m permit opens after a soft 25 m hop.</p>`;
+        if (shapeOf(on) === "hopper" && G.permit >= 150) html += `<p class="wait">The hopper shape cannot fly 150 m. A tank SN flies it.</p>`;
+        if (shapeHeights.length > 1) {
+          acts += `<div class="duo">${shapeHeights.map((m) => {
+            const open = heights.indexOf(m) >= 0;
+            return actCard(on.hopMeters === m ? "quiet on" : "quiet", "", ` data-hop="${m}"${open ? "" : " disabled"}`, `${m} m`, null, "", open ? "" : "No permit yet.");
+          }).join("")}</div>`;
         }
         if (picked) {
-          const lit = `${picked.burn} seconds`;
-          const blocked = struct < TUNING.PROOF_STRUCT_MIN;
-          const hopName = heights.length === 1 ? `Hop ${picked.meters} m` : "Hop";
-          const hopLine = `${picked.ch4} kg of methane and ${picked.lox} kg of oxygen. ${lit}. No money.`;
-          if (heights.length > 1) acts += `<p class="hop-fact">${picked.meters} m. ${picked.ch4} kg of methane and ${picked.lox} kg of oxygen. ${lit}.</p>`;
-          acts += actCard(blocked ? "quiet" : "fire", "btn-hop", blocked ? " disabled" : "", hopName, null, "", blocked ? `Structure needs ${TUNING.PROOF_STRUCT_MIN} and has ${struct}.` : hopLine);
+          for (const line of hopGateLines(on, picked.meters)) html += `<p class="wait${line.short ? " short" : ""}">${esc(line.text)}</p>`;
+          const off = hopOffLine(on, picked);
+          const hopName = `Hop ${picked.meters} m`;
+          const hopLine = `${picked.ch4} kg of methane and ${picked.lox} kg of oxygen. ${picked.burn} seconds of burn. No money.`;
+          acts += actCard(off ? "quiet" : "fire", "btn-hop", off ? " disabled" : "", hopName, null, "", off || hopLine);
         } else {
           acts += actCard("quiet", "btn-hop", " disabled", "Hop", null, "", "Pick a height.");
         }
@@ -4920,12 +5176,6 @@
         html += `<p class="wait">${esc(motionLine(inbound, vehicleById(inbound.vehicleId)))}</p>`;
       } else {
         html += `<p class="wait">The pad is empty. Roll a vehicle here from the bay.</p>`;
-        if (G.tankScrap && !G.objectives.hop_tank) {
-          const scrap = G.tankScrap;
-          const band = scrap.lo != null && scrap.hi != null ? ` The bay reading was ${scrap.lo} to ${scrap.hi}.` : "";
-          html += `<p class="wait">${esc(scrap.name)} is scrap. Structure needs ${TUNING.PROOF_STRUCT_MIN} and has ${scrap.have}.${band}</p>`;
-          html += `<p class="wait">Land a tank hop stays open. Build the next tank rocket.</p>`;
-        }
       }
       if (!hopClock) {
         const ch4Full = G.ch4 >= ch4Cap();
@@ -4972,7 +5222,7 @@
       btn.onclick = () => { G.wikiPage = btn.getAttribute("data-wiki"); G.wikiSheet = true; renderWiki(); };
     });
     root.querySelectorAll("[data-rocket]").forEach((btn) => {
-      btn.onclick = () => startBuildRocket(btn.getAttribute("data-rocket"), btn.getAttribute("data-shape"));
+      btn.onclick = () => startBuildRocket(btn.getAttribute("data-rocket"));
     });
     const on = (id, fn) => { const n = root.querySelector(id); if (n) n.onclick = fn; };
     on("#btn-stage", () => stageToBay(factoryHold() && factoryHold().id));
@@ -5117,12 +5367,12 @@
       const job = G.factoryJob;
       if (job.kind === "engine") {
         const v = vehicleById(job.vehicleId);
-        lines.push(`${v ? v.name : "Rocket"} · Raptor thrust to ${TUNING.ENGINE_2_KN} kN · ${days(job.daysLeft)}`);
+        lines.push(`${v ? v.name : "The rocket"} gets Raptor thrust of ${TUNING.ENGINE_2_KN} kN, with ${days(job.daysLeft)}.`);
       } else if (job.kind === "structure") {
         const v = vehicleById(job.vehicleId);
-        lines.push(`${v ? v.name : "Rocket"} · Stage dry mass · ${days(job.daysLeft)}`);
+        lines.push(`${v ? v.name : "The rocket"} gets a lighter stage, with ${days(job.daysLeft)}.`);
       } else {
-        lines.push(`Starfactory · building ${job.vehicleName || rocketOf(job.rocketId).name} · ${days(job.daysLeft)}`);
+        lines.push(`Starfactory is building ${job.vehicleName || rocketOf(job.rocketId).name}, with ${days(job.daysLeft)}.`);
       }
     }
     for (const m of G.rollouts) {
@@ -5130,11 +5380,11 @@
         const v = vehicleById(m.vehicleId);
         const phase = m.phases[m.phaseIdx];
         const left = phase ? Math.max(0, phase.dur - m.phaseT) : 0;
-        lines.push(`${v ? v.name : "Rocket"} · static fire · ${left.toFixed(0)} s left`);
+        lines.push(`${v ? v.name : "The rocket"} is in the static fire, with ${left.toFixed(0)} s left.`);
         lines.push("The day holds while the engine burns");
       } else if (m.kind === "fly") {
         const v = vehicleById(m.vehicleId);
-        lines.push(`${v ? v.name : "Rocket"} · in flight · ${wikiNum(m.h / 1000, 1)} km`);
+        lines.push(`${v ? v.name : "The rocket"} is in flight at ${wikiNum(m.h / 1000, 1)} km.`);
         lines.push("The day holds during the flight");
       } else if (isHopKind(m.kind)) {
         // The countdown sits on the map, so this note stays clear of it.
@@ -5144,11 +5394,7 @@
       }
     }
     for (const v of liveFleet()) {
-      if (v.refurbPart === "check" && v.refurbLeft > 0) {
-        lines.push(`${v.name} · Check Structure · ${days(v.refurbLeft)}`);
-      } else if (v.refurbPart && v.refurbLeft > 0) {
-        lines.push(`${v.name} · ${partName(v.refurbPart)} · refurb in Mid Bay · ${days(v.refurbLeft)}`);
-      }
+      if (v.refurbPart && v.refurbLeft > 0) lines.push(`${v.name}'s ${jobNoun(v)} in Mid Bay has ${days(v.refurbLeft)} left.`);
     }
     note.innerHTML = lines.map((line) => `<span>${esc(line)}</span>`).join("");
   }
@@ -5215,103 +5461,199 @@
     renderChrome();
   }
 
-  function startBayCheck(vehicleId) {
-    const v = typeof vehicleId === "string"
-      ? G.fleet.find((item) => item.name === vehicleId)
-      : vehicleById(vehicleId);
-    if (!v || !wholeSeed(G.seed)) return false;
+  function vehicleArg(id) {
+    return typeof id === "string" ? G.fleet.find((item) => item.name === id) : vehicleById(id);
+  }
+  // A check reads one system for 1 day and no money. Each system takes two checks at most.
+  function startBayCheck(vehicleId, key) {
+    const v = vehicleArg(vehicleId);
+    const part = SYS_KEYS.indexOf(key) >= 0 ? key : "tank";
+    if (!v) return false;
     if (v.refurbPart || bayPartBusy(v.id)) return false;
     if (v.status !== "in_bay") return false;
-    if (structChecksClosed(v)) return false;
-    v.refurbPart = "check";
+    if (!checkOpen(v, part)) return false;
+    v.refurbPart = `check:${part}`;
     v.refurbLeft = 1;
     v.status = "refurb";
-    log(`${v.name} · Check Structure · ${dayCount(1)}. No money.`, "info");
+    log(`${v.name}'s ${checkName(part)} takes ${dayCount(1)}. It costs no money.`, "info");
     renderChrome();
     return true;
   }
-
+  function checkOpen(v, key) {
+    return (sysOf(v, key).checks || 0) < 2 && !sysExact(v, key);
+  }
+  function repairDays(key) {
+    if (key === "tank") return null;
+    if (key === "leak") return TUNING.INSPECT_DAYS;
+    if (key === "thrust") return engineRefurbDays();
+    return TUNING.LEG_REPAIR_DAYS;
+  }
+  // A repair is there to start when the part has damage, or when the Raptor has spent life.
+  function partFixAllowed(v, key) {
+    if (!v || SYS_KEYS.indexOf(key) < 0) return false;
+    if (key === "thrust") return (v.engineLifeS || 0) < TUNING.ENGINE_FIRE_LIMIT_S;
+    return (sysOf(v, key).dmg || 0) > 1e-9;
+  }
   function startPartRefurb(vehicleId, part) {
-    const v = vehicleById(vehicleId);
-    if (!v) return;
-    if (v.refurbPart || bayPartBusy(v.id)) { log("The bay is already on one part.", "warn"); return; }
-    if (v.status !== "in_bay") { log("Refurb a part in Mid Bay.", "warn"); return; }
-    if (part !== "engine" && part !== "fitting" && part !== "stage") return;
-    // Fuel lines and the engine still wait for the pad. Structure can also start after a bay check.
-    if (!partFixAllowed(v, part)) return;
-    let days = TUNING.INSPECT_DAYS;
-    if (part === "engine") {
-      if (G.steel < TUNING.ENGINE_REFURB_COST) { log(`Need ${TUNING.ENGINE_REFURB_COST} steel.`, "bad"); return; }
+    const v = vehicleArg(vehicleId);
+    if (!v) return false;
+    if (v.refurbPart || bayPartBusy(v.id)) { log("The bay is already on one part.", "warn"); return false; }
+    if (v.status !== "in_bay") { log("Refurb a part in Mid Bay.", "warn"); return false; }
+    if (SYS_KEYS.indexOf(part) < 0) return false;
+    if (!partFixAllowed(v, part)) return false;
+    let days = repairDays(part);
+    if (part === "thrust") {
+      if (G.steel < TUNING.ENGINE_REFURB_COST) { log(`Need ${TUNING.ENGINE_REFURB_COST} steel.`, "bad"); return false; }
       G.steel -= TUNING.ENGINE_REFURB_COST;
-      days = engineRefurbDays();
-    } else if (part === "stage") {
+    } else if (part === "tank") {
       days = spanDays(TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX);
     }
     v.refurbPart = part;
     v.refurbLeft = days;
     v.status = "refurb";
-    const cost = part === "engine" ? ` ${TUNING.ENGINE_REFURB_COST} steel.` : " No steel.";
-    log(`${v.name} · ${partName(part)} · ${dayCount(days)}.${cost}`, "info");
+    const cost = part === "thrust" ? ` ${TUNING.ENGINE_REFURB_COST} steel.` : " No steel.";
+    log(`${v.name}'s ${repairName(part)} takes ${dayCount(days)}.${cost}`, "info");
     renderChrome();
+    return true;
+  }
+  // Retire frees the bay place and returns a quarter of the build steel.
+  function retireVehicle(vehicleId) {
+    const v = vehicleArg(vehicleId);
+    if (!v || v.status !== "in_bay" || v.refurbPart) return false;
+    const why = retireWhy(v);
+    loseVehicle(v);
+    v.retired = true;
+    G.steel += TUNING.RETIRE_STEEL;
+    log(`${v.name} is retired and returns ${TUNING.RETIRE_STEEL} steel. ${why}`, "info");
+    if (G.rocketSheet === v.id) G.rocketSheet = null;
+    renderChrome();
+    return true;
+  }
+  function retireWhy(v) {
+    if (shapeOf(v) === "hopper" && G.permit >= 150) return "A hopper cannot fly the 150 m hop.";
+    const shorts = knownShorts(v, gateMeters(v));
+    if (shorts.length) return `${shorts[0] === "life" ? "Raptor life" : partName(shorts[0])} was short for the ${gateMeters(v)} m hop.`;
+    return "It leaves room for the next SN.";
+  }
+  function startBurstTest(vehicleId) {
+    const v = vehicleArg(vehicleId);
+    if (!v || v.status !== "in_bay" || v.refurbPart || bayPartBusy(v.id)) return false;
+    v.refurbPart = "burst";
+    v.refurbLeft = TUNING.BURST_DAYS;
+    v.status = "refurb";
+    log(`${v.name}'s test to burst takes ${dayCount(TUNING.BURST_DAYS)}. No steel comes back.`, "info");
+    renderChrome();
+    return true;
+  }
+  function jobNoun(v) {
+    const part = v.refurbPart || "";
+    if (part.indexOf("check:") === 0) return checkName(part.slice(6));
+    if (part === "burst") return "test to burst";
+    return repairName(part);
+  }
+  function jobWords(v) {
+    return `The ${jobNoun(v)}`;
   }
 
-  function partHasText(v, key) {
-    if (key === "engine") return `${engineNowKn(v)} kN`;
-    if (key === "fitting") return `${Math.round(partLifeValue(v, key))} s`;
-    return String(Math.round(partLifeValue(v, key)));
+  // ── Sheet sentences ──
+  function nowWords(v, key) {
+    const span = knownNow(v, key);
+    const text = spanText(key, span);
+    const name = key === "tank" ? "The tank" : key === "leak" ? "The leak" : key === "thrust" ? "The Raptor" : "The landing rating";
+    if (!text) return `${name === "The Raptor" ? "The Raptor thrust" : name} is not tested.`;
+    const s = sysOf(v, key);
+    const checked = !sysExact(v, key) && (s.checks || 0) > 0 && s.hi != null;
+    const lead = checked ? `The check reads ${key === "tank" ? "the tank" : key === "leak" ? "the leak" : key === "thrust" ? "the Raptor" : "the landing rating"} at` : null;
+    if (key === "tank") return lead ? `${lead} ${text} bar now.` : `The tank holds ${text} bar now.`;
+    if (key === "leak") return lead ? `${lead} ${text} kg per minute now.` : `The leak is ${text} kg per minute now.`;
+    if (key === "thrust") return lead ? `${lead} ${text} kN now.` : `The Raptor gives ${text} kN now.`;
+    return lead ? `${lead} ${text} m/s now.` : `The landing rating is ${text} m/s now.`;
   }
-
-  function partNeedText(v, key) {
-    const hop = hopSelection(v);
-    if (hop && key === "engine") return `${hop.floor} kN`;
-    if (hop && key === "fitting") return `${hop.burn} s`;
-    if (key === "engine") return `${TUNING.SF_THRUST_BAR_KN} kN`;
-    if (key === "fitting") return `${TUNING.TANKING_LINES_MIN} s`;
-    return String(TUNING.PROOF_STRUCT_MIN);
+  function gateWords(v, key, meters) {
+    const gate = gateFor(v, key, meters);
+    if (key === "tank") return `The ${shapeOf(v)} shape needs ${fmtSys(key, gate)} bar.`;
+    if (key === "leak") return `The ${meters} m hop needs under ${fmtSys(key, gate)}.`;
+    if (key === "thrust") return `The ${meters} m hop needs ${gate}.`;
+    return `The ${meters} m hop comes down at ${fmtSys(key, gate)}.`;
   }
-
-  // A band that still holds 70 is not a miss. The pad's own number is.
-  function partIsShort(v, key) {
-    if (key === "stage") {
-      if (partTested(v, "stage") && partLifeValue(v, "stage") < TUNING.PROOF_STRUCT_MIN) return true;
-      if (!partTested(v, "stage") && v && v.structReadHi != null && v.structReadHi < TUNING.PROOF_STRUCT_MIN) return true;
-      return false;
+  // What a known short does on the hop, in the phase that reads it.
+  function shortResult(v, key, meters) {
+    if (key === "tank") return "The tank will give way and the SN is lost.";
+    if (key === "leak") return "The leak will light on the mount.";
+    if (key === "thrust") return "The rocket will not leave the mount.";
+    if (key === "life") {
+      const cut = qv("land", gateFor(v, "land", meters) + TUNING.EARLY_CUT_TOUCH_MS);
+      const kl = knownNow(v, "land");
+      if (kl.hi != null && cut - kl.hi > TUNING.LAND_CRUSH_MS + 1e-9) return `The Raptor will shut down early, the rocket comes down at ${fmtSys("land", cut)} m/s, and the legs will crush.`;
+      if (kl.lo != null && cut - kl.lo <= TUNING.LAND_CRUSH_MS + 1e-9) return `The Raptor will shut down early, and the rocket comes down hard at ${fmtSys("land", cut)} m/s.`;
+      return `The Raptor will shut down early, and the rocket comes down at ${fmtSys("land", cut)} m/s. The legs land hard or crush.`;
     }
-    if (!partTested(v, key)) return false;
-    const hop = hopSelection(v);
-    if (key === "engine") return engineNowKn(v) < (hop ? hop.floor : TUNING.SF_THRUST_BAR_KN);
-    if (key === "fitting") return partLifeValue(v, key) < (hop ? hop.burn : TUNING.TANKING_LINES_MIN);
-    return false;
+    const k = knownNow(v, "land");
+    const touch = gateFor(v, "land", meters);
+    if (k.hi != null && touch - k.hi > TUNING.LAND_CRUSH_MS) return "The legs will crush and the SN is lost.";
+    return "The rocket will come down hard.";
   }
-
-  function partFixAllowed(v, key) {
-    if (!v) return false;
-    if (key === "stage") return partTested(v, "stage") || (v.structChecks || 0) >= 1;
-    return partTested(v, key);
+  function openWords(v, key) {
+    const what = key === "tank" ? "A weld inspection" : key === "leak" ? "A leak check" : key === "thrust" ? "An engine inspection" : "A legs check";
+    const k = knownNow(v, key);
+    const why = k.lo != null && k.hi != null ? "The reading spans the gate, so it may be short." : "Wear since the last test may leave it short.";
+    const next = checkOpen(v, key) ? ` ${what} in Mid Bay narrows it.` : "";
+    return `${why}${next}`;
   }
-
-  // Same order as the lowest part. Only a checked short can take the name.
-  function namedShort(v) {
-    const lives = partLives(v);
-    let key = null;
-    for (const part of ["engine", "fitting", "stage"]) {
-      if (!partIsShort(v, part)) continue;
-      if (key == null || lives[part] < lives[key]) key = part;
+  function lifeWords(v, meters) {
+    const load = hopLoad(meters);
+    const left = Math.max(0, Math.round(v.engineLifeS || 0));
+    return `The Raptor has ${left} of ${TUNING.ENGINE_FIRE_LIMIT_S} seconds of life. The ${meters} m hop burns ${load.burn}.`;
+  }
+  function checkWords(v, key) {
+    const s = sysOf(v, key);
+    if (!(s.checks > 0) || sysExact(v, key)) return "";
+    const wear = sysWear(s);
+    const built = `The check reads it built at ${spanText(key, { lo: s.lo, hi: s.hi })} ${sysUnit(key)}.`;
+    return wear > 1e-9 ? `${built} Wear ${key === "leak" ? "adds" : "takes"} ${fmtSys(key, wear)}${key === "leak" ? "" : " off"}, so it gives ${healthPct(v, key)} percent of what it was built to.` : `${built} It has no wear yet.`;
+  }
+  // The pad card names every short gate and every part no test has read.
+  function hopGateLines(v, meters) {
+    const out = [];
+    const shorts = knownShorts(v, meters);
+    for (const key of shorts) {
+      if (key === "life") out.push({ text: `${lifeWords(v, meters)} ${shortResult(v, key, meters)}`, short: true });
+      else out.push({ text: `${nowWords(v, key)} ${gateWords(v, key, meters)} ${shortResult(v, key, meters)}`, short: true });
     }
-    return key;
+    for (const key of openGates(v, meters)) out.push({ text: `${nowWords(v, key)} ${gateWords(v, key, meters)} ${openWords(v, key)}`, short: false });
+    const unread = SYS_KEYS.filter((key) => !sysRead(v, key)).map((key) => (key === "thrust" ? "the Raptor" : key === "land" ? "the landing rating" : `the ${key}`));
+    if (unread.length) out.push({ text: `No test has read ${joinWords(unread)} yet.`, short: false });
+    return out;
   }
-
-  function partFixName(key) {
-    if (key === "engine") return "Refurb the engine";
-    if (key === "fitting") return "Inspect the fuel lines";
-    return "Refurb the structure";
+  // The hop is off only for a permit, a shape ceiling, a closed range, a short tank, or a part at zero life.
+  function hopOffLine(v, load) {
+    if (!hopMetersOk(v, load.meters)) return `The ${load.meters} m hop needs its permit.`;
+    if (rangeClosed()) return "The range is closed.";
+    if ((v.engineLifeS || 0) <= 0) return "The Raptor has 0 seconds of life.";
+    const tanks = rocketTanks(v);
+    if (load.ch4 > tanks.ch4 || load.lox > tanks.lox) return `The rocket holds ${tanks.ch4} kg of methane and ${tanks.lox} kg of oxygen. This hop needs ${load.ch4} and ${load.lox}.`;
+    const bits = [];
+    if (G.ch4 + 0.5 < load.ch4) bits.push(`Methane is short. This hop needs ${load.ch4} kg.`);
+    if (G.lox + 0.5 < load.lox) bits.push(`Liquid oxygen is short. This hop needs ${load.lox} kg.`);
+    return bits.join(" ");
   }
-
-  function partFixDetail(v, key) {
-    if (v.refurbPart === key) return `${dayCount(v.refurbLeft)} left`;
-    if (key === "engine") return `${dayCount(engineRefurbDays())} · ${TUNING.ENGINE_REFURB_COST} steel`;
-    if (key === "fitting") return `${dayCount(TUNING.INSPECT_DAYS)} · no steel`;
-    return `${daySpan(TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX)} · no steel`;
+  // The card shows the shape that comes next. Each row says where the card is, what tests taught, the target, and the hop gate.
+  function factoryCardHtml() {
+    const card = ensureCard();
+    const sum = ensureLearned();
+    const shape = nextShape();
+    const taught = (key) => (sum[key] > 0 ? ` Tests have taught ${fmtSys(key, sum[key])}.` : " No test has taught it yet.");
+    const row = (key, text, gate) => `<p class="card-line${cardMeets(key, card[key]) ? " met" : ""}"><b>${esc(partName(key))}</b><span>${esc(text)}<i>${esc(gate)}</i></span></p>`;
+    const g150 = hopLoad(150);
+    let html = `<div class="sh sub">Next SN</div>`;
+    html += `<p class="card-lead">${shape === "tank" ? `The next SN is a tank. ${nextSnName()} leaves in the tank shape.` : "The next SN is a hopper."}</p>`;
+    html += row("tank", `The card is ${fmtSys("tank", card.tank)} bar. The factory builds the tank shape at ${fmtSys("tank", SYS.tank.target)}.${taught("tank", "")}`, `A tank SN must hold ${fmtSys("tank", TUNING.TANK_GATE_TANK)} bar to hop.`);
+    html += row("leak", `The card is ${fmtSys("leak", card.leak)} kg per minute. The factory builds the tank shape at ${fmtSys("leak", SYS.leak.target)}.${taught("leak", "")}`, `A tank SN must leak under ${fmtSys("leak", g150.leak)} to fly 150 m.`);
+    html += row("thrust", `The card is ${card.thrust} kN. The factory builds the tank shape at ${SYS.thrust.target}.${taught("thrust", "")}`, `A tank SN needs ${g150.floor} kN to fly 150 m.`);
+    html += row("land", `The card is ${fmtSys("land", card.land)} m/s. The factory builds the tank shape at ${fmtSys("land", SYS.land.target)}.${taught("land", "")}`, `The 150 m hop comes down at ${fmtSys("land", g150.touch)} m/s.`);
+    if (G.permit < 50) html += `<p class="card-line"><b>Permit</b><span>The tank shape also needs the 50 m permit.</span></p>`;
+    if (G.lastLesson) html += `<p class="wait">${esc(G.lastLesson)}</p>`;
+    return html;
   }
 
   function lifeFill(pct) {
@@ -5320,56 +5662,46 @@
     return "#f2f2f2";
   }
 
-  function inkOn(pct, labelY, y0, y1) {
-    const fillTop = y1 - (y1 - y0) * pct / 100;
-    return labelY >= fillTop ? "#141414" : "#f2f2f2";
-  }
-
   function lifeBox(y0, y1, pct) {
     const span = y1 - y0;
     const h = Math.max(0, span * pct / 100);
     return { y: (y1 - h).toFixed(1), h: h.toFixed(1) };
   }
 
-  // Cutaway, top to bottom: Structure holds the liquid oxygen tank over the methane tank.
-  // Fuel lines run from both tanks through the turbopump. The Raptor bell sits under them.
+  // Cutaway, top to bottom: the tank holds liquid oxygen over methane.
+  // The plumbing runs from both tanks through the turbopump. The Raptor bell sits under it, and the legs carry the landing.
   function rocketCutaway(v) {
-    const stroke = (key) => {
-      if (!partTested(v, key)) return "#f2f2f2";
-      const hot = v.refurbPart === key || (!v.refurbPart && key === worstPart(v) && lifePct(v, key) < 100);
-      return hot ? "#e10600" : "#f2f2f2";
-    };
+    const shorts = knownShorts(v, gateMeters(v));
+    const stroke = (key) => (v.refurbPart === key || shorts.indexOf(key) >= 0 ? "#e10600" : "#f2f2f2");
+    // Only an exact reading fills a part, so a floor or a band never shows a health it does not have.
     const lifeRect = (clip, x, w, y0, y1, key, opacity) => {
-      if (!partTested(v, key)) return "";
-      const pct = lifePct(v, key);
+      if (!sysExact(v, key)) return "";
+      const pct = healthPct(v, key);
       const box = lifeBox(y0, y1, pct);
       const fade = opacity == null ? "" : ` fill-opacity="${opacity}"`;
       return `<g clip-path="url(#${clip})"><rect class="life ${lifeTone(pct)}" x="${x}" y="${box.y}" width="${w}" height="${box.h}" fill="${lifeFill(pct)}"${fade}/></g>`;
     };
-    // The picked ink goes in style, because the .ship .tag CSS fill would beat a fill attribute.
-    // The stage fill is see-through over the dark hull, so its tag stays light.
-    const cutTag = (key, x, y, ink, at) => {
-      const u = at && at.unt ? at.unt : { x, y };
-      if (!partTested(v, key)) return `<text class="tag unt" text-anchor="middle" x="${u.x}" y="${u.y}" style="fill:#f2f2f2">not tested</text>`;
-      const p = at && at.tag ? at.tag : { x, y, anchor: "middle" };
-      return `<text class="tag" text-anchor="${p.anchor}" x="${p.x}" y="${p.y}" style="fill:${ink}">${lifePct(v, key)}%</text>`;
-    };
+    const cutTag = (key, x, y) => (sysRead(v, key) ? "" : `<text class="tag unt" text-anchor="middle" x="${x}" y="${y}" style="fill:#f2f2f2">not tested</text>`);
     const tank = shapeOf(v) === "tank";
     const hull = tank ? "38,48 122,48 122,250 38,250" : "80,14 104,92 104,262 56,262 56,92";
     const thrust = tank ? "48,250 112,250 108,300 52,300" : "56,262 104,262 100,316 60,316";
     const bell = tank ? "62,300 98,300 112,392 48,392" : "70,316 90,316 116,408 44,408";
-    const hat = tank ? `<polygon points="28,22 132,22 122,48 38,48" fill="#2a2a2a" stroke="${stroke("stage")}" stroke-width="1.4"/>` : "";
-    const legs = tank ? "" : `<polygon points="56,200 24,276 56,262" fill="url(#hull-shade)" stroke="#0a0a0a" stroke-width="1"/>
-      <polygon points="104,200 136,276 104,262" fill="url(#hull-shade)" stroke="#0a0a0a" stroke-width="1"/>`;
-    const stageLife = tank
-      ? lifeRect("clip-stage", 38, 84, 48, 250, "stage", "0.55")
-      : lifeRect("clip-stage", 56, 48, 14, 262, "stage", "0.55");
+    const hat = tank ? `<polygon points="28,22 132,22 122,48 38,48" fill="#2a2a2a" stroke="${stroke("tank")}" stroke-width="1.4"/>` : "";
+    const legStroke = stroke("land") === "#e10600" ? "#e10600" : "#0a0a0a";
+    const legs = tank
+      ? `<polygon points="40,232 26,262 40,250" fill="url(#hull-shade)" stroke="${legStroke}" stroke-width="1"/>
+      <polygon points="120,232 134,262 120,250" fill="url(#hull-shade)" stroke="${legStroke}" stroke-width="1"/>`
+      : `<polygon points="56,200 24,276 56,262" fill="url(#hull-shade)" stroke="${legStroke}" stroke-width="1"/>
+      <polygon points="104,200 136,276 104,262" fill="url(#hull-shade)" stroke="${legStroke}" stroke-width="1"/>`;
+    const tankFill = tank
+      ? lifeRect("clip-stage", 38, 84, 48, 250, "tank", "0.55")
+      : lifeRect("clip-stage", 56, 48, 14, 262, "tank", "0.55");
     const fitLife = tank
-      ? lifeRect("clip-fitting", 48, 64, 250, 300, "fitting", "0.35")
-      : lifeRect("clip-fitting", 56, 48, 262, 316, "fitting", "0.35");
+      ? lifeRect("clip-fitting", 48, 64, 250, 300, "leak", "0.35")
+      : lifeRect("clip-fitting", 56, 48, 262, 316, "leak", "0.35");
     const engLife = tank
-      ? lifeRect("clip-engine", 48, 64, 300, 392, "engine", null)
-      : lifeRect("clip-engine", 44, 72, 316, 408, "engine", null);
+      ? lifeRect("clip-engine", 48, 64, 300, 392, "thrust", null)
+      : lifeRect("clip-engine", 44, 72, 316, 408, "thrust", null);
     const lox = tank
       ? `<rect x="52" y="78" width="56" height="70" rx="8" fill="none" stroke="#f2f2f2" stroke-opacity="0.55"/>
       <text class="tag sm" text-anchor="middle" x="80" y="118" fill="#f2f2f2" fill-opacity="0.7">LOX</text>
@@ -5393,109 +5725,118 @@
       <polygon points="${hull}" fill="#141414"/>
       <polygon points="${thrust}" fill="#0c0c0c"/>
       <polygon points="${bell}" fill="#120e0c"/>
-      ${stageLife}
+      ${tankFill}
       ${fitLife}
       ${engLife}
       ${legs}
       ${lox}
-      <polygon points="${hull}" fill="none" stroke="${stroke("stage")}" stroke-width="1.6"/>
+      <polygon points="${hull}" fill="none" stroke="${stroke("tank")}" stroke-width="1.6"/>
       ${tank
         ? `<path d="M80 64 V250" fill="none" stroke="#e10600" stroke-width="2.4" stroke-linecap="round"/>
-      <circle cx="80" cy="268" r="7" fill="#0a0a0a" stroke="${stroke("fitting")}" stroke-width="1.4"/>
+      <circle cx="80" cy="268" r="7" fill="#0a0a0a" stroke="${stroke("leak")}" stroke-width="1.4"/>
       <path d="M80 275 V300" stroke="#e10600" stroke-width="2.4"/>`
         : `<path d="M74 30 L66 88" fill="none" stroke="#ffffff" stroke-opacity="0.4"/>
       <path d="M68 166 C66 220 64 250 72 286 M80 248 V286" fill="none" stroke="#e10600" stroke-width="2.4" stroke-linecap="round"/>
-      <circle cx="76" cy="292" r="7" fill="#0a0a0a" stroke="${stroke("fitting")}" stroke-width="1.4"/>
+      <circle cx="76" cy="292" r="7" fill="#0a0a0a" stroke="${stroke("leak")}" stroke-width="1.4"/>
       <path d="M76 299 V316" stroke="#e10600" stroke-width="2.4"/>`}
-      <polygon points="${thrust}" fill="none" stroke="${stroke("fitting")}" stroke-width="1.6"/>
-      <polygon points="${bell}" fill="none" stroke="${stroke("engine")}" stroke-width="1.6"/>
+      <polygon points="${thrust}" fill="none" stroke="${stroke("leak")}" stroke-width="1.6"/>
+      <polygon points="${bell}" fill="none" stroke="${stroke("thrust")}" stroke-width="1.6"/>
       <path d="M60 352 H100 M54 382 H106" fill="none" stroke="#f2f2f2" stroke-opacity="0.22"/>
-      ${cutTag("stage", 80, tank ? 210 : 228, "#f2f2f2")}
-      ${cutTag("fitting", 94, 296, "#f2f2f2", { tag: { x: 87, y: 305, anchor: "start" }, unt: { x: 80, y: 318 } })}
-      ${cutTag("engine", 80, 372, partTested(v, "engine") ? inkOn(lifePct(v, "engine"), 368, 316, 408) : "#f2f2f2")}
-      <rect class="hit" data-part="stage" x="20" y="12" width="120" height="250" fill="transparent"/>
-      <rect class="hit" data-part="fitting" x="18" y="262" width="122" height="54" fill="transparent"/>
-      <rect class="hit" data-part="engine" x="18" y="316" width="124" height="96" fill="transparent"/>
+      ${cutTag("tank", 80, tank ? 210 : 228)}
+      ${cutTag("leak", 80, tank ? 288 : 306)}
+      ${cutTag("thrust", 80, 384)}
     </svg>`;
   }
 
-  // The margin bar's full width is the healthy number for the part. Needs is the red tick.
-  function partScale(v, key) {
-    const hop = hopSelection(v);
-    if (key === "engine") return { full: engineFreshKn(v), need: hop ? hop.floor : TUNING.SF_THRUST_BAR_KN, has: engineNowKn(v) };
-    if (key === "fitting") return { full: TUNING.FITTING_LIFE_S, need: hop ? hop.burn : TUNING.TANKING_LINES_MIN, has: partLifeValue(v, key) };
-    return { full: 100, need: TUNING.PROOF_STRUCT_MIN, has: partLifeValue(v, key) };
-  }
-
-  function barPct(n, full) {
-    return Math.max(0, Math.min(100, (n / full) * 100));
-  }
-
-  function marginHtml(v, key) {
-    const s = partScale(v, key);
-    const tick = `<em style="left:${barPct(s.need, s.full).toFixed(1)}%"></em>`;
-    const needText = partNeedText(v, key);
-    if (key === "stage" && !partTested(v, key) && v.structReadLo != null && v.structReadHi != null) {
-      const lo = barPct(v.structReadLo, s.full);
-      const hi = barPct(v.structReadHi, s.full);
-      return `<div class="band" title="Reads ${v.structReadLo} to ${v.structReadHi} against Needs ${needText}, out of ${s.full}"><i style="left:${lo.toFixed(1)}%;width:${Math.max(1, hi - lo).toFixed(1)}%"></i>${tick}</div>`;
+  // The margin bar's full width is the built rating once a test shows it. Before that it is the highest the readings allow.
+  function marginHtml(v, key, meters) {
+    const gate = gateFor(v, key, meters);
+    const s = sysOf(v, key);
+    const k = knownNow(v, key);
+    const low = !!SYS[key].low;
+    // A bar for the leak reads built over now, so more fill is a tighter seal, like the other three.
+    const full = sysExact(v, key) ? s.rating : low ? (s.lo != null ? s.lo : gate * 0.8) : (s.hi != null ? s.hi : gate * 1.25);
+    const pct = (n) => Math.max(0, Math.min(100, low ? (full / Math.max(n, 1e-6)) * 100 : (n / Math.max(full, 1e-6)) * 100));
+    const tick = gate == null ? "" : `<em style="left:${pct(gate).toFixed(1)}%"></em>`;
+    if (k.lo == null && k.hi == null) return `<div class="meter">${tick}</div>`;
+    const view = gate == null ? "ok" : gateView(v, key, gate);
+    if (k.lo != null && k.hi != null && Math.abs(k.hi - k.lo) > SYS[key].grid / 2) {
+      const a = pct(low ? k.hi : k.lo);
+      const b = pct(low ? k.lo : k.hi);
+      return `<div class="band"><i style="left:${a.toFixed(1)}%;width:${Math.max(1, b - a).toFixed(1)}%"></i>${tick}</div>`;
     }
-    const fullText = key === "stage" ? "100" : key === "fitting" ? `${s.full} s` : `${s.full} kN`;
-    if (!partTested(v, key)) return `<div class="meter" title="Needs ${needText}. Not tested.">${tick}</div>`;
-    const color = s.has < s.need ? "#e10600" : "#f2f2f2";
-    return `<div class="meter" title="Has ${partHasText(v, key)} against Needs ${needText}, out of ${fullText}"><i style="width:${barPct(s.has, s.full).toFixed(1)}%;background:${color}"></i>${tick}</div>`;
+    const n = k.lo != null && k.hi != null ? k.lo : low ? k.hi : k.lo;
+    const color = view === "short" ? "#e10600" : "#f2f2f2";
+    return `<div class="meter"><i style="width:${pct(n).toFixed(1)}%;background:${color}"></i>${tick}</div>`;
   }
 
-  function partShortVerb(key) {
-    return key === "fitting" ? "Inspect" : "Refurb";
+  function unitShort(key) {
+    return key === "leak" ? "kg/min" : sysUnit(key);
+  }
+  // A table cell keeps its unit on every number.
+  function cellText(key, span) {
+    const text = spanText(key, span);
+    return text ? `${text} ${unitShort(key)}` : "";
+  }
+  function gateCell(v, key, meters) {
+    const gate = gateFor(v, key, meters);
+    if (gate == null) return "No gate";
+    if (key === "leak") return `under ${fmtSys(key, gate)} kg/min`;
+    if (key === "land") return `${fmtSys(key, gate)} m/s down`;
+    return `${fmtSys(key, gate)} ${unitShort(key)}`;
+  }
+  function reachCell(v, key) {
+    if (!sysRead(v, key)) return "Not tested";
+    if (!((sysOf(v, key).dmg || 0) > 0)) return "No damage";
+    return cellText(key, knownReach(v, key)) || "Not tested";
   }
 
-  function partCellHtml(v, key) {
-    if (key === "engine") return `Engine<span>Raptor</span>`;
-    if (key === "stage" && !partTested(v, key) && v.structReadLo != null && v.structReadHi != null) {
-      return `Structure<span>${(v.structChecks || 0) >= 2 ? "second check" : "first check"}</span>`;
-    }
-    return esc(partName(key));
-  }
-
-  // One row per part. The short verb keeps the full name in its title and aria label.
-  function partRowHtml(v, key, inBay, worst) {
-    const tested = partTested(v, key);
-    const pct = tested ? lifePct(v, key) : null;
-    const band = key === "stage" && !tested && v.structReadLo != null && v.structReadHi != null;
-    const hot = key === "stage"
-      ? partIsShort(v, "stage") || (tested && (v.refurbPart === "stage" || (!v.refurbPart && worst === "stage" && pct < 100)))
-      : tested && (v.refurbPart === key || key === namedShort(v) || (!v.refurbPart && key === worst && pct < 100));
-    let has = `<td class="n dim">not tested</td>`;
-    if (tested) has = `<td class="n${partIsShort(v, key) ? " short" : ""}">${esc(partHasText(v, key))}</td>`;
-    else if (band) has = `<td class="n${partIsShort(v, key) ? " short" : ""}">${v.structReadLo} to ${v.structReadHi}</td>`;
-    const busy = !!(v.refurbPart || bayPartBusy(v.id));
-    let job = partFixDetail(v, key);
+  // One row per system: Now, Best refurb, and Gate in units, then the margin and the bay buttons. A line under it says why.
+  function partRowHtml(v, key, inBay, meters) {
+    const shorts = knownShorts(v, meters);
+    const short = shorts.indexOf(key) >= 0 || (key === "thrust" && shorts.indexOf("life") >= 0);
+    const hot = short || v.refurbPart === key || v.refurbPart === `check:${key}`;
+    const busy = !!(v.refurbPart || bayPartBusy(v.id) || v.status !== "in_bay");
+    const notes = [];
+    if (key === "thrust" && meters) notes.push({ text: lifeWords(v, meters) });
+    const check = checkWords(v, key);
+    if (check) notes.push({ text: check });
+    if (openGates(v, meters).indexOf(key) >= 0) notes.push({ text: openWords(v, key) });
+    if (short) notes.push({ text: shortResult(v, shorts.indexOf(key) >= 0 ? key : "life", meters), short: true });
+    const dead = noRepairWords(v, key, meters);
+    if (dead && shorts.indexOf(key) >= 0) notes.push({ text: `${dead} Retire ${v.name}.`, short: true });
     let buttons = "";
-    if (key === "stage") {
-      const canCheck = wholeSeed(G.seed) && !structChecksClosed(v);
-      if (v.refurbPart === "check") job = `${dayCount(v.refurbLeft)} left`;
-      else if (canCheck && v.refurbPart !== "stage") job = "1 day · no money";
-      if (canCheck) {
-        buttons += `<button type="button" class="sbtn" id="btn-check-stage" title="Check Structure" aria-label="Check Structure"${busy ? " disabled" : ""}>Check</button>`;
+    if (inBay) {
+      if (checkOpen(v, key)) {
+        const n = (sysOf(v, key).checks || 0) + 1;
+        buttons += `<button type="button" class="sbtn" id="btn-check-${key}" title="The ${checkName(key)} takes 1 day and no money. Check ${n} of 2." aria-label="${checkName(key)}"${busy ? " disabled" : ""}>Check</button>`;
       }
-      const off = !partFixAllowed(v, "stage") || busy;
-      buttons += `<button type="button" class="sbtn" id="btn-part-stage" title="${partFixName("stage")}" aria-label="${partFixName("stage")}"${off ? " disabled" : ""}>Refurb</button>`;
-    } else {
-      const off = !tested || busy;
-      buttons = `<button type="button" class="sbtn" id="btn-part-${key}" title="${partFixName(key)}" aria-label="${partFixName(key)}"${off ? " disabled" : ""}>${partShortVerb(key)}</button>`;
+      const days = repairDays(key);
+      const cost = key === "thrust" ? `${TUNING.ENGINE_REFURB_COST} steel` : "no steel";
+      const when = days == null ? daySpan(TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX) : dayCount(days);
+      const off = busy || !partFixAllowed(v, key);
+      const title = partFixAllowed(v, key) ? `The ${repairName(key)} takes ${when} and ${cost}.` : `The ${key === "thrust" ? "Raptor" : partName(key).toLowerCase()} has no damage to repair.`;
+      buttons += `<button type="button" class="sbtn" id="btn-part-${key}" title="${esc(title)}" aria-label="${esc(repairName(key))}"${off ? " disabled" : ""}>${key === "thrust" ? "Refurb" : "Repair"}</button>`;
     }
-    // On the pad the window starts no job, so the button cell stays empty.
-    if (!inBay) buttons = "";
-    return `<tr class="${hot ? "hot" : ""}"><td class="p">${partCellHtml(v, key)}</td>${has}<td class="n">${esc(partNeedText(v, key))}</td>`
-      + `<td class="b">${marginHtml(v, key)}</td><td class="j${inBay ? "" : " off"}">${esc(job)}</td><td class="k">${buttons}</td></tr>`;
+    const now = cellText(key, knownNow(v, key));
+    const reach = reachCell(v, key);
+    const words = (t) => /^(Not tested|No damage|No gate)$/.test(t);
+    const main = `<tr class="${hot ? "hot" : ""}${notes.length ? " has-sub" : ""}"><td class="p">${esc(partName(key))}</td>`
+      + `<td class="v${now ? (short && shorts.indexOf(key) >= 0 ? " short" : "") : " dim"}">${esc(now || "Not tested")}</td>`
+      + `<td class="v${words(reach) ? " dim" : ""}">${esc(reach)}</td>`
+      + `<td class="v">${esc(gateCell(v, key, meters))}</td>`
+      + `<td class="b">${marginHtml(v, key, meters)}</td><td class="k">${buttons}</td></tr>`;
+    if (!notes.length) return main;
+    const sub = notes.map((n) => `<span class="c${n.short ? " short" : ""}">${esc(n.text)}</span>`).join(" ");
+    return `${main}<tr class="sub${hot ? " hot" : ""}"><td class="p"></td><td class="s" colspan="5">${sub}</td></tr>`;
   }
 
   function partsTableHtml(v) {
     const inBay = v.status === "in_bay" || v.status === "refurb";
-    const worst = worstPart(v);
-    const rows = ["stage", "fitting", "engine"].map((key) => partRowHtml(v, key, inBay, worst)).join("");
-    return `<table class="parts"><thead><tr><th>Part</th><th>Has</th><th>Needs</th><th>Margin</th><th>Bay job</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+    const meters = gateMeters(v);
+    const rows = SYS_KEYS.map((key) => partRowHtml(v, key, inBay, meters)).join("");
+    const head = meters ? `Gate at ${meters} m` : "Gate";
+    return `<table class="parts"><thead><tr><th>Part</th><th>Now</th><th>Best refurb</th><th>${head}</th><th>Margin</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   let rocketSheetDraw = "";
@@ -5520,12 +5861,12 @@
       : "";
     let under = "";
     if (scrapped) {
-      under += `<p class="wait">${esc(v.name)} is scrap. Land a tank hop stays open. Build the next tank rocket.</p>`;
+      under += `<p class="wait">${esc(v.name)} is scrap.</p>`;
     } else if (engineJob) under += `<p class="wait">Raptor thrust · ${dayCount(engineJob.daysLeft)} left</p>`;
     else if ((v.engineTier || 1) < 2) {
       const pad = buildingOfType("pad_orbital");
       const lim = padLimits(pad);
-      let line = partTested(v, "engine")
+      let line = sysRead(v, "thrust")
         ? `Raptor 1 at ${engineNowKn(v)} kN becomes Raptor 2 at ${TUNING.ENGINE_2_KN} kN. Mass drops from ${TUNING.ENGINE_MASS_KG} kg to ${TUNING.ENGINE_2_MASS_KG} kg.`
         : `This rocket becomes Raptor 2 at ${TUNING.ENGINE_2_KN} kN. Thrust is not tested. Mass drops from ${TUNING.ENGINE_MASS_KG} kg to ${TUNING.ENGINE_2_MASS_KG} kg.`;
       if (lim.thrust < TUNING.ENGINE_2_KN) {
@@ -5533,15 +5874,25 @@
         line += ` Pad level ${level} holds ${lim.thrust} kN.`;
       }
       const short = G.steel < TUNING.ENGINE_UP_COST;
-      under += `<div class="up"><div class="l1">Raise Raptor thrust<b>${TUNING.ENGINE_UP_COST}</b><small>steel · ${daySpan(TUNING.ENGINE_UP_DAYS_MIN, TUNING.ENGINE_UP_DAYS_MAX)}</small></div>`
+      under += `<div class="up"><div class="l1">Raise Raptor thrust<b>${TUNING.ENGINE_UP_COST}</b><small>steel. It takes ${daySpan(TUNING.ENGINE_UP_DAYS_MIN, TUNING.ENGINE_UP_DAYS_MAX)}.</small></div>`
         + `<button type="button" class="sbtn" id="btn-engine" title="Raise Raptor thrust" aria-label="Raise Raptor thrust"${short ? " disabled" : ""}>${short ? `Need ${TUNING.ENGINE_UP_COST} steel` : "Raise"}</button>`
         + `<div class="l2">${line}</div></div>`;
     }
     // The dry-mass cut stays in the code. The sheet hides it until a flight uses dry mass.
     if (structureJob) under += `<p class="wait">Stage dry mass · ${dayCount(structureJob.daysLeft)} left</p>`;
-    const thrustLabel = partTested(v, "engine") ? `${engineNowKn(v)} kN` : "not tested";
-    const shortKey = namedShort(v);
-    const miss = shortKey ? `<span class="miss">${esc(partName(shortKey))} is short</span>` : "";
+    const thrustLabel = sysExact(v, "thrust") ? `${engineNowKn(v)} kN` : "not tested";
+    const shorts = scrapped ? [] : knownShorts(v, gateMeters(v));
+    const miss = shorts.length ? `<span class="miss">${esc(shorts[0] === "life" ? "Raptor life" : partName(shorts[0]))} is short for the ${gateMeters(v)} m hop.</span>` : "";
+    if (!scrapped && shapeOf(v) === "hopper" && G.permit >= 150) under += `<p class="wait">A hopper cannot fly the 150 m hop. Only a tank SN flies it.</p>`;
+    if (!scrapped && v.status === "in_bay") {
+      const busyBay = !!(v.refurbPart || bayPartBusy(v.id));
+      under += `<div class="up"><div class="l1">Retire ${esc(v.name)}<small>It returns ${TUNING.RETIRE_STEEL} steel.</small></div>`
+        + `<button type="button" class="sbtn" id="btn-retire" title="Retire frees the bay place." aria-label="Retire">Retire</button>`
+        + `<div class="l2">It frees the bay place and returns a quarter of the build steel.</div></div>`;
+      under += `<div class="up"><div class="l1">Test to burst<small>It takes ${dayCount(TUNING.BURST_DAYS)}. No steel comes back.</small></div>`
+        + `<button type="button" class="sbtn" id="btn-burst" title="Test to burst" aria-label="Test to burst"${busyBay ? " disabled" : ""}>Burst</button>`
+        + `<div class="l2">Liquid nitrogen goes in until the tank bursts. It shows the built rating, and the SN is scrap.</div></div>`;
+    }
     const html = `<div class="top">
         <span class="nm">${esc(v.name)}</span><span class="place">${esc(placeLabel(v))}</span>${miss}
         <button type="button" id="rocket-close">Close</button>
@@ -5580,19 +5931,16 @@
     if (eng) eng.onclick = () => startEngineUpgrade(v.id);
     const structure = panel.querySelector("#btn-structure");
     if (structure) structure.onclick = () => startStructureLighten(v.id);
-    const checkBtn = panel.querySelector("#btn-check-stage");
-    if (checkBtn) checkBtn.onclick = () => startBayCheck(v.id);
-    ["engine", "fitting", "stage"].forEach((key) => {
+    SYS_KEYS.forEach((key) => {
+      const check = panel.querySelector(`#btn-check-${key}`);
+      if (check) check.onclick = () => startBayCheck(v.id, key);
       const btn = panel.querySelector(`#btn-part-${key}`);
       if (btn) btn.onclick = () => startPartRefurb(v.id, key);
     });
-    if (v.status === "in_bay" || v.status === "refurb") {
-      panel.querySelectorAll(".hit").forEach((hit) => {
-        const key = hit.getAttribute("data-part");
-        if (!partFixAllowed(v, key)) return;
-        hit.addEventListener("click", () => startPartRefurb(v.id, key));
-      });
-    }
+    const retire = panel.querySelector("#btn-retire");
+    if (retire) retire.onclick = () => retireVehicle(v.id);
+    const burst = panel.querySelector("#btn-burst");
+    if (burst) burst.onclick = () => startBurstTest(v.id);
   }
 
   function renderChrome() {
@@ -5663,6 +6011,9 @@
 
   function draw() {
     if (!W) return;
+    // The view buttons do nothing in a hop, so they step aside for the pad label and the count.
+    const wrap = document.getElementById("map-wrap");
+    if (wrap) wrap.classList.toggle("hop-on", !!G.hopView);
     if (G.hopView) applyHopFrame();
     syncCamFromGeo();
     ctx.clearRect(0, 0, W, H);
@@ -6570,7 +6921,7 @@
     ctx.restore();
   }
   function hopperReadAlt(m) {
-    if (m.kind === "burn") return hopAlt(m.meters, m.burned, Math.min(m.t, m.duration));
+    if (m.kind === "burn") return hopAlt(m.meters, m.stay ? 0 : m.burned, Math.min(m.t, m.duration));
     if (m.kind === "climb" || m.kind === "belly" || m.kind === "flip" || m.kind === "land") return highHopAlt(m);
     return 0;
   }
@@ -6916,6 +7267,99 @@
     const n = Number(value);
     return Number.isFinite(n) ? n : null;
   }
+  function sysSave(v) {
+    const out = {};
+    for (const key of SYS_KEYS) {
+      const s = sysOf(v, key);
+      out[key] = { rating: s.rating, fat: s.fat || 0, dmg: s.dmg || 0, lo: s.lo == null ? null : s.lo, hi: s.hi == null ? null : s.hi, checks: s.checks || 0 };
+    }
+    return out;
+  }
+  // An old save has Structure, fuel lines, and thrust. Each maps once to the four systems.
+  function loadSys(raw) {
+    const out = {};
+    if (raw.sys && typeof raw.sys === "object") {
+      for (const key of SYS_KEYS) {
+        const s = raw.sys[key] && typeof raw.sys[key] === "object" ? raw.sys[key] : {};
+        out[key] = {
+          rating: finite(s.rating, SYS[key].start),
+          fat: Math.max(0, finite(s.fat, 0)),
+          dmg: Math.max(0, finite(s.dmg, 0)),
+          lo: optNum(s.lo),
+          hi: optNum(s.hi),
+          checks: clamp(Math.round(finite(s.checks, 0)), 0, 2),
+        };
+      }
+      return out;
+    }
+    const bar = (n) => qv("tank", 3.5 + 0.03 * clamp(n, 0, 100));
+    const tank = freshSys(Math.max(TUNING.TANK_GATE_TANK, bar(100)));
+    tank.dmg = Math.max(0, qv("tank", tank.rating - bar(finite(raw.stageLife, 100))));
+    if (raw.structTested) writeExact({ sys: { tank } }, "tank");
+    else if (optNum(raw.structReadLo) != null && optNum(raw.structReadHi) != null) {
+      tank.lo = qv("tank", bar(raw.structReadLo) + tank.dmg);
+      tank.hi = qv("tank", bar(raw.structReadHi) + tank.dmg);
+      tank.checks = clamp(Math.round(finite(raw.structChecks, 1)), 1, 2);
+    }
+    const leak = freshSys(qv("leak", 1.5 - 0.03 * 40));
+    leak.dmg = Math.max(0, qv("leak", 1.5 - 0.03 * clamp(finite(raw.fittingLifeS, 40), 0, 40) - leak.rating));
+    if (raw.fittingTested) writeExact({ sys: { leak } }, "leak");
+    const thrust = freshSys(Math.round(finite(raw.thrustKn, TUNING.ENGINE_THRUST_KN)));
+    if (raw.engineTested) writeExact({ sys: { thrust } }, "thrust");
+    out.tank = tank;
+    out.leak = leak;
+    out.thrust = thrust;
+    out.land = freshSys(SYS.land.start);
+    return out;
+  }
+  function oldPart(part) {
+    const map = { stage: "tank", fitting: "leak", engine: "thrust", check: "check:tank" };
+    if (!part) return null;
+    if (map[part]) return map[part];
+    if (SYS_KEYS.indexOf(part) >= 0 || part === "burst" || /^check:(tank|leak|thrust|land)$/.test(part)) return part;
+    return null;
+  }
+  // Old names were "SN 3" and "Starhopper 2". They become SN3, and a landed hopper keeps its title.
+  function oldSerial(name) {
+    const m = /^(?:SN|Starhopper)\s+(\d+)$/.exec(String(name || "").trim());
+    return m ? Number(m[1]) : 0;
+  }
+  function renameOldFleet(fleet, job) {
+    const names = {};
+    const taken = new Set();
+    const order = fleet.slice().sort((a, b) => (a.articleN || a.id) - (b.articleN || b.id));
+    for (const v of order) {
+      const was = oldSerial(v.name);
+      if (!was) { const n = snNumber(v.name); if (n) taken.add(n); continue; }
+      const before = v.name;
+      let n = was;
+      if (taken.has(n)) n = Math.max(0, ...taken) + 1;
+      taken.add(n);
+      const titled = shapeOf(v) === "hopper" && (v.hops || 0) > 0;
+      v.name = titled ? `SN${n} Starhopper` : `SN${n}`;
+      v.titled = titled || v.titled;
+      names[before] = v.name;
+    }
+    if (job && job.vehicleName && oldSerial(job.vehicleName)) {
+      let n = oldSerial(job.vehicleName);
+      if (taken.has(n)) n = Math.max(0, ...taken) + 1;
+      names[job.vehicleName] = `SN${n}`;
+      job.vehicleName = `SN${n}`;
+    }
+    return names;
+  }
+  // The log keeps its old lines, with each old name swapped for the name that rocket has now.
+  function renameInText(text, names) {
+    const olds = Object.keys(names);
+    let out = text;
+    if (olds.length) {
+      const esc = olds.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).sort((x, y) => y.length - x.length);
+      out = out.replace(new RegExp(`\\b(?:${esc.join("|")})\\b`, "g"), (m) => `\u0001${olds.indexOf(m)}\u0001`);
+      out = out.replace(/\u0001(\d+)\u0001/g, (m, i) => `\u0002${names[olds[Number(i)]]}\u0002`);
+    }
+    // A name no rocket holds now still loses its space. Swapped names sit between the markers and stay as they are.
+    return out.split("\u0002").map((part, i) => (i % 2 ? part : part.replace(/\b(?:SN|Starhopper) (\d+)\b/g, "SN$1"))).join("");
+  }
   function vehicleSave(v) {
     return {
       id: v.id,
@@ -6932,21 +7376,12 @@
       tankingDone: !!v.tankingDone,
       testLeft: v.testLeft || 0,
       engineLifeS: v.engineLifeS,
-      fittingLifeS: v.fittingLifeS,
-      stageLife: v.stageLife,
-      thrustKn: v.thrustKn,
+      sys: sysSave(v),
+      titled: !!v.titled,
+      retired: !!v.retired,
       proofSkipped: !!v.proofSkipped,
       tankingSkipped: !!v.tankingSkipped,
-      structTested: !!v.structTested,
-      fittingTested: !!v.fittingTested,
-      engineTested: !!v.engineTested,
       articleN: Number.isInteger(v.articleN) ? v.articleN : null,
-      structBuiltShort: !!v.structBuiltShort,
-      structChecks: v.structChecks || 0,
-      structReadLo: v.structReadLo == null ? null : v.structReadLo,
-      structReadHi: v.structReadHi == null ? null : v.structReadHi,
-      structFound: !!v.structFound,
-      structFloorPaid: !!v.structFloorPaid,
       refurbPart: v.refurbPart || null,
       refurbLeft: v.refurbLeft || 0,
       inspectLeft: v.inspectLeft || 0,
@@ -7007,34 +7442,16 @@
       row.inspectKind = null;
       // The climb already spent its seconds. A reload must put the pre-hop life back.
       row.engineLifeS = hop.preEngine;
-      row.fittingLifeS = hop.preLines;
       return row;
     });
     return {
       version: 1,
       label: VERSION,
       seed: wholeSeed(G.seed) ? G.seed : null,
-      structFloor: clampStructFloor(factorySpec("hopper").structFloor),
-      factory: {
-        hopper: {
-          thrustKn: factorySpec("hopper").thrustKn,
-          linesS: factorySpec("hopper").linesS,
-          structFloor: factorySpec("hopper").structFloor,
-        },
-        tank: {
-          thrustKn: factorySpec("tank").thrustKn,
-          linesS: factorySpec("tank").linesS,
-          structFloor: factorySpec("tank").structFloor,
-        },
-      },
-      engineLanded: !!G.engineLanded,
-      tankOpen: !!G.tankOpen,
-      tankScrap: G.tankScrap ? {
-        name: String(G.tankScrap.name || ""),
-        have: Math.round(Number(G.tankScrap.have) || 0),
-        lo: G.tankScrap.lo == null ? null : G.tankScrap.lo,
-        hi: G.tankScrap.hi == null ? null : G.tankScrap.hi,
-      } : null,
+      card: Object.assign({}, ensureCard()),
+      permit: G.permit,
+      lastLesson: G.lastLesson || "",
+      learned: Object.assign({}, ensureLearned()),
       speed: legalSpeed(G.speed),
       day: G.day,
       dayAcc: G.dayAcc,
@@ -7053,11 +7470,6 @@
       }),
       lastReviewDay: Math.max(0, Math.round(G.lastReviewDay || 0)),
       builtArticles: G.builtArticles,
-      defectRestored: {
-        stage: !!G.defectRestored.stage,
-        fitting: !!G.defectRestored.fitting,
-        engine: !!G.defectRestored.engine,
-      },
       nextId: G.nextId,
       selectedId: G.selectedId,
       selectedVehicleId: G.selectedVehicleId,
@@ -7118,22 +7530,13 @@
         tankingDone: !!v.tankingDone,
         testLeft: finite(v.testLeft, 0),
         engineLifeS: finite(v.engineLifeS, TUNING.ENGINE_FIRE_LIMIT_S),
-        fittingLifeS: finite(v.fittingLifeS, TUNING.FITTING_LIFE_S),
-        stageLife: finite(v.stageLife, 100),
-        thrustKn: finite(v.thrustKn, TUNING.ENGINE_THRUST_KN),
+        sys: loadSys(v),
+        titled: !!v.titled,
+        retired: !!v.retired,
         proofSkipped: !!v.proofSkipped,
         tankingSkipped: !!v.tankingSkipped,
-        structTested: !!v.structTested,
-        fittingTested: !!v.fittingTested,
-        engineTested: !!v.engineTested,
         articleN: Number.isInteger(v.articleN) ? v.articleN : null,
-        structBuiltShort: !!v.structBuiltShort,
-        structChecks: Math.max(0, Math.round(finite(v.structChecks, 0))),
-        structReadLo: optNum(v.structReadLo),
-        structReadHi: optNum(v.structReadHi),
-        structFound: !!v.structFound,
-        structFloorPaid: !!v.structFloorPaid,
-        refurbPart: v.refurbPart || null,
+        refurbPart: oldPart(v.refurbPart),
         refurbLeft: finite(v.refurbLeft, 0),
         inspectLeft: finite(v.inspectLeft, 0),
         inspectKind: v.inspectKind === "hop" ? "hop" : null,
@@ -7206,13 +7609,6 @@
     });
     G.lastReviewDay = Math.max(0, Math.round(finite(data.lastReviewDay, 0)));
     G.builtArticles = Math.max(0, Math.round(finite(data.builtArticles, 0)));
-    G.structFloor = clampStructFloor(finite(data.structFloor, TUNING.SCRAP_FLOOR));
-    const restored = data.defectRestored || {};
-    G.defectRestored = {
-      stage: !!restored.stage,
-      fitting: !!restored.fitting,
-      engine: !!restored.engine,
-    };
     G.nextId = nextId;
     G.selectedId = data.selectedId == null ? null : finite(data.selectedId, null);
     G.selectedVehicleId = data.selectedVehicleId == null ? null : finite(data.selectedVehicleId, null);
@@ -7224,48 +7620,42 @@
     };
     const goals = data.objectives || {};
     for (const key of Object.keys(G.objectives)) G.objectives[key] = !!goals[key];
-    const shapes = data.factory && typeof data.factory === "object" ? data.factory : {};
-    const readShape = (raw, floor) => {
-      const base = freshShape();
-      if (!raw || typeof raw !== "object") {
-        base.structFloor = clampStructFloor(floor);
-        return base;
+    const oldSave = !data.card || typeof data.card !== "object";
+    if (!oldSave) {
+      G.card = Object.assign({}, data.card);
+      G.permit = [25, 50, 150].indexOf(Number(data.permit)) >= 0 ? Number(data.permit) : 25;
+      G.lastLesson = data.lastLesson ? String(data.lastLesson) : "";
+      G.learned = data.learned && typeof data.learned === "object" ? Object.assign({}, data.learned) : null;
+    } else {
+      // The card takes the better of the new start and the old factory value, mapped once.
+      const hop = data.factory && data.factory.hopper && typeof data.factory.hopper === "object" ? data.factory.hopper : {};
+      const floor = finite(hop.structFloor, finite(data.structFloor, 0));
+      const card = freshCard();
+      card.tank = Math.max(card.tank, qv("tank", 3.5 + 0.03 * clamp(floor, 0, 100)));
+      if (hop.linesS != null) card.leak = Math.min(card.leak, qv("leak", 1.5 - 0.03 * clamp(finite(hop.linesS, 0), 0, 40)));
+      if (hop.thrustKn != null) card.thrust = Math.max(card.thrust, Math.round(finite(hop.thrustKn, 0)));
+      if (data.tankOpen) {
+        for (const key of SYS_KEYS) card[key] = SYS[key].low ? Math.min(card[key], SYS[key].target) : Math.max(card[key], SYS[key].target);
       }
-      base.thrustKn = Math.round(finite(raw.thrustKn, base.thrustKn));
-      base.linesS = Math.max(0, Math.round(finite(raw.linesS, base.linesS)));
-      base.structFloor = clampStructFloor(finite(raw.structFloor, floor));
-      return base;
-    };
-    G.factory = {
-      hopper: readShape(shapes.hopper, G.structFloor),
-      tank: readShape(shapes.tank, TUNING.SCRAP_FLOOR),
-    };
-    if (!shapes.hopper) {
-      G.factory.hopper.thrustKn = TUNING.DEFECT_THRUST_KN;
-      G.factory.hopper.linesS = TUNING.DEFECT_LINES_S;
-      G.factory.hopper.structFloor = G.structFloor;
+      G.card = card;
+      const landed = data.engineLanded == null ? !!goals.hop : !!data.engineLanded;
+      G.permit = goals.hop_50 || goals.hop_150 ? 150 : landed ? 50 : 25;
+      G.lastLesson = "";
+      G.learned = null;
     }
-    syncHopperFloor();
-    G.engineLanded = data.engineLanded == null ? !!goals.hop : !!data.engineLanded;
-    G.tankOpen = !!data.tankOpen;
-    const scrap = data.tankScrap;
-    G.tankScrap = scrap && typeof scrap === "object"
-      ? {
-        name: scrap.name ? String(scrap.name) : "SN",
-        have: Math.round(finite(scrap.have, 0)),
-        lo: optNum(scrap.lo),
-        hi: optNum(scrap.hi),
-      }
-      : null;
+    ensureCard();
+    const renamedNames = renameOldFleet(fleet, job);
+    const renamed = Object.keys(renamedNames).length > 0;
     G.buildings = buildings;
     G.fleet = fleet;
     G.factoryJob = job;
     G.rollouts = rollouts;
     G.log = (Array.isArray(data.log) ? data.log : []).slice(0, 45).map((row) => ({
-      msg: row && row.msg != null ? starhopperName(String(row.msg)) : "",
+      msg: row && row.msg != null ? renameInText(starhopperName(String(row.msg)), renamedNames) : "",
       kind: row && row.kind ? String(row.kind) : "info",
     }));
     if (seedNote) log(seedNote, "bad");
+    if (oldSave || renamed) log("This save is from before 0.20.1, so Structure is now tank pressure, the fuel lines are now plumbing, and every SN name lost its space.", "info");
     G.hopView = null;
     G.event = null;
     G.rocketSheet = null;
@@ -7446,32 +7836,72 @@
       setSpeed,
       skipToEvent,
       setDay,
-      startBayCheck(name) {
-        return runBayCheck(name);
+      startBayCheck(name, key) {
+        return runBayCheck(name, key || "tank");
+      },
+      startRefurb(name, key) {
+        return startPartRefurb(name, key);
+      },
+      retire(name) {
+        return retireVehicle(name);
+      },
+      buyPlot(id) { buyPlot(id); return !!G.plots[id]; },
+      buySteel(n) { buySteel(Number(n), Number(n)); },
+      buyCh4,
+      buyLox,
+      buyCh4Tank,
+      buyLoxTank,
+      upgradePad,
+      emptyTanks(name) {
+        const v = G.fleet.find((item) => item.name === name);
+        if (v) emptyTanks(v.id);
+      },
+      testToBurst(name) {
+        return startBurstTest(name);
+      },
+      // A test sets one number of one system: rating, fat, or dmg.
+      setSys(name, key, field, n) {
+        const v = G.fleet.find((item) => item.name === name);
+        if (!v || SYS_KEYS.indexOf(key) < 0 || ["rating", "fat", "dmg"].indexOf(field) < 0) return false;
+        sysOf(v, key)[field] = Number(n);
+        renderChrome();
+        return true;
+      },
+      // A test sets the Raptor's seconds of life, to reach an early cut.
+      setLife(name, n) {
+        const v = G.fleet.find((item) => item.name === name);
+        if (!v) return false;
+        v.engineLifeS = Math.max(0, Number(n));
+        renderChrome();
+        return true;
+      },
+      setCard(key, n) {
+        if (SYS_KEYS.indexOf(key) < 0) return false;
+        ensureCard()[key] = Number(n);
+        renderChrome();
+        return true;
+      },
+      setPermit(m) {
+        G.permit = Number(m);
+        renderChrome();
+        return true;
+      },
+      setStock(steel, money) {
+        if (steel != null) G.steel = Number(steel);
+        if (money != null) G.money = Number(money);
+        renderChrome();
+        return true;
+      },
+      openSheet(name) {
+        const v = G.fleet.find((item) => item.name === name);
+        if (!v) return false;
+        G.selectedVehicleId = v.id;
+        G.rocketSheet = v.id;
+        renderChrome();
+        return true;
       },
       startHop(name, meters) {
         return startHop(name, meters);
-      },
-      setThrust(name, kn) {
-        const v = G.fleet.find((item) => item.name === name);
-        if (!v) return false;
-        v.thrustKn = Number(kn);
-        renderChrome();
-        return true;
-      },
-      setLines(name, seconds) {
-        const v = G.fleet.find((item) => item.name === name);
-        if (!v) return false;
-        v.fittingLifeS = Number(seconds);
-        renderChrome();
-        return true;
-      },
-      setStructure(name, n) {
-        const v = G.fleet.find((item) => item.name === name);
-        if (!v) return false;
-        v.stageLife = Number(n);
-        renderChrome();
-        return true;
       },
       selectHop(name, meters) {
         const v = G.fleet.find((item) => item.name === name);
@@ -7532,7 +7962,6 @@
           seed: G.seed,
           speed: G.speed,
           dayAcc: G.dayAcc,
-          defectOrder: defectOrder().slice(),
           sky: (() => {
             const row = weatherOn(G.day);
             return { sky: row.sky, wind: row.wind, storm: !!row.storm };
@@ -7540,21 +7969,18 @@
           fireShorts: lastFireShorts.slice(),
           ch4: G.ch4,
           lox: G.lox,
+          ch4Level: G.ch4Level,
+          loxLevel: G.loxLevel,
           money: G.money,
           steel: G.steel,
           builtArticles: G.builtArticles,
-          structFloor: G.structFloor,
-          engineLanded: !!G.engineLanded,
-          tankOpen: !!G.tankOpen,
-          factory: {
-            hopper: Object.assign({}, factorySpec("hopper")),
-            tank: Object.assign({}, factorySpec("tank")),
-          },
-          defectRestored: {
-            stage: !!G.defectRestored.stage,
-            fitting: !!G.defectRestored.fitting,
-            engine: !!G.defectRestored.engine,
-          },
+          card: Object.assign({}, ensureCard()),
+          nextShape: nextShape(),
+          nextName: nextSnName(),
+          permit: G.permit,
+          lastLesson: G.lastLesson,
+          learned: Object.assign({}, ensureLearned()),
+          bayCap: bayCapacity(),
           factoryDays: G.factoryJob ? G.factoryJob.daysLeft : null,
           factoryJob: G.factoryJob ? {
             kind: G.factoryJob.kind,
@@ -7576,18 +8002,13 @@
           })),
           fleet: G.fleet.map((v) => ({
             id: v.id, name: v.name, status: v.status, shape: shapeOf(v),
-            engineLifeS: v.engineLifeS, fittingLifeS: v.fittingLifeS, stageLife: v.stageLife,
-            thrustKn: v.thrustKn != null ? v.thrustKn : null,
+            engineLifeS: v.engineLifeS,
+            sys: sysSave(v),
+            now: Object.fromEntries(SYS_KEYS.map((key) => [key, sysNow(v, key)])),
+            titled: !!v.titled, retired: !!v.retired,
             proofDone: !!v.proofDone, tankingDone: !!v.tankingDone, testLeft: v.testLeft || 0,
             proofSkipped: !!v.proofSkipped, tankingSkipped: !!v.tankingSkipped,
-            structTested: !!v.structTested, fittingTested: !!v.fittingTested, engineTested: !!v.engineTested,
             articleN: Number.isInteger(v.articleN) ? v.articleN : null,
-            structChecks: v.structChecks || 0,
-            structReadLo: v.structReadLo == null ? null : v.structReadLo,
-            structReadHi: v.structReadHi == null ? null : v.structReadHi,
-            structBuiltShort: !!v.structBuiltShort,
-            structFound: !!v.structFound,
-            structFloorPaid: !!v.structFloorPaid,
             refurbPart: v.refurbPart || null, refurbLeft: v.refurbLeft || 0,
             hops: v.hops || 0,
             wx: v.wx, wy: v.wy,
@@ -7616,7 +8037,7 @@
           hop: (() => {
             const r = hopLive();
             if (!r) return null;
-            const alt = r.kind === "burn" ? hopAlt(r.meters, r.burned, Math.min(r.t, r.duration)) : hopperReadAlt(r);
+            const alt = r.kind === "burn" ? hopAlt(r.meters, r.stay ? 0 : r.burned, Math.min(r.t, r.duration)) : hopperReadAlt(r);
             return { phase: r.kind, t: r.t, alt, meters: r.meters || null, duration: r.duration, flame: hopFlameOn(r) };
           })(),
           rangeClosed: rangeClosed(),
@@ -7647,7 +8068,7 @@
   renderChrome();
   if (!continued) {
     log("The purse starts at 150 money. The day adds none. Investors pay when a goal is finished.", "info");
-    log("The bay refurbs one part at a time. Open the rocket and pick Structure, Fuel lines, or Engine (Raptor).", "info");
+    log("The bay works on one part at a time. Open the rocket and pick the tank, the plumbing, the Raptor, or the landing legs.", "info");
     log("Two rockets can roll at the same time. The pad still holds one.", "info");
     log(`This game uses seed ${G.seed}.`, "info");
   } else {
