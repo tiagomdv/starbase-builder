@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0.20.2-load · design — starbase-builder</title>
+  <style>
+    :root {
+      --bg: #1c2118; --panel: #2a2218; --panel2: #221c14; --border: #5a4830;
+      --text: #e8d9b0; --muted: #a89878; --accent: #d4a84b; --link: #e8c56a; --code: #c4e08a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; line-height: 1.55; }
+    .wrap { max-width: 1340px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+    .doc-hero { background: var(--panel); border: 1px solid var(--border); border-radius: 0.85rem; padding: 1.15rem 1.25rem 1.25rem; margin-bottom: 1.25rem; }
+    .doc-hero h1 { font-size: 1.55rem; font-weight: 650; color: #f5edd8; margin: 0.35rem 0 0.4rem; }
+    .doc-hero .lede { margin: 0; font-size: 0.9rem; color: var(--muted); max-width: 62rem; }
+    .role { margin: 0 0 12px; padding: 12px 14px; background: #24180f; color: #f4ead8; border-left: 6px solid #c45c26; font: 15px/1.45 system-ui, sans-serif; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #3a2e20; color: #e8c56a; border: 1px solid #6a5638; }
+    .tag.muted { background: #1e1a14; color: var(--muted); border-color: #4a3c28; }
+    .toc { background: var(--panel); border: 1px solid var(--border); border-radius: 0.65rem; padding: 0.6rem 0.85rem; margin-bottom: 1rem; font-size: 0.8rem; }
+    .toc a { color: var(--link); text-decoration: none; margin-right: 0.85rem; white-space: nowrap; }
+    h2 { font-size: 1.12rem; color: #f5edd8; margin: 1.7rem 0 0.65rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); scroll-margin-top: 0.75rem; }
+    h3 { font-size: 0.95rem; color: var(--accent); margin: 0.2rem 0 0.45rem; }
+    p, li { font-size: 0.9rem; max-width: 62rem; }
+    p { margin: 0.45rem 0 0.7rem; }
+    ul { margin: 0.35rem 0 0.75rem; padding-left: 1.35rem; }
+    li { margin: 0.28rem 0; }
+    code { font-family: ui-monospace, Menlo, monospace; color: var(--code); font-size: 0.86em; }
+    strong { color: #f5edd8; }
+    figure.look { margin: 0 0 1.35rem; }
+    figcaption { font-size: 0.82rem; color: var(--muted); margin-top: 0.45rem; max-width: 68rem; }
+    figcaption p { margin: 0.28rem 0; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 980px) { .pair, .trio { grid-template-columns: 1fr; } }
+    .footer-note { color: var(--muted); font-size: 0.82rem; margin-top: 2rem; max-width: 62rem; }
+    .g { background: #0a0a0a; color: #f2f2f2; font-family: system-ui, sans-serif; line-height: 1.3; }
+    .screen { border: 1px solid #333; background: #0a0a0a; overflow: hidden; }
+    .trio { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; align-items: start; }
+    .pic { background: #0a0a0a; border: 1px solid #333; color: #f2f2f2; padding: 12px; min-height: 320px; }
+    .pic h3 { color: #f2f2f2; font-size: 14px; margin: 0 0 8px; }
+    .kg { font: 650 22px/1 ui-monospace, Menlo, monospace; color: #f2f2f2; }
+    .sub { font-size: 12px; color: #9a9a9a; margin-top: 3px; }
+    .ch4 { background: #3dbe8a; color: #06281c; }
+    .lox { background: #7eb6d6; color: #0c2230; }
+    .btn { display: block; width: 100%; margin-top: 10px; border: 1px solid #f2f2f2; background: #0a0a0a; color: #f2f2f2; text-align: left; padding: 8px 10px; font: 650 14px system-ui, sans-serif; }
+    .btn.fire { border-color: #e07030; background: #160e0a; }
+    .btn.vent { border-color: #f2f2f2; background: #101418; letter-spacing: 0.04em; }
+    .btn span { float: right; color: #c4a15a; font-family: ui-monospace, Menlo, monospace; }
+    .gn { display: inline-block; margin-top: 8px; font-size: 11px; color: #e8c56a; border: 1px solid #6a5638; border-radius: 999px; padding: 2px 8px; }
+
+    .farm { display: grid; grid-template-columns: 1.4fr 0.6fr; gap: 12px; background: #e2cb9b; min-height: 340px; padding: 14px; position: relative; }
+    .farm:before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 54px; background: #0f4a57; }
+    .cyl { position: relative; height: 230px; border: 2px solid #222; border-radius: 18px; background: #d7d2c8; overflow: hidden; margin-top: 62px; }
+    .cyl i { position: absolute; left: 0; right: 0; bottom: 0; }
+    .cyl b, .cyl em { position: absolute; left: 8px; right: 8px; text-align: center; font-style: normal; }
+    .cyl b { bottom: 16px; font: 650 20px/1 ui-monospace, Menlo, monospace; }
+    .cyl em { top: 10px; font-size: 12px; color: #222; }
+    .cyls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: relative; }
+    .wire { margin-top: 92px; position: relative; text-align: center; color: #222; }
+    .wire .hull { height: 150px; border: 2px dashed #222; border-radius: 40px 40px 8px 8px; background: transparent; }
+    .wire b { display: block; margin-top: 6px; font-size: 13px; }
+
+    .aboard { background: #0a0a0a; min-height: 340px; display: grid; grid-template-columns: 72px 1fr; gap: 8px; padding: 16px; align-items: end; }
+    .hero-ship { height: 300px; display: flex; flex-direction: column; align-items: center; }
+    .hero-ship .nose { width: 0; height: 0; border-left: 28px solid transparent; border-right: 28px solid transparent; border-bottom: 28px solid #d5d5d5; }
+    .hero-ship .bay { width: 56px; flex: 1; display: flex; align-items: flex-end; justify-content: center; border: 2px solid #f2f2f2; border-top: 0; position: relative; }
+    .hero-ship .bay i { width: 100%; }
+    .hero-ship .bay b { position: absolute; font: 650 13px/1.1 ui-monospace, Menlo, monospace; text-align: center; }
+    .hero-ship .bell { width: 36px; height: 22px; background: #2a211c; clip-path: polygon(15% 0, 85% 0, 100% 100%, 0 100%); }
+    .gone { display: flex; flex-direction: column; gap: 8px; }
+    .gone .ring { height: 72px; border: 2px dashed #555; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .gone .ring b { font: 650 16px/1 ui-monospace, Menlo, monospace; }
+    .gone .ring span, .where { font-size: 11px; color: #9a9a9a; }
+
+    .sheet { background: #0a0a0a; border: 1px solid #333; }
+    .sheet .top { display: flex; gap: 8px; align-items: baseline; padding: 10px 12px; border-bottom: 1px solid #2a2a2a; }
+    .sheet .nm { font-size: 16px; font-weight: 650; }
+    .sheet .place { font-size: 12px; color: #9a9a9a; }
+    .gate-map { height: 92px; background: #e2cb9b; position: relative; overflow: hidden; }
+    .gate-map .sea { position: absolute; left: 0; right: 0; top: 0; height: 28px; background: #0f4a57; }
+    .gate-map .road { position: absolute; left: 8%; right: 8%; top: 58px; height: 10px; background: #8d7344; }
+    .gate-map .hall, .gate-map .pad { position: absolute; top: 40px; background: #c9c9c9; color: #111; font-size: 11px; padding: 4px 6px; border: 1px solid #222; }
+    .gate-map .hall { left: 8%; }
+    .gate-map .pad { right: 8%; }
+    .gate-map .gate { position: absolute; left: 46%; top: 36px; width: 8px; height: 48px; background: #e10600; }
+    .gate-map .gate:after { content: "Shut"; position: absolute; left: 12px; top: 14px; color: #e10600; font-size: 11px; font-weight: 650; }
+    .empty-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 12px; padding: 10px; border: 1px solid #f2f2f2; }
+    .empty-row b { font: 650 18px/1 ui-monospace, Menlo, monospace; margin: 0 4px; }
+    .empty-row button { border: 1px solid #f2f2f2; background: #0a0a0a; color: #f2f2f2; padding: 8px 14px; font-weight: 650; }
+
+    .road-scene { height: 300px; background: #e2cb9b; position: relative; overflow: hidden; border: 1px solid #333; }
+    .road-scene .sea { position: absolute; inset: 0 0 62% 0; background: #0f4a57; }
+    .road-scene .road { position: absolute; left: 6%; right: 6%; top: 58%; height: 18px; background: #8d7344; border-radius: 2px; }
+    .road-scene .hall { position: absolute; left: 7%; top: 42%; background: #c9c9c9; color: #111; font-size: 12px; font-weight: 650; padding: 8px; border: 1px solid #222; }
+    .road-scene .rig { position: absolute; left: 38%; top: 46%; width: 150px; height: 28px; background: #f2f2f2; border-radius: 14px 6px 6px 14px; border: 2px solid #222; }
+    .road-scene .rig i { position: absolute; right: -14px; top: 6px; width: 16px; height: 16px; border-radius: 50%; background: #222; }
+    .road-scene .farmlet { position: absolute; right: 6%; top: 40%; display: flex; gap: 4px; }
+    .road-scene .farmlet b { width: 22px; height: 48px; border-radius: 8px; display: block; }
+    .road-go { background: #0a0a0a; border: 1px solid #333; border-top: 0; padding: 8px; }
+    .road-go .btn { border-left: 4px solid #e10600; }
+
+    .keep { background: radial-gradient(circle at 50% 46%, #c9c9c9 0 78px, #e2cb9b 79px 140px, #0f4a57 141px); min-height: 360px; position: relative; }
+    .keep .stack { position: absolute; width: 36px; border-radius: 8px; border: 2px solid #222; overflow: hidden; background: #d7d2c8; }
+    .keep .stack i { position: absolute; left: 0; right: 0; bottom: 0; }
+    .keep .stack.m { left: 16px; top: 78px; height: 120px; }
+    .keep .stack.o { right: 16px; top: 78px; height: 120px; }
+    .keep .stack .cap { position: absolute; left: -4px; right: -4px; top: -3px; height: 6px; background: #e10600; }
+    .keep .x { position: absolute; left: 58px; top: 118px; color: #e10600; font-weight: 700; font-size: 28px; }
+    .keep .core { position: absolute; left: 50%; top: 108px; transform: translateX(-50%); width: 34px; }
+    .keep .core .o, .keep .core .m { height: 28px; border: 2px solid #222; }
+    .keep .core .o { background: #7eb6d6; border-radius: 16px 16px 0 0; }
+    .keep .core .m { background: #3dbe8a; border-top: 0; }
+    .keep .lbl { position: absolute; font: 650 12px/1.2 ui-monospace, Menlo, monospace; color: #111; }
+    .keep .foot { position: absolute; left: 10px; right: 10px; bottom: 10px; }
+
+    .hose { background: #0a0a0a; min-height: 360px; padding: 12px; }
+    .vess { display: grid; grid-template-columns: 1fr 70px 1fr; gap: 6px; align-items: center; min-height: 250px; }
+    .vessel { border: 2px solid #f2f2f2; border-radius: 10px; overflow: hidden; height: 210px; display: flex; flex-direction: column; }
+    .vessel .band { display: flex; align-items: center; justify-content: center; text-align: center; font: 650 13px/1.2 ui-monospace, Menlo, monospace; padding: 6px; }
+    .vessel .band.out { background: transparent; color: #9a9a9a; border-bottom: 2px dashed #555; }
+    .vessel .band.stop { background: #3dbe8a; color: #06281c; }
+    .pipes { display: flex; flex-direction: column; justify-content: space-around; height: 210px; }
+    .pipes .go { height: 8px; background: #7eb6d6; position: relative; }
+    .pipes .go:after { content: ""; position: absolute; right: -2px; top: -5px; border-left: 10px solid #7eb6d6; border-top: 9px solid transparent; border-bottom: 9px solid transparent; }
+    .pipes .no { height: 8px; background: #3dbe8a; position: relative; }
+    .pipes .no:after { content: ""; position: absolute; right: 8px; top: -8px; width: 18px; height: 24px; background: #e10600; }
+
+    .stack-scene { background: #0a0a0a; min-height: 420px; position: relative; overflow: hidden; }
+    .lattice { position: absolute; left: 36px; bottom: 64px; width: 54px; height: 250px; background:
+      repeating-linear-gradient(180deg, transparent 0 16px, #c9c9c9 16px 18px),
+      repeating-linear-gradient(90deg, #c9c9c9 0 3px, transparent 3px 25px, #c9c9c9 25px 28px, transparent 28px 51px); }
+    .plume { position: absolute; left: 18px; top: 0; width: 90px; height: 210px; background: radial-gradient(ellipse at 50% 100%, #fff 0 18%, rgba(255,255,255,0.55) 40%, transparent 72%); }
+    .plume b { position: absolute; left: 8px; top: 8px; right: auto; background: #fff; color: #111; font: 650 14px/1.2 ui-monospace, Menlo, monospace; padding: 6px 8px; z-index: 2; }
+    .saved { position: absolute; right: 12px; bottom: 70px; width: 70px; }
+    .saved .tank { height: 90px; border: 2px solid #7eb6d6; border-radius: 8px; position: relative; overflow: hidden; }
+    .saved .tank i { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: #7eb6d6; }
+    .saved p { margin: 4px 0 0; font-size: 11px; color: #c8c8c8; max-width: none; }
+    .hollow { position: absolute; right: 28px; top: 36px; width: 36px; height: 90px; border: 2px dashed #777; border-radius: 16px 16px 4px 4px; }
+    .stack-scene .btn { position: absolute; left: 10px; right: 10px; bottom: 10px; width: auto; }
+
+    .hall { min-height: 340px; background: #0f4a57; position: relative; overflow: hidden; }
+    .hall .sand { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: #e2cb9b; }
+    .hall .box { position: absolute; left: 18px; right: 18px; top: 36px; bottom: 48px; background: #b9b9b9; border: 3px solid #222; }
+    .hall .door { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); width: 120px; bottom: 48px; background: #1a1a1a; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #f2f2f2; }
+    .hall .door b { font: 650 92px/0.8 ui-monospace, Menlo, monospace; }
+    .hall .door span { font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; }
+
+    .coin-scene { min-height: 340px; background: #0a0a0a; display: flex; align-items: center; justify-content: center; }
+    .coin { width: 210px; height: 210px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f0d48a, #c4a15a 55%, #7a5a20); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #1a1208; box-shadow: inset 0 0 0 10px #a6843c; }
+    .coin b { font: 650 84px/0.8 ui-monospace, Menlo, monospace; }
+    .coin span { font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 650; }
+
+    .clip { min-height: 340px; background: #1a1a1a; padding: 16px 16px 12px; }
+    .paper { background: #e7d3a1; color: #1a1208; min-height: 300px; border-radius: 2px; position: relative; padding: 28px 14px 14px; }
+    .paper:before { content: ""; position: absolute; left: 50%; top: -10px; transform: translateX(-50%); width: 70px; height: 18px; background: #8a8a8a; border-radius: 3px; }
+    .cal { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .cal i { height: 78px; background: #f4e6c4; border: 1px solid #8a7048; display: block; }
+    .cal i.on { background: #1a1208; }
+    .paper .coin { width: 120px; height: 120px; position: absolute; right: 12px; bottom: 16px; box-shadow: inset 0 0 0 6px #a6843c; }
+    .paper .coin b { font-size: 48px; }
+    .paper .coin span { font-size: 11px; }
+    .paper .when { font: 650 42px/1 ui-monospace, Menlo, monospace; margin: 8px 0; }
+
+    .baycard { max-width: 360px; }
+    .baycard .title { font-size: 16px; font-weight: 650; }
+    .baycard .blurb { font-size: 12px; color: #c8c8c8; margin: 2px 0 8px; }
+    .baycard .r { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1c1c1c; font-size: 14px; color: #c8c8c8; }
+    .baycard .r b { color: #f2f2f2; font-family: ui-monospace, Menlo, monospace; }
+    .baycard .slot { display: flex; justify-content: space-between; border: 1px solid #f2f2f2; box-shadow: inset 3px 0 #e10600; padding: 6px 8px; margin-top: 8px; font-size: 14px; }
+    .baycard .slot em { font-style: normal; color: #9a9a9a; font-size: 12px; }
+    .frees { margin: 12px 0; padding: 12px; border: 1px solid #c4a15a; color: #c4a15a; font: 650 26px/1.15 ui-monospace, Menlo, monospace; }
+
+    .goal-panel { background: #0a0a0a; color: #f2f2f2; padding: 22px 22px 16px; border: 1px solid #333; max-width: 640px; }
+    .goal-row { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; margin-top: 8px; padding: 8px 10px; border: 1px solid rgba(242,242,242,0.55); }
+    .goal-row .idx { font-size: 12px; color: #9a9a9a; }
+    .goal-row .name { font-size: 14px; color: #c8c8c8; }
+    .goal-row .line { font-size: 12px; color: #9a9a9a; margin-top: 2px; }
+    .goal-row .pay { font: 650 28px/1 ui-monospace, Menlo, monospace; color: #c4a15a; }
+    .goal-row.now { border-color: #f2f2f2; }
+    .goal-row.now .name { font-size: 16px; font-weight: 650; color: #f2f2f2; }
+    .marks { display: flex; gap: 14px; margin-top: 8px; }
+    .mr { width: 16px; height: 46px; background: linear-gradient(#f7f7f7, #8d8d8d); border-radius: 8px 8px 2px 2px; position: relative; }
+    .mr:after { content: ""; position: absolute; left: 2px; right: 2px; bottom: -7px; height: 8px; background: #e07030; clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%); }
+    .twice .name { font-size: 16px; font-weight: 650; color: #f2f2f2; }
+    .twice { background: #14120c; border-color: #c4a15a; }
+    .aboard { grid-template-columns: 92px 70px 1fr; align-items: center; }
+    .readout { display: flex; flex-direction: column; justify-content: center; gap: 36px; }
+    .readout b { display: block; font: 650 26px/1 ui-monospace, Menlo, monospace; }
+    .readout span { color: #9a9a9a; font-size: 12px; }
+    .yard-roll { height: 280px; background: #e2cb9b; position: relative; overflow: hidden; border: 1px solid #333; }
+    .yard-roll .sea { position: absolute; left: 0; right: 0; top: 0; height: 64px; background: #0f4a57; }
+    .yard-roll .baybox { position: absolute; left: 14px; top: 84px; width: 78px; height: 64px; background: #c9c9c9; border: 2px solid #222; color: #111; font-weight: 650; font-size: 13px; display: flex; align-items: center; justify-content: center; text-align: center; }
+    .yard-roll .track { position: absolute; left: 100px; right: 124px; top: 148px; height: 16px; background: #8d7344; }
+    .yard-roll .hauler { position: absolute; left: 150px; top: 116px; display: flex; align-items: center; }
+    .yard-roll .nose { width: 0; height: 0; border-top: 18px solid transparent; border-bottom: 18px solid transparent; border-right: 26px solid #f7f7f7; }
+    .yard-roll .tube { width: 120px; height: 36px; background: linear-gradient(#fff, #b5b5b5); border: 2px solid #222; color: #111; font-weight: 650; display: flex; align-items: center; justify-content: center; }
+    .yard-roll .eng { width: 16px; height: 26px; background: #3a2a22; clip-path: polygon(0 18%, 100% 0, 100% 100%, 0 82%); }
+    .yard-roll .home-tanks { position: absolute; right: 8px; top: 78px; display: flex; gap: 6px; }
+    .yard-roll .tank { width: 52px; height: 130px; border: 2px solid #222; border-radius: 12px; background: #ddd; position: relative; overflow: hidden; }
+    .yard-roll .tank i { position: absolute; inset: 0; }
+    .yard-roll .tank b { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font: 650 13px/1 ui-monospace, Menlo, monospace; color: #06281c; }
+    .yard-roll .tank span { position: absolute; top: 6px; left: 0; right: 0; text-align: center; font-size: 10px; color: #111; }
+    .keep .core { width: 58px; top: 92px; }
+    .keep .core .o, .keep .core .m { height: 52px; display: flex; align-items: center; justify-content: center; font: 650 12px/1 ui-monospace, Menlo, monospace; color: #06281c; }
+    .xfer { display: grid; grid-template-columns: 1fr 64px 1fr; gap: 8px; min-height: 250px; }
+    .xfer .cell { min-height: 110px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px; }
+    .xfer .cell b { font: 650 18px/1 ui-monospace, Menlo, monospace; }
+    .xfer .cell span { font-size: 12px; margin-top: 4px; }
+    .xfer .ghost { border: 2px dashed #666; color: #9a9a9a; }
+    .xfer .flow { display: flex; align-items: center; justify-content: center; font-weight: 700; }
+    .xfer .go { color: #7eb6d6; font-size: 36px; }
+    .xfer .stop { background: #e10600; color: #fff; border-radius: 4px; font-size: 13px; margin: 28px 8px; }
+    .emptytag { position: absolute; right: 18px; top: 132px; color: #c8c8c8; font-size: 13px; }
+    .saved b { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; color: #06281c; font: 650 13px/1 ui-monospace, Menlo, monospace; }
+    .paycard { min-height: 300px; border: 1px solid #333; padding: 14px; position: relative; }
+    .paycard.sand { background: #e2cb9b; color: #111; }
+    .paycard.night { background: #0a0a0a; color: #f2f2f2; }
+    .paynum { font: 650 72px/0.8 ui-monospace, Menlo, monospace; color: #c4a15a; }
+    .paycard.sand .paynum { color: #6a4a12; }
+    .padshot { display: flex; justify-content: center; margin-top: 8px; }
+    .bigship { width: 42px; height: 130px; background: linear-gradient(#f7f7f7, #9a9a9a); border-radius: 21px 21px 4px 4px; position: relative; border: 2px solid #222; }
+    .bigship:before { content: ""; position: absolute; left: 8px; right: 8px; top: 36px; height: 28px; background: #7eb6d6; }
+    .bigship:after { content: ""; position: absolute; left: 8px; right: 8px; top: 70px; height: 28px; background: #3dbe8a; }
+    .scorch { width: 70px; height: 10px; margin: 8px auto 0; background: #8d7344; border-radius: 50%; }
+    .twoflies { display: flex; justify-content: space-around; align-items: flex-end; margin-top: 18px; }
+    .hop { text-align: center; }
+    .hop span { display: block; margin-top: 8px; font: 650 22px/1 ui-monospace, Menlo, monospace; color: #c4a15a; }
+    .gname { margin-top: 12px; font-size: 16px; font-weight: 650; }
+    .btn.off, button.off[disabled] { border: 2px dashed #555; color: #6a6a6a; background: #141414; opacity: 1; }
+    .btn.off span, button.off[disabled] span { color: #6a6a6a; }
+    .btn.on { border-left: 6px solid #3dbe8a; }
+    .capline { position: absolute; left: -4px; right: -4px; top: -3px; height: 6px; background: #e10600; }
+    .buyrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .piles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; min-height: 220px; }
+    .pile { border-radius: 10px; min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 10px; text-align: center; }
+    .pile b { font: 650 22px/1.1 ui-monospace, Menlo, monospace; }
+    .pile span { font-size: 12px; margin-top: 6px; }
+    .pile.spent { background: #1a100c; color: #e07030; border: 2px solid #e07030; justify-content: center; }
+    .hop25 { background: #e2cb9b; min-height: 340px; padding: 12px; color: #111; position: relative; }
+    .hop25:before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 48px; background: #0f4a57; }
+    .hop50 { background: #071820; min-height: 340px; padding: 16px; position: relative; }
+    .hop50 .flame { width: 28px; height: 70px; margin: 0 auto; background: linear-gradient(#fff, #e07030 40%, transparent); }
+    .hopper { width: 140px; margin: 70px auto 0; text-align: center; color: #111; }
+    .hopper .body { height: 78px; border: 2px solid #222; border-radius: 40px 40px 6px 6px; background: #e8e8e8; position: relative; overflow: hidden; display: flex; }
+    .hopper .body i { height: 100%; }
+    .hopper .body b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 650 12px/1.2 ui-monospace, Menlo, monospace; }
+    .hopper .legs { height: 16px; border-left: 8px solid #222; border-right: 8px solid #222; margin: 0 28px; }
+    .hopper.up { margin-top: 12px; }
+    .hopper.up .body { background: #f7f7f7; }
+    .wires { display: flex; justify-content: space-around; margin-top: 24px; }
+    .wires .one { text-align: center; color: #222; }
+    .wires .hull { width: 70px; height: 120px; border: 2px dashed #222; border-radius: 36px 36px 6px 6px; margin: 0 auto 6px; }
+    .mount { min-height: 380px; background: #e2cb9b; display: grid; grid-template-columns: 130px 1fr 170px; grid-template-rows: 48px 1fr 54px; border: 1px solid #333; }
+    .mount .sea { grid-column: 1 / -1; background: #0f4a57; }
+    .mount .deck { grid-column: 1 / -1; background: #8d7344; }
+    .mount .stand { grid-row: 2; grid-column: 1; align-self: end; text-align: center; color: #111; padding-bottom: 8px; }
+    .mount .padacts { grid-row: 2; grid-column: 2; align-self: center; padding: 8px; }
+    .mount .tanks { grid-row: 2; grid-column: 3; align-self: end; display: flex; gap: 8px; padding: 0 8px 8px; }
+    .mount .rocket { width: 48px; margin: 0 auto; }
+    .mount .rocket .nose { width: 0; height: 0; margin: 0 auto; border-left: 24px solid transparent; border-right: 24px solid transparent; border-bottom: 22px solid #f7f7f7; }
+    .mount .rocket .bay { height: 70px; border: 2px solid #222; border-top: 0; display: flex; align-items: flex-end; background: #d7d7d7; }
+    .mount .rocket .bay i { width: 100%; }
+    .mount .rocket .bay b { font: 650 11px/1 ui-monospace, Menlo, monospace; padding: 2px; }
+    .mount .name { font-weight: 650; margin-top: 4px; }
+    .mount .tank { width: 74px; height: 180px; border: 2px solid #222; border-radius: 14px; background: #ddd; position: relative; overflow: hidden; }
+    .mount .tank i { position: absolute; left: 0; right: 0; bottom: 0; }
+    .mount .tank b, .mount .tank span { position: absolute; left: 4px; right: 4px; text-align: center; }
+    .mount .tank b { bottom: 28px; font: 650 13px/1.15 ui-monospace, Menlo, monospace; color: #06281c; }
+    .mount .tank span { bottom: 8px; font-size: 11px; color: #111; }
+    .mount .tank em { position: absolute; top: 6px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 11px; color: #111; }
+    .sheet .acts { padding: 0 12px 12px; }
+    .checkrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 12px; padding: 8px; border-bottom: 1px solid #2a2a2a; }
+    .checkrow .title { color: #9a9a9a; font-size: 12px; }
+    .checkrow button, .rollbtn { border: 1px solid #f2f2f2; background: #0a0a0a; color: #f2f2f2; padding: 8px 12px; font-weight: 650; }
+    .rollbtn { display: block; width: calc(100% - 24px); margin: 8px 12px 12px; text-align: left; border-left: 6px solid #3dbe8a; }
+    .hall .door .line { margin-top: 14px; max-width: 108px; font: 650 13px/1.25 ui-monospace, Menlo, monospace; color: #c4a15a; text-transform: none; letter-spacing: 0; }
+    .open-bay { min-height: 340px; background: #e2cb9b; display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 12px; padding: 16px; align-items: center; }
+    .shed { height: 280px; background: #c9c9c9; border: 3px solid #222; position: relative; }
+    .shed .leaf { position: absolute; left: -6px; top: 18px; width: 54px; height: 240px; background: #1a1a1a; transform: rotateY(58deg); transform-origin: left center; }
+    .shed .mouth { position: absolute; left: 70px; right: 14px; top: 28px; bottom: 14px; background: #f7f1df; }
+    .shed .who { position: absolute; left: 8px; top: 6px; color: #111; font-weight: 650; }
+    .ventbox { min-height: 420px; background: #0a0a0a; display: grid; grid-template-columns: 1fr 0.7fr 1fr; gap: 8px; padding: 12px 12px 58px; position: relative; }
+    .ventbox .flare { position: relative; min-height: 280px; }
+    .ventbox .homes { display: flex; gap: 8px; align-items: flex-end; }
+    .ventbox .gt { width: 78px; height: 160px; border-radius: 10px; border: 2px solid #f2f2f2; position: relative; overflow: hidden; }
+    .ventbox .gt i { position: absolute; left: 0; right: 0; bottom: 0; }
+    .ventbox .gt b { position: absolute; left: 2px; right: 2px; bottom: 8px; text-align: center; font: 650 12px/1.1 ui-monospace, Menlo, monospace; color: #06281c; }
+    .ventbox .gt span { position: absolute; top: 6px; left: 0; right: 0; text-align: center; font-size: 10px; color: #111; }
+    .ventbox .btn { grid-column: 1 / -1; }
+    .shed { perspective: 500px; }
+    .open-bay .coin { width: 150px; height: 150px; }
+    .open-bay .coin b { font-size: 56px; }
+    .zero-ship { align-self: center; text-align: center; color: #c8c8c8; }
+    .zero-ship .hull { width: 46px; height: 110px; margin: 0 auto 6px; border: 2px dashed #777; border-radius: 24px 24px 4px 4px; }
+    .choice .foot .btn { margin-top: 6px; }
+    .whenline { margin-top: 8px; font-size: 14px; font-weight: 650; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="doc-hero">
+      <div class="meta-row">
+        <span class="tag">0.20.2-load</span>
+        <span class="tag">Design · 2026-12-03</span>
+        <span class="tag muted">Load methane · Load LOX · Hop 150 m</span>
+      </div>
+      <h1>Hop 150 m moves 1584 kg and 5702 kg</h1>
+      <p class="lede">You press Load methane or Load LOX. Each one costs 6 money and fills that ground tank to its cap. You press Hop 150 m. The rocket on the mount takes 1584 kg of methane and 5702 kg of oxygen. A new rocket reads 0 kg.</p>
+    </header>
+    <div class="role">A rocket keeps the load it took. The ground tanks hold what is left. SN4 and SN5 follow that same rule. If the rocket still holds fuel, Return to Mid Bay is off. You press Vent on the rocket window. The fuel does not go back into the ground tanks.</div>
+    <nav class="toc">
+      <a href="#fill">The fill</a>
+      <a href="#roll">Vent</a>
+      <a href="#full">A full methane tank</a>
+      <a href="#check">The check</a>
+      <a href="#bay">The bay line</a>
+      <a href="#goals">The goals</a>
+      <a href="#picks">Picks</a>
+      <a href="#critic">Critic</a>
+    </nav>
+
+    <h2 id="fill">The fill</h2>
+    <figure class="look">
+      <div class="pair">
+        <div>
+          <h3>Before Hop 150 m</h3>
+          <div class="farm">
+            <div class="cyls">
+              <div class="cyl"><em>Methane</em><i class="ch4" style="height:39%"></i><b>1584 kg</b></div>
+              <div class="cyl"><em>Oxygen</em><i class="lox" style="height:39%"></i><b>5702 kg</b></div>
+            </div>
+            <div class="wire">
+              <div class="hull"></div>
+              <b>SN4 · 0 kg</b>
+            </div>
+          </div>
+          <button class="btn fire" type="button">Hop 150 m</button>
+        </div>
+        <div>
+          <h3>After the fill</h3>
+          <div class="aboard">
+            <div class="gone">
+              <div class="where">Ground</div>
+              <div class="ring"><b>0 kg</b><span>Methane</span></div>
+              <div class="ring"><b>0 kg</b><span>Oxygen</span></div>
+            </div>
+            <div class="hero-ship">
+              <div class="nose"></div>
+              <div class="bay"><i class="lox" style="height:93%"></i></div>
+              <div class="bay"><i class="ch4" style="height:93%"></i></div>
+              <div class="bell"></div>
+            </div>
+            <div class="readout">
+              <div><b>5702 kg</b><span>Oxygen, of 6120 kg</span></div>
+              <div><b>1584 kg</b><span>Methane, of 1700 kg</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        <p>The left picture is the Orbital Pad before the fill. The ground tanks hold 1584 kg and 5702 kg. SN4 reads 0 kg.</p>
+        <p>You press Hop 150 m. The right picture puts that load in SN4. The ground tanks read 0 kg.</p>
+        <p>SN4 holds 1584 kg of its 1700 kg methane tank, and 5702 kg of its 6120 kg oxygen tank.</p>
+      </figcaption>
+    </figure>
+
+    <figure class="look">
+      <div class="pair">
+        <div>
+          <h3>Before Load methane and Load LOX</h3>
+          <div class="farm">
+            <div class="cyls">
+              <div class="cyl"><em>Methane</em><i class="ch4" style="height:0"></i><b>0 kg</b></div>
+              <div class="cyl"><em>Oxygen</em><i class="lox" style="height:0"></i><b>0 kg</b></div>
+            </div>
+            <div class="wire"><div class="hull"></div><b>Level 2 caps</b></div>
+          </div>
+          <div class="buyrow">
+            <button class="btn" type="button">Load methane <span>6</span></button>
+            <button class="btn" type="button">Load LOX <span>6</span></button>
+          </div>
+        </div>
+        <div>
+          <h3>After both fills</h3>
+          <div class="farm">
+            <div class="cyls">
+              <div class="cyl"><em>Methane</em><i class="ch4" style="height:100%"></i><i class="capline"></i><b>4029 kg</b></div>
+              <div class="cyl"><em>Oxygen</em><i class="lox" style="height:100%"></i><i class="capline"></i><b>14502 kg</b></div>
+            </div>
+            <div class="wire"><div class="hull"></div><b>Tanks at the cap</b></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        <p>The left picture is the level 2 ground tanks at 0 kg. Load methane and Load LOX are on.</p>
+        <p>You press Load methane. The right methane tank reads 4029 kg, and the press costs 6 money.</p>
+        <p>You press Load LOX. The right oxygen tank reads 14502 kg, and that press costs 6 money.</p>
+      </figcaption>
+    </figure>
+
+    <figure class="look">
+      <div class="pair">
+        <div>
+          <h3>Hop 25 m</h3>
+          <div class="hop25">
+            <div class="cyls">
+              <div class="cyl" style="height:180px;margin-top:56px"><em>Methane</em><i class="ch4" style="height:14%"></i><b>551 kg</b></div>
+              <div class="cyl" style="height:180px;margin-top:56px"><em>Oxygen</em><i class="lox" style="height:14%"></i><b>1984 kg</b></div>
+            </div>
+            <div class="hopper">
+              <div class="body" style="border-style:dashed;background:transparent"></div>
+              <div class="legs"></div>
+              <b>0 kg of 1100 kg methane<br>0 kg of 3960 kg oxygen</b>
+            </div>
+          </div>
+          <button class="btn fire" type="button">Hop 25 m</button>
+        </div>
+        <div>
+          <h3>After Hop 50 m</h3>
+          <div class="hop25">
+            <div class="cyls">
+              <div class="cyl" style="height:180px;margin-top:56px"><em>Methane</em><i class="ch4" style="height:76%"></i><b>3047 kg</b></div>
+              <div class="cyl" style="height:180px;margin-top:56px"><em>Oxygen</em><i class="lox" style="height:76%"></i><b>10967 kg</b></div>
+            </div>
+            <div class="hopper">
+              <div class="body" style="border-style:dashed;background:transparent"></div>
+              <div class="legs"></div>
+              <b>0 kg of 1100 kg methane<br>0 kg of 3960 kg oxygen</b>
+              <b>Burned 982 kg methane<br>3535 kg oxygen</b>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        <p>The left picture is a hopper before Hop 25 m. The ground tanks hold 551 kg of methane and 1984 kg of oxygen.</p>
+        <p>The hopper reads 0 kg of 1100 kg of methane, and 0 kg of 3960 kg of oxygen. You press Hop 25 m.</p>
+        <p>The right picture is after Hop 50 m. The burn spent 982 kg of methane and 3535 kg of oxygen. The hopper reads 0 kg.</p>
+        <p>The ground tanks started at 4029 kg and 14502 kg. They now read 3047 kg and 10967 kg.</p>
+      </figcaption>
+    </figure>
+
+    <figure class="look">
+      <div class="pair">
+        <div class="pic g">
+          <h3>Methane after 5 seconds</h3>
+          <div class="piles">
+            <div class="pile ch4"><b>2445 kg</b><span>Ground tank</span></div>
+            <div class="pile spent"><b>139 kg</b><span>Burned</span></div>
+            <div class="pile ch4"><b>1445 kg</b><span>Still in SN4</span></div>
+          </div>
+          <p class="sub">4029 kg before Hop 150 m. 2445 + 139 + 1445 = 4029.</p>
+        </div>
+        <div class="pic g">
+          <h3>Oxygen after 5 seconds</h3>
+          <div class="piles">
+            <div class="pile lox"><b>8800 kg</b><span>Ground tank</span></div>
+            <div class="pile spent"><b>500 kg</b><span>Burned</span></div>
+            <div class="pile lox"><b>5202 kg</b><span>Still in SN4</span></div>
+          </div>
+          <p class="sub">14502 kg before Hop 150 m. 8800 + 500 + 5202 = 14502.</p>
+        </div>
+      </div>
+      <figcaption>
+        <p>These piles are SN4 after a hop that stays on the mount. The Raptor burns 5 seconds of the 57 second load.</p>
+        <p>The burn spends 139 kg of methane and 500 kg of oxygen. SN4 still holds 1445 kg and 5202 kg.</p>
+        <p>The methane tank still reads 2445 kg. The oxygen tank still reads 8800 kg. The burned kilograms are the only ones gone.</p>
+      </figcaption>
+    </figure>
+
+    <figure class="look">
+      <div class="pair">
+        <div>
+          <h3>Static fire, load in</h3>
+          <div class="aboard">
+            <div class="gone">
+              <div class="where">Ground</div>
+              <div class="ring"><b>3420</b><span>Methane</span></div>
+              <div class="ring"><b>12309</b><span>Oxygen</span></div>
+            </div>
+            <div class="hero-ship">
+              <div class="nose"></div>
+              <div class="bay"><i class="lox" style="height:36%"></i></div>
+              <div class="bay"><i class="ch4" style="height:36%"></i></div>
+              <div class="bell"></div>
+            </div>
+            <div class="readout">
+              <div><b>2193 kg</b><span>Oxygen in SN4</span></div>
+              <div><b>609 kg</b><span>Methane in SN4</span></div>
+            </div>
+          </div>
+          <button class="btn fire" type="button">Static fire</button>
+        </div>
+        <div>
+          <h3>Static fire, burn spent</h3>
+          <div class="aboard">
+            <div class="gone">
+              <div class="where">Ground</div>
+              <div class="ring"><b>3420</b><span>Methane</span></div>
+              <div class="ring"><b>12309</b><span>Oxygen</span></div>
+            </div>
+            <div class="hero-ship">
+              <div class="nose"></div>
+              <div class="bay"></div>
+              <div class="bay"></div>
+              <div class="bell"></div>
+            </div>
+            <div class="readout">
+              <div><b>0 kg</b><span>Oxygen in SN4</span></div>
+              <div><b>0 kg</b><span>Methane in SN4</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        <p>The left picture is the static fire load inside SN4. 609 kg of methane and 2193 kg of oxygen have left the ground tanks.</p>
+        <p>The ground tanks read 3420 kg and 12309 kg. They started at 4029 kg and 14502 kg.</p>
+        <p>You press Static fire. The right picture is after the burn. That load is spent, and SN4 reads 0 kg. The ground tanks stay at 3420 kg and 12309 kg.</p>
+      </figcaption>
+    </figure>
+
+    <figure class="look">
+      <div class="hop25">
+        <div class="cyls">
+          <div class="cyl" style="height:160px;margin-top:56px"><em>Yard methane</em><i class="ch4" style="height:39%"></i><b>1584 kg</b></div>
+          <div class="cyl" style="height:160px;margin-top:56px"><em>Yard oxygen</em><i class="lox" style="height:39%"></i><b>5702 kg</b></div>
+        </div>
+        <div class="wires">
+          <div class="one"><div class="hull"></div><b>SN4 · 0 kg</b></div>
+          <div class="one"><div class="hull"></div><b>SN5 · 0 kg</b></div>
+        </div>
+      </div>
+      <figcaption>
+        <p>This is an old save. The yard fuel is still in the ground tanks, 1584 kg of methane and 5702 kg of oxygen.</p>
+        <p>SN4 reads 0 kg. SN5 reads 0 kg. Every saved rocket starts empty.</p>
+      </figcaption>
+    </figure>
+
+    <h2 id="roll">Vent on the rocket window</h2>
+    <figure class="look">
+      <div class="pair">
+        <div>
+          <h3>Fuel still in SN4</h3>
+          <div class="mount">
+            <div class="sea"></div>
+            <div class="stand">
+              <div class="rocket">
+                <div class="nose"></div>
+                <div class="bay lox"><i class="lox" style="height:93%"></i><b>5702</b></div>
+                <div class="bay ch4"><i class="ch4" style="height:93%"></i><b>1584</b></div>
+              </div>
+              <div class="name">SN4 on the mount</div>
+            </div>
+            <div class="tanks">
+              <div class="tank"><em>Methane</em><b>0 kg</b><span>of 4029 kg</span></div>
+              <div class="tank"><em>Oxygen</em><b>0 kg</b><span>of 14502 kg</span></div>
+            </div>
+            <div class="padacts">
+              <button class="btn off" type="button" disabled>Return to Mid Bay <span>Off</span></button>
+            </div>
+            <div class="deck"></div>
+          </div>
+          <div class="sheet" style="margin-top:8px">
+            <div class="top"><span class="nm">SN4</span><span class="place">Rocket window</span></div>
+            <div class="empty-row"><span>1584 kg methane · 5702 kg oxygen</span><button type="button">Vent</button></div>
+          </div>
+        </div>
+        <div>
+          <h3>After Vent</h3>
+          <div class="mount">
+            <div class="sea"></div>
+            <div class="stand">
+              <div class="rocket">
+                <div class="nose"></div>
+                <div class="bay"></div>
+                <div class="bay"></div>
+              </div>
+              <div class="name">SN4 on the mount · 0 kg</div>
+            </div>
+            <div class="tanks">
+              <div class="tank"><em>Methane</em><b>0 kg</b><span>of 4029 kg</span></div>
+              <div class="tank"><em>Oxygen</em><b>0 kg</b><span>of 14502 kg</span></div>
+            </div>
+            <div class="padacts">
+              <button class="btn on" type="button">Return to Mid Bay</button>
+            </div>
+            <div class="deck"></div>
+          </div>
+          <div class="sheet" style="margin-top:8px">
+            <div class="top"><span class="nm">SN4</span><span class="place">Rocket window</span></div>
+            <div class="empty-row"><span>0 kg methane · 0 kg oxygen</span></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        <p>The left side is SN4 on the mount. SN4 holds 1584 kg of methane and 5702 kg of oxygen. The ground tanks read 0 kg. Return to Mid Bay is off.</p>
+        <p>You open the SN4 window and press Vent. The fuel leaves. It does not go into the ground tanks.</p>
+        <p>The right side keeps SN4 on the mount. SN4 reads 0 kg. The ground tanks stay at 0 kg. Return to Mid Bay is on.</p>
+      </figcaption>
+    </figure>
+
+    <h2 id="full">A full methane tank</h2>
+    <figure class="look">
+      <div class="pair">
+        <div>
+          <h3>Rocket already empty</h3>
+          <div class="mount">
+            <div class="sea"></div>
+            <div class="stand">
+              <div class="rocket">
+                <div class="nose"></div>
+                <div class="bay"></div>
+                <div class="bay"></div>
+              </div>
+              <div class="name">SN4 · 0 kg</div>
+            </div>
+            <div class="padacts">
+              <button class="btn on" type="button">Return to Mid Bay</button>
+            </div>
+            <div class="tanks">
+              <div class="tank"><em>Methane</em><i class="ch4" style="height:100%"></i><i class="capline"></i><b>4029 kg</b></div>
+              <div class="tank"><em>Oxygen</em><i class="lox" style="height:100%"></i><i class="capline"></i><b>14502 kg</b></div>
+            </div>
+            <div class="deck"></div>
+          </div>
+        </div>
+        <div>
+          <h3>Rocket still loaded</h3>
+          <div class="mount">
+            <div class="sea"></div>
+            <div class="stand">
+              <div class="rocket">
+                <div class="nose"></div>
+                <div class="bay lox"><i class="lox" style="height:93%"></i><b>5702</b></div>
+                <div class="bay ch4"><i class="ch4" style="height:93%"></i><b>1584</b></div>
+              </div>
+              <div class="name">SN4 on the mount</div>
+            </div>
+            <div class="padacts">
+              <button class="btn off" type="button" disabled>Return to Mid Bay <span>Off</span></button>
+            </div>
+            <div class="tanks">
+              <div class="tank"><em>Methane</em><i class="ch4" style="height:100%"></i><i class="capline"></i><b>4029 kg</b></div>
+              <div class="tank"><em>Oxygen</em><i class="lox" style="height:100%"></i><i class="capline"></i><b>14502 kg</b></div>
+            </div>
+            <div class="deck"></div>
+          </div>
+          <div class="sheet" style="margin-top:8px">
+            <div class="top"><span class="nm">SN4</span><span class="place">Rocket window</span></div>
+            <div class="empty-row"><span>1584 kg methane · 5702 kg oxygen</span><button type="button">Vent</button></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        <p>The left picture is SN4 at 0 kg. Both ground tanks are full. The methane tank reads 4029 kg, and the oxygen tank reads 14502 kg.</p>
+        <p>Return to Mid Bay is on. The rocket can roll.</p>
+        <p>The right picture is SN4 with 1584 kg of methane and 5702 kg of oxygen. The ground tanks are still full. Return to Mid Bay is off. You open the SN4 window and press Vent.</p>
+      </figcaption>
+    </figure>
+    <figure class="look">
+      <div class="pic ventbox">
+        <div class="flare">
+          <div class="plume"><b>1584 kg methane<br>5702 kg oxygen</b></div>
+          <div class="lattice"></div>
+        </div>
+        <div class="zero-ship">
+          <div class="hull"></div>
+          <b>SN4 · 0 kg</b>
+        </div>
+        <div class="homes">
+          <div class="gt"><i class="ch4" style="height:100%"></i><span>Methane</span><b>4029 kg</b></div>
+          <div class="gt"><i class="lox" style="height:100%"></i><span>Oxygen</span><b>14502 kg</b></div>
+        </div>
+        <button class="btn on" type="button">Return to Mid Bay</button>
+      </div>
+      <figcaption>
+        <p>This picture is after Vent on the SN4 window. 1584 kg of methane and 5702 kg of oxygen go up the stack.</p>
+        <p>The ground tanks stay at 4029 kg and 14502 kg. SN4 reads 0 kg. Return to Mid Bay is on.</p>
+      </figcaption>
+    </figure>
+
+    <h2 id="check">The check</h2>
+    <figure class="look">
+      <div class="sheet" style="max-width:520px">
+        <div class="top"><span class="nm">SN4</span><span class="place">In Mid Bay</span></div>
+        <div class="checkrow"><div><b>Tank</b><div class="title">Check 1 of 2</div></div><button type="button">Check</button></div>
+        <div class="checkrow"><div><b>Leak</b><div class="title">Check 1 of 2</div></div><button type="button">Check</button></div>
+        <div class="checkrow"><div><b>Raptor</b><div class="title">Check 1 of 2</div></div><button type="button">Check</button></div>
+        <div class="checkrow"><div><b>Legs</b><div class="title">Check 1 of 2</div></div><button type="button">Check</button></div>
+        <button class="rollbtn" type="button">Roll SN4 to the pad</button>
+        <div class="checkrow"><div><b>Today</b><div class="title">1 day and no money</div></div></div>
+      </div>
+      <div class="sheet" style="max-width:520px;margin-top:12px">
+        <div class="top"><span class="nm">Leak, after one check</span></div>
+        <div class="checkrow"><div><b>Leak</b><div class="title">Check 2 of 2</div></div><button type="button">Check</button></div>
+      </div>
+      <figcaption>
+        <p>The top sheet is SN4 in Mid Bay before any check. The button reads Check. Every title reads Check 1 of 2.</p>
+        <p>Roll SN4 to the pad is on. You can roll before any check. The sheet says a check takes 1 day and no money today.</p>
+        <p>The lower row is the leak title after one check. It reads Check 2 of 2. Each part can be checked twice.</p>
+      </figcaption>
+    </figure>
+    <figure class="look">
+      <h3>3 days and 20 money</h3>
+      <div class="hall">
+        <div class="box"></div>
+        <div class="door"><b>3</b><span>days</span><div class="line">Mid Bay frees in 3 days.</div></div>
+        <div class="coin" style="position:absolute;right:28px;bottom:86px;width:130px;height:130px;z-index:2"><b style="font-size:48px">20</b><span>money</span></div>
+        <div class="sand"></div>
+      </div>
+      <button class="btn" type="button">Check</button>
+      <span class="gn">Game number</span>
+      <figcaption>
+        <p>Build this check. It takes 3 days and costs 20 money. The live check takes 1 day and costs no money.</p>
+        <p>You press Check. The check takes 3 days and costs 20 money. The Mid Bay door stays shut.</p>
+        <p>The line on the door says Mid Bay frees in 3 days. The coin shows 20 money. Both numbers are game numbers.</p>
+      </figcaption>
+    </figure>
+
+    <h2 id="bay">The bay line</h2>
+    <figure class="look">
+      <div class="screen baycard g">
+        <div style="padding:12px">
+          <div class="title">Mid Bay</div>
+          <p class="blurb">Houses the rockets between Starfactory and the Orbital Pad.</p>
+          <div class="r"><span>Housed</span><b>2 of 4</b></div>
+          <div class="slot"><span>SN4</span><em>weld repair, 4 to 5 days</em></div>
+          <div class="frees">Mid Bay frees in 4 days.</div>
+          <div class="slot"><span>SN5</span><em>in the bay</em></div>
+          <div class="r"><span>Seal repair</span><b>1 day</b></div>
+          <div class="r"><span>Leg repair</span><b>2 days</b></div>
+          <div class="r"><span>Raptor refurb, pad level 1</span><b>2 days</b></div>
+          <div class="r"><span>Raptor refurb, pad level 2</span><b>1 day</b></div>
+          <div class="r"><span>Raptor refurb steel</span><b>24</b></div>
+        </div>
+      </div>
+      <figcaption>
+        <p>This is the Mid Bay card while a weld repair holds the bay. You wait. The card says Mid Bay frees in 4 days.</p>
+        <p>A weld repair takes 4 to 5 days, and this one has 4 left. The bay runs one job at a time, so SN5 waits.</p>
+        <p>A seal repair takes 1 day. A leg repair takes 2 days. A Raptor refurb takes 2 days at pad level 1 and 1 day at pad level 2, and it costs 24 steel.</p>
+      </figcaption>
+    </figure>
+
+    <h2 id="goals">The goals</h2>
+    <figure class="look">
+      <div class="pair">
+        <div class="paycard sand">
+          <div class="paynum">60</div>
+          <div class="padshot"><div class="bigship"></div></div>
+          <div class="scorch"></div>
+          <div class="gname">Land a 150 m hop</div>
+          <div class="whenline">First soft landing</div>
+        </div>
+        <div class="paycard night">
+          <div class="paynum">80</div>
+          <div class="twoflies">
+            <div class="hop"><div class="bigship"></div><span>1</span></div>
+            <div class="hop"><div class="bigship"></div><span>2</span></div>
+          </div>
+          <div class="gname">Fly one tank SN twice</div>
+          <div class="whenline">Second soft landing</div>
+        </div>
+      </div>
+      <figcaption>
+        <p>The sand picture is the first soft 150 m landing. One rocket stands on the mark. That landing pays 60 only.</p>
+        <p>The night picture is Fly one tank SN twice. The same tank lands soft a second time. That landing pays 80. A hard landing pays nothing.</p>
+      </figcaption>
+    </figure>
+
+    <h2 id="picks">Picks</h2>
+    <p>Tiago locked these on 2026-12-03. Build these rules.</p>
+    <ul>
+      <li>A rocket keeps the load it took. The ground tanks hold what is left. SN4 and SN5 follow that same rule.</li>
+      <li>If the rocket still holds methane or oxygen, Return to Mid Bay is off. Vent is on the rocket window. The fuel leaves. The ground tanks do not gain it. The rocket then reads 0 kg, and Return to Mid Bay comes on.</li>
+      <li>Check takes 3 days and costs 20 money. Mid Bay frees in 3 days. The bay door stays shut.</li>
+      <li>The first soft 150 m landing pays 60 only. The second soft landing of that same tank pays 80. A hard landing pays nothing. Land a tank hop does not pay.</li>
+    </ul>
+    <p class="footer-note">The roadmap continues at 0.20.3-tidy, then 0.21.0-shop.</p>
+
+    <h2 id="critic">Critic, 2026-12-03</h2>
+    <p>Build the drawings above this heading. The notes below are the old pass. They are not the rules.</p>
+
+    <h3>The title and the role line</h3>
+    <p>The title says the load rides with the rocket. That is a slogan. The designer names the buttons and the kilograms.</p>
+    <p>The role line gives SN4 and SN5 different rules. SN4 keeps a load. SN5 reads the ground tanks. Every rocket keeps the load it took. The ground tanks hold what is left. The designer writes that one rule.</p>
+
+    <h3>The fill</h3>
+    <p>Under the picture, the page states loads the pictures never show. The 25 m hop and the 50 m hop are only sentences. The designer draws those loads, or takes the sentences off the page.</p>
+    <p>The page says tanking moves 609 kg of methane and 2193 kg of oxygen into the rocket, then 61 kg and 219 kg boil off. The live run takes 61 kg of methane and 219 kg of oxygen off the ground tanks. The designer draws that run, or takes the sentence off the page.</p>
+    <p>The static fire line says 609 kg and 2193 kg move into the rocket and the burn spends them. The live fill takes those kilograms out of the ground tanks. The designer draws that, or cuts the line.</p>
+    <p>The page says a burn leaves the rest aboard until you press Empty. The live landing puts the unburned kilograms back in the ground tanks. The designer draws the leftover in the rocket. The ground tanks show only what burned is gone.</p>
+
+    <h3>The roll</h3>
+    <p>The left picture shows SN4 with 1584 kg of methane and 5702 kg of oxygen, and the button says Empty. A red gate says Shut. The caption says Return to Mid Bay stays off. The designer draws that button off, on the same picture as the load.</p>
+    <p>The right picture shows SN4 already on the road, and Return to Mid Bay is on. Both ground tanks are painted full. The numbers say 1584 and 5702. The designer keeps SN4 on the mount. Empty has put 1584 kg back in a tank that holds 4029 kg, and 5702 kg back in a tank that holds 14502 kg. Return to Mid Bay is on.</p>
+    <p>Under the pictures, the page says the load is part of the rocket and a roll carries that load. Those are slogans. The designer cuts them. The caption says SpaceX detanks on the mount before the vehicle rolls back. The designer cuts that sentence.</p>
+
+    <h3>A full methane tank</h3>
+    <p>The oxygen tank already holds 8800 kg. Move what fits shows that tank at 14502 kg after 5702 kg comes home. Vent shows the same oxygen as 5702 kg. The designer shows Vent's oxygen tank at 14502 kg, and the methane tank still full at 4029 kg.</p>
+    <p>The Keep and Move captions say Return to Mid Bay stays off. The Vent caption says it comes on, and that the four systems stay as they are. Those pictures leave out the button and the sheet. The designer draws Return to Mid Bay off on Keep and on Move what fits. On Vent, that button is on once SN4 reads 0 kg. The systems sentence goes.</p>
+
+    <h3>The check</h3>
+    <p>The page says the button says Check 1 of 2. The live button reads Check. Check 1 of 2 sits in the button title. The page says a player checks every part. The player can roll a rocket to the pad with no check. The designer says each part can be checked twice, and the player can skip the check.</p>
+    <p>The page says a Raptor refurb takes 2 days and 24 steel. At pad level 2 the refurb takes 1 day. The steel stays 24. The designer states both day counts, or cuts the sentence.</p>
+    <p>The 3 day caption says the card then says the bay frees in 3 days. That line is not on the hall. The coin caption says the bay door stays open. The picture is a coin. The designer puts those words on the pictures, or cuts the claims.</p>
+
+    <h3>The goals</h3>
+    <p>The sand card pays 60 for Land a 150 m hop. The night card pays 80 for Fly one tank SN twice. Those numbers match the live pays. The caption says the other goals keep their live pays. Land a tank hop is a live goal. A soft 150 m landing on a tank SN pays that 80 beside the 60. The designer says the first landing pays 60 only. Fly one tank SN twice pays 80 when that same tank SN lands soft a second time.</p>
+
+    <h3>The footer</h3>
+    <p>The last line says the nose is 0.22.0-nose. The designer takes the nose off this page. A hop chance, a percent, and a roll stay on 0.21.0-shop.</p>
+
+    <h3>Clear these first</h3>
+    <ul>
+      <li>Name the buttons and the kilograms in the title. Write one fuel rule for every rocket.</li>
+      <li>Draw the 25 m load, the 50 m load, the tanking run, and the static fire, or take those sentences off.</li>
+      <li>Draw the leftover kilograms in the rocket after the burn.</li>
+      <li>Draw Return to Mid Bay off beside the load. After Empty, SN4 stays on the mount, the ground tanks show 1584 of 4029 and 5702 of 14502, and Return to Mid Bay is on.</li>
+      <li>Cut the two slogans under the roll, and cut the SpaceX sentence.</li>
+      <li>Vent shows the oxygen tank at 14502 kg and the methane tank at 4029 kg. Draw Return to Mid Bay on the three full-tank pictures. Cut the four systems sentence.</li>
+      <li>The check button reads Check. Each part can be checked twice, and the player can skip the check. State the Raptor refurb as 2 days at pad level 1 and 1 day at pad level 2, with 24 steel, or cut it.</li>
+      <li>Put the bay line and the open door on the check pictures, or cut those claims.</li>
+      <li>The first soft 150 m landing pays 60 only. Fly one tank SN twice pays 80 on the second soft landing of that same SN.</li>
+      <li>Take the nose sentence off the footer.</li>
+    </ul>
+    <h3>Tiago locked the picks</h3>
+    <p>Tiago answered on 2026-12-03. Both picks are locked.</p>
+    <p>When the ground tanks are full and the rocket reads 0 kg, Return to Mid Bay is on.</p>
+    <p>When the rocket still holds methane or oxygen, you press Vent. SN4 then reads 0 kg, and Return to Mid Bay comes on.</p>
+    <p>A check takes 3 days and costs 20 money. Both numbers are game numbers.</p>
+  </div>
+</body>
+</html>

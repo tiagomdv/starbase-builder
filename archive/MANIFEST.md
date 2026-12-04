@@ -30,3 +30,4 @@
 | index-0.18.0-hop.html | 0.18.0-hop | Playable site before the 10 km hop, the SN name, and the header fire count. |
 | index-0.19.0-high-hop.html | 0.19.0-high-hop | Playable site before Mid Bay, the tank rocket, and the factory card. |
 | index-0.20.0-tank.html | 0.20.0-tank | Playable site before the four systems in real units, the three hop phases, the permits, the factory lessons, Retire, and Test to burst. |
+| index-0.20.1-iterate.html | 0.20.1-iterate | Playable site before a rocket keeps the load it took, Vent dumps that load, a check takes 3 days and 20 money, and the second soft tank landing pays 80. |

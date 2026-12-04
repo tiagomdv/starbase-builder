@@ -655,6 +655,11 @@
       display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 5px 8px; margin-bottom: 8px;
       border: 1px solid #444; box-shadow: inset 3px 0 #e10600; font-size: 14px;
     }
+    .empty-row.quiet { box-shadow: none; }
+    .bldg .frees {
+      margin: 8px 0 0; padding: 8px; border: 1px solid #c4a15a; color: #c4a15a;
+      font: 650 16px/1.2 ui-monospace, Menlo, monospace;
+    }
     .empty-row b { font: 650 14px ui-monospace, Menlo, monospace; margin-left: 8px; }
     .empty-row small { font-size: 12px; color: #9a9a9a; margin-left: 4px; }
     .sbtn {
@@ -821,7 +826,7 @@
 (() => {
   "use strict";
 
-  const VERSION = "0.20.1-iterate";
+  const VERSION = "0.20.2-load";
   const CELL = 32, MAP_W = 40, MAP_H = 30;
   // ?test is a normal open with a short day. The purse, the tanks, and the yard start the same.
   const TEST = new URLSearchParams(location.search).has("test");
@@ -991,6 +996,9 @@
     FLIGHT_TIME_SCALE: 7,
     // The pad reads the fire for a day before the rocket is ready.
     INSPECT_DAYS: 1,
+    // A bay check. Both numbers are game numbers.
+    CHECK_DAYS: 3,
+    CHECK_COST: 20,
     // The engine is worn at 0 seconds. A lit fire spends the 5 second hold. The 180 is a game number.
     ENGINE_FIRE_LIMIT_S: 180,
     // The same steel as a tank buy.
@@ -1260,7 +1268,7 @@
   const BUILD_ORDER = ["starfactory", "mega_bay", "pad_orbital"];
 
   // ── State ──
-  // vehicle: { id, name, rocketId, shape, buildingId|null, status, sys: { tank, leak, thrust, land }, engineLifeS, refurbPart, refurbLeft, inspectLeft, proofDone, tankingDone, proofSkipped, tankingSkipped, testLeft, titled, wx, wy, baySlot }
+  // vehicle: { id, name, rocketId, shape, buildingId|null, status, ch4, lox, sys: { tank, leak, thrust, land }, engineLifeS, refurbPart, refurbLeft, inspectLeft, proofDone, tankingDone, proofSkipped, tankingSkipped, testLeft, titled, wx, wy, baySlot }
   // sys[key]: { rating, fat, dmg, lo, hi, checks }. lo and hi are what the tests have shown of the rating.
   // status: at_factory | in_bay | rolling | on_pad | proof | tanking | inspect | ready | flying | needs_return | refurb | destroyed
   const G = {
@@ -2026,6 +2034,9 @@
     v.refurbLeft = 0;
     v.inspectLeft = 0;
     v.needsDetank = false;
+    // A lost rocket does not put its load back in the ground tanks.
+    v.ch4 = 0;
+    v.lox = 0;
     clearMotion(v.id);
   }
   // A proof or a tanking run ends on the mount. It never sets ready, and it does not touch inspectLeft.
@@ -2196,6 +2207,8 @@
       inspectKind: null,
       hops: 0,
       titled: false,
+      ch4: 0,
+      lox: 0,
       hopMeters: null,
       hopNote: "",
       shape: job.shape === "tank" ? "tank" : "hopper",
@@ -2355,6 +2368,10 @@
     if (destKind !== "bay") return;
     if (v.status !== "on_pad" && v.status !== "needs_return" && v.status !== "ready") {
       log("Return to bay from pad after fire", "warn"); return;
+    }
+    if (rocketHoldsFuel(v)) {
+      log(`${v.name} still holds fuel. Press Vent on the rocket window.`, "warn");
+      return;
     }
     if (bayLoad(bay) >= bayCapacity(bay) && v.buildingId !== bay.id) {
       log("Mid Bay is full.", "bad"); return;
@@ -2833,6 +2850,18 @@
     renderChrome();
   }
 
+  function ventFuel(vehicleId) {
+    const v = vehicleById(vehicleId);
+    if (!v || !rocketHoldsFuel(v) || motionFor(v.id)) return;
+    const ch4 = Math.round(v.ch4);
+    const lox = Math.round(v.lox);
+    // Vent dumps the rocket. The ground tanks do not gain those kilograms.
+    v.ch4 = 0;
+    v.lox = 0;
+    log(`${v.name} vents ${ch4} kg of methane and ${lox} kg of oxygen.`, "info");
+    renderChrome();
+  }
+
   function tankingShorts() {
     const bits = [];
     if (G.ch4 < TUNING.SF_CH4_KG) bits.push(`Methane is short. This run needs ${TUNING.SF_CH4_KG} kg.`);
@@ -2895,6 +2924,12 @@
       renderChrome();
       return;
     }
+    const room = loadRoom(v, TUNING.SF_CH4_KG, TUNING.SF_LOX_KG);
+    if (room.length) {
+      log(`${v.name} scrubs the static fire. ${room.join(" ")} Nothing is spent.`, "bad");
+      renderChrome();
+      return;
+    }
     startFill(v, pad, check, "fire");
     renderChrome();
   }
@@ -2943,7 +2978,7 @@
     25: { burn: 22, climb: 6, hover: 10, descent: 6, ch4: 551, lox: 1984, leak: 1.5, touch: 1.5 },
     50: { burn: 36, climb: 9, hover: 18, descent: 9, ch4: 982, lox: 3535, leak: 1.0, touch: 2.0 },
     150: { burn: 57, climb: 14, hover: 29, descent: 14, ch4: 1584, lox: 5702, leak: 0.6, touch: 2.5 },
-    // Dormant until 0.21.0-nose. Lit time is the climb plus the landing burn. The belly and the flip stay dark.
+    // Dormant until 0.22.0-nose. Lit time is the climb plus the landing burn. The belly and the flip stay dark.
     10000: { burn: 18, climb: 12, hover: 0, descent: 0, belly: 8, flip: 3, land: 6, high: true, ch4: 1279, lox: 4604, leak: 0.6, touch: 2.5 },
   };
   // Dry mass includes the Raptor. The flight mass adds the fixed load.
@@ -2961,6 +2996,25 @@
     return shapeOf(v) === "tank"
       ? { ch4: TUNING.TANK_CH4_KG, lox: TUNING.TANK_LOX_KG }
       : { ch4: TUNING.HOPPER_CH4_KG, lox: TUNING.HOPPER_LOX_KG };
+  }
+  function aboardKg(v) {
+    return {
+      ch4: Math.max(0, Number(v && v.ch4) || 0),
+      lox: Math.max(0, Number(v && v.lox) || 0),
+    };
+  }
+  function rocketHoldsFuel(v) {
+    const a = aboardKg(v);
+    return a.ch4 > 0.5 || a.lox > 0.5;
+  }
+  // The next load has to fit beside the kilograms the rocket already keeps.
+  function loadRoom(v, needCh4, needLox) {
+    const tanks = rocketTanks(v);
+    const a = aboardKg(v);
+    const bits = [];
+    if (a.ch4 + needCh4 > tanks.ch4 + 0.5) bits.push(`The rocket holds ${Math.round(a.ch4)} kg of methane and this load needs ${needCh4} kg. The tank holds ${tanks.ch4} kg.`);
+    if (a.lox + needLox > tanks.lox + 0.5) bits.push(`The rocket holds ${Math.round(a.lox)} kg of oxygen and this load needs ${needLox} kg. The tank holds ${tanks.lox} kg.`);
+    return bits;
   }
   // A height needs its permit and the shape. The hopper flies 25 m and 50 m. The tank shape flies 150 m.
   function allowedHops(v) {
@@ -2988,7 +3042,8 @@
     if (n === 25) fundNamed("hop_25", "Land a 25 m hop");
     else if (n === 50) fundNamed("hop_50", "Land a 50 m hop");
     else if (n === 150) fundNamed("hop_150", "Land a 150 m hop");
-    if (shapeOf(v) === "tank") fundNamed("hop_tank", "Land a tank hop");
+    // The first soft landing of a tank pays the 150 m goal only. The second soft landing of that same tank pays 80.
+    if (shapeOf(v) === "tank" && (v.hops || 0) >= 2) fundNamed("hop_tank", "Fly one tank SN twice");
   }
   function hopSelection(v) {
     if (!v || v.hopMeters == null) return null;
@@ -3131,8 +3186,8 @@
     }
     const tanks = rocketTanks(v);
     const shortRocket = [];
-    if (load.ch4 > tanks.ch4) shortRocket.push(`The rocket holds ${tanks.ch4} kg of methane and this hop needs ${load.ch4} kg.`);
-    if (load.lox > tanks.lox) shortRocket.push(`The rocket holds ${tanks.lox} kg of oxygen and this hop needs ${load.lox} kg.`);
+    if (load.ch4 > tanks.ch4) shortRocket.push(`The tank holds ${tanks.ch4} kg of methane and this hop needs ${load.ch4} kg.`);
+    if (load.lox > tanks.lox) shortRocket.push(`The tank holds ${tanks.lox} kg of oxygen and this hop needs ${load.lox} kg.`);
     if (shortRocket.length) {
       log(`${v.name} scrubs the hop. ${shortRocket.join(" ")} Nothing is spent.`, "bad");
       renderChrome();
@@ -3146,7 +3201,14 @@
       renderChrome();
       return true;
     }
+    const room = loadRoom(v, load.ch4, load.lox);
+    if (room.length) {
+      log(`${v.name} scrubs the hop. ${room.join(" ")} Nothing is spent.`, "bad");
+      renderChrome();
+      return true;
+    }
     v.hopNote = "";
+    const aboard = aboardKg(v);
     setMotion({
       kind: "fill",
       vehicleId: v.id,
@@ -3164,6 +3226,8 @@
       meters,
       preCh4: G.ch4,
       preLox: G.lox,
+      preRocketCh4: aboard.ch4,
+      preRocketLox: aboard.lox,
       preWx: v.wx,
       preWy: v.wy,
       homeId: v.buildingId,
@@ -3184,6 +3248,8 @@
       meters: fill.meters,
       preCh4: fill.preCh4,
       preLox: fill.preLox,
+      preRocketCh4: fill.preRocketCh4 || 0,
+      preRocketLox: fill.preRocketLox || 0,
       preWx: fill.preWx,
       preWy: fill.preWy,
       homeId: fill.homeId,
@@ -3286,6 +3352,8 @@
       outcome: out,
       preCh4: count.preCh4,
       preLox: count.preLox,
+      preRocketCh4: count.preRocketCh4 || 0,
+      preRocketLox: count.preRocketLox || 0,
       preWx: count.preWx,
       preWy: count.preWy,
       homeId: count.homeId,
@@ -3360,6 +3428,8 @@
       meters: src.meters,
       preCh4: src.preCh4,
       preLox: src.preLox,
+      preRocketCh4: src.preRocketCh4 || 0,
+      preRocketLox: src.preRocketLox || 0,
       preWx: src.preWx,
       preWy: src.preWy,
       homeId: src.homeId,
@@ -3434,11 +3504,9 @@
     const pad = buildingOfType("pad_orbital");
     const load = hopLoad(10000);
     if (!v || !pad || !load) { clearMotion(r.vehicleId); unlockHopCam(); return; }
-    const lit = Math.max(0, r.litSpent || 0);
-    const usedCh4 = Math.round(load.ch4 * lit / load.burn);
-    const usedLox = Math.round(load.lox * lit / load.burn);
-    G.ch4 = r.preCh4 - usedCh4;
-    G.lox = r.preLox - usedLox;
+    // A finished hop spends the whole load. The ground tanks stay short by what the rocket took.
+    v.ch4 = 0;
+    v.lox = 0;
     const hard = !!r.hard;
     unlockHopCam();
     clearMotion(v.id);
@@ -3514,10 +3582,16 @@
     if (!v || !pad || !load) { clearMotion(r.vehicleId); unlockHopCam(); return; }
     const out = r.outcome || hopOutcome(v, r.meters);
     const burned = Math.max(0, r.burned || 0);
-    const usedCh4 = Math.round(load.ch4 * burned / load.burn);
-    const usedLox = Math.round(load.lox * burned / load.burn);
-    G.ch4 = r.preCh4 - usedCh4;
-    G.lox = r.preLox - usedLox;
+    // A hop that stays spends only the burned kilograms. A finished hop spends the whole load.
+    if (out.stay) {
+      const usedCh4 = Math.round(load.ch4 * burned / load.burn);
+      const usedLox = Math.round(load.lox * burned / load.burn);
+      v.ch4 = Math.max(0, (v.ch4 || 0) - usedCh4);
+      v.lox = Math.max(0, (v.lox || 0) - usedLox);
+    } else {
+      v.ch4 = 0;
+      v.lox = 0;
+    }
     // Each phase measures before the wear lands, so the lesson uses what flew.
     const thrustNow = sysNow(v, "thrust");
     const leakNow = sysNow(v, "leak");
@@ -3628,6 +3702,8 @@
       fuelKey: launch ? "rp1" : "ch4",
       startFuel,
       startLox: G.lox,
+      preRocketCh4: aboardKg(v).ch4,
+      preRocketLox: aboardKg(v).lox,
       needFuel,
       needLox,
       takeFuel: scrub ? 0 : Math.min(startFuel, needFuel),
@@ -3640,20 +3716,28 @@
     else if (!check || check.ok) log(`${v.name} loads ${needFuel} kg of methane and ${needLox} kg of liquid oxygen.`, "info");
   }
 
-  function updateFill(r, dt) {
-    r.t += dt;
-    const u = clamp(r.t / r.duration, 0, 1);
+  // The ground tanks lose the load as the rocket on the mount takes it.
+  function moveFill(r, u) {
     const takeFuel = r.takeFuel != null ? r.takeFuel : r.needFuel;
     const takeLox = r.takeLox != null ? r.takeLox : r.needLox;
     if (r.fuelKey === "rp1") G.rp1 = r.startFuel - takeFuel * u;
     else G.ch4 = r.startFuel - takeFuel * u;
     G.lox = r.startLox - takeLox * u;
+    if (r.purpose !== "hop" && r.purpose !== "fire") return;
+    const v = vehicleById(r.vehicleId);
+    if (!v) return;
+    v.ch4 = (r.preRocketCh4 || 0) + (r.fuelKey === "ch4" ? takeFuel * u : 0);
+    v.lox = (r.preRocketLox || 0) + takeLox * u;
+  }
+
+  function updateFill(r, dt) {
+    r.t += dt;
+    const u = clamp(r.t / r.duration, 0, 1);
+    moveFill(r, u);
     renderResources();
     // A 50 ms test step can land a hair under the fill, so this treats that as done.
     if (u < 1 && r.t + 1e-4 < r.duration) return;
-    if (r.fuelKey === "rp1") G.rp1 = r.startFuel - takeFuel;
-    else G.ch4 = r.startFuel - takeFuel;
-    G.lox = r.startLox - takeLox;
+    moveFill(r, 1);
     const v = vehicleById(r.vehicleId);
     const pad = buildingById(r.destId) || buildingOfType("pad_orbital");
     if (r.purpose === "hop") {
@@ -3782,6 +3866,9 @@
     countFireDay();
     G.testDays.push({ day: G.day, kind: "fire", result: ev.success ? "clean" : "miss" });
     v.fires = (v.fires || 0) + 1;
+    // The burn spends the load that moved into the rocket. The ground tanks stay short by it.
+    v.ch4 = 0;
+    v.lox = 0;
     const lives = afterFireLives(v, ev.success, ev.limiter, ev.shorts);
     // The fire reads the Raptor's exact thrust, then the 5 second hold wears it.
     const thrust = sysOf(v, "thrust");
@@ -4402,7 +4489,7 @@
         `A static fire lights the engine on the pad. It holds when ${wikiGo("thrust", "thrust")}, the pad, ${wikiGo("propellant", "methane")}, ${wikiGo("propellant", "liquid oxygen")}, and the wind are inside the limits. It measures the Raptor thrust in kN. Each test is done or skipped before the fire.`,
         `After a clean fire the rocket stays on the mount for ${dayCount(TUNING.INSPECT_DAYS)} of data review. Then it is ready. A ready rocket can hop, or it can return to the bay. A passed cryo and a passed tanking run stay passed.`,
         `A burst at the cryo proof scraps the SN, whatever its shape. A tanking run never fails, because it only measures the leak. A missed static fire sends the rocket back to ${wikiPlace("mega_bay", "Mid Bay")}, and the bay runs one job at a time.`,
-        `SN means serial number. SpaceX counted its test ships up the same way, from SN1 on. Every SN has four ${wikiGo("sys_tank", "systems")}, each with a built rating in a real unit. A bay check reads a band in 1 day for no money. Only a test writes an exact number.`,
+        `SN means serial number. SpaceX counted its test ships up the same way, from SN1 on. Every SN has four ${wikiGo("sys_tank", "systems")}, each with a built rating in a real unit. A bay check reads a band in ${dayCount(TUNING.CHECK_DAYS)} and costs ${TUNING.CHECK_COST} money. Only a test writes an exact number.`,
         `Every test teaches the factory. When a part falls short of the tank-shape target, the factory card for that part moves by half the shortfall, at least one step and no more than the cap. A burst or a hard landing teaches with a doubled cap. A bay repair fixes that rocket only.`,
         `The card shows the next shape and the four tank-shape targets before you build. The next SN is a tank once the card meets all four and the 50 m permit is open.`,
         `The cryo proof finds the tank floor. The tanking run finds the leak. The static fire finds the thrust. The hop finds the landing rating. You can skip a cryo proof or a tanking run, and that part stays not tested.`,
@@ -4438,7 +4525,8 @@
         `The day holds while the tanks load and during the hop. The countdown has no sound.`,
         `Dry mass is 102000 kg, and that includes the Raptor. The window shows the flight mass of the height you pick.`,
         `A hop reads three phases. At lift-off, thrust under the floor or a short pad keeps the rocket on the mount, and a leak over the gate lights a fire there. In the burn, too little Raptor life shuts the engine down early, and a tank under its gate gives way and the SN is lost. At landing, a rating at or above the touchdown speed lands soft. Up to 3 m/s under lands hard. More than that crushes the legs, and the SN is lost.`,
-        `The hop button stays on when a gate is short, so you can learn by flying. It is off only for a permit, a shape ceiling, a closed range, a short tank, or a Raptor at 0 seconds of life.`,
+        `The rocket keeps the hop load. A finished hop spends it, and the rocket reads 0 kg. A hop that stays spends the burned part. You press Vent to dump the rest. The ground tanks do not gain it.`,
+        `The hop button stays on when a gate is short, so you can learn by flying. It is off for a permit, a shape ceiling, a closed range, a short ground tank, a rocket that cannot hold the next load, or a Raptor at 0 seconds of life.`,
         `The landing mark sits about 100 m east of the mount, on land. The rocket rolls back, then waits 1 day for inspection.`,
       ]) + wikiFacts([
         { value: "551 kg / 1984 kg", label: "25 m load, methane and oxygen" },
@@ -4533,7 +4621,7 @@
       body: wikiParas([
         `Liquid methane is the same gas as natural gas, kept at minus 162 C. The CH4 counter and Load methane are that fluid.`,
         `The Raptor burns methane and liquid oxygen. The mix is ${wikiNum(TUNING.LOX_PER_CH4, 1)} kg of liquid oxygen for each kg of methane.`,
-        `A static fire loads ${TUNING.SF_CH4_KG} kg of methane and ${TUNING.SF_LOX_KG} kg of liquid oxygen. Raptor 2 uses the same load. That fixed load is a game number.`,
+        `A static fire loads ${TUNING.SF_CH4_KG} kg of methane and ${TUNING.SF_LOX_KG} kg of liquid oxygen. The rocket takes that load from the ground tanks. The burn spends it. The rocket then reads 0 kg, and the ground tanks stay short by it. Raptor 2 uses the same load. That fixed load is a game number.`,
         `The methane tank holds ${TUNING.CH4_CAP} kg. The liquid oxygen tank holds ${TUNING.LOX_CAP} kg. Each tank holds two static-fire loads. Both tanks start empty. After a fill to the cap, a tanking run boils off ${TUNING.TANKING_CH4_LOSS_KG} kg of methane and ${TUNING.TANKING_LOX_LOSS_KG} kg of liquid oxygen. The tanks then hold ${TUNING.CH4_CAP - TUNING.TANKING_CH4_LOSS_KG} kg and ${TUNING.LOX_CAP - TUNING.TANKING_LOX_LOSS_KG} kg. The first fire still fits. They are short of a second fire by ${TUNING.TANKING_CH4_LOSS_KG} kg and ${TUNING.TANKING_LOX_LOSS_KG} kg, so the tanks are filled again before a second fire.`,
         `The methane tank buy costs ${TUNING.CH4_TANK_COST} steel and raises the cap to ${TUNING.CH4_CAP_L2} kg. The oxygen tank buy costs ${TUNING.LOX_TANK_COST} steel and raises the cap to ${TUNING.LOX_CAP_L2} kg.`,
         `The pad fills the methane tank or the liquid oxygen tank for ${TUNING.FLUID_FILL_COST} money. One press fills that tank. The Methane / LOX row shows both pad tanks. LOX is liquid oxygen.`,
@@ -4636,7 +4724,7 @@
         `1x and 3x divide that day. The road and the lift run on the day too, so they cost the same days at either speed.`,
         `${wikiPlace("starfactory", "Starfactory")} builds an SN in ${daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX)}.`,
         `Raise Raptor thrust takes ${daySpan(TUNING.ENGINE_UP_DAYS_MIN, TUNING.ENGINE_UP_DAYS_MAX)}. The dry-mass cut waits until a flight uses dry mass. That button is off the sheet.`,
-        `After a clean fire the rocket stays on the mount for ${dayCount(TUNING.INSPECT_DAYS)} of data review. A bay check takes 1 day. A weld repair takes ${daySpan(TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX)}. A seal repair takes ${dayCount(TUNING.INSPECT_DAYS)}. The Raptor refurb takes ${dayCount(TUNING.REFURB_OK_DAYS)}. A leg repair takes ${dayCount(TUNING.LEG_REPAIR_DAYS)}. A test to burst takes ${dayCount(TUNING.BURST_DAYS)}.`,
+        `After a clean fire the rocket stays on the mount for ${dayCount(TUNING.INSPECT_DAYS)} of data review. A bay check takes ${dayCount(TUNING.CHECK_DAYS)} and costs ${TUNING.CHECK_COST} money. A weld repair takes ${daySpan(TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX)}. A seal repair takes ${dayCount(TUNING.INSPECT_DAYS)}. The Raptor refurb takes ${dayCount(TUNING.REFURB_OK_DAYS)} at pad level 1 and 1 day at pad level 2, and it costs ${TUNING.ENGINE_REFURB_COST} steel. A leg repair takes ${dayCount(TUNING.LEG_REPAIR_DAYS)}. A test to burst takes ${dayCount(TUNING.BURST_DAYS)}.`,
         `The day holds while the tanks load, during a hop, and during a flight. Those keep their real seconds. The purse does not grow on the day. Investors pay when a goal is finished. Every 30 days the review pays 12 money for each clean test. Pause stops the day and the burn.`,
         `The rollout along the yard road takes ${roadSpanText()} between ${wikiPlace("mega_bay", "Mid Bay")} and the ${wikiPlace("pad_orbital", "Orbital Pad")}. A raise or a lower on the mount takes half a day. The road length is a game number. A real rollout takes a few hours.`,
       ]) + wikiFacts([
@@ -4685,8 +4773,8 @@
       body: wikiParas([
         `Mid Bay houses the rockets between ${wikiPlace("starfactory", "Starfactory")} and the ${wikiPlace("pad_orbital", "Orbital Pad")}. Open the rocket here to check or repair one part, retire it, or test it to burst.`,
         `Roll to the ${wikiPlace("pad_orbital", "Orbital Pad")} follows the yard road. The trip takes ${roll}. It spends no steel and no propellant.`,
-        `A check takes 1 day and no money. It reads one system as a band, and a second check narrows it. A third does not start. The check also shows the health as a percent beside the band and the wear it comes from.`,
-        `A weld repair takes ${daySpan(TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX)}, a seal repair ${dayCount(TUNING.INSPECT_DAYS)}, and a leg repair ${dayCount(TUNING.LEG_REPAIR_DAYS)}, each with no steel. The Raptor refurb costs ${TUNING.ENGINE_REFURB_COST} steel and takes ${dayCount(TUNING.REFURB_OK_DAYS)}. A repair reaches the rating minus fatigue, never higher. The bay runs one job at a time.`,
+        `A check takes ${dayCount(TUNING.CHECK_DAYS)} and costs ${TUNING.CHECK_COST} money. It reads one system as a band, and a second check narrows it. A third does not start. The check also shows the health as a percent beside the band and the wear it comes from.`,
+        `A weld repair takes ${daySpan(TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX)}, a seal repair ${dayCount(TUNING.INSPECT_DAYS)}, and a leg repair ${dayCount(TUNING.LEG_REPAIR_DAYS)}, each with no steel. The Raptor refurb costs ${TUNING.ENGINE_REFURB_COST} steel and takes ${dayCount(TUNING.REFURB_OK_DAYS)} at pad level 1 and 1 day at pad level 2. A repair reaches the rating minus fatigue, never higher. The bay runs one job at a time.`,
         `Another slot costs ${TUNING.BAY_SLOT_COST} steel and takes no days. It adds a place in the bay, up to ${TUNING.BAY_MAX === 1 ? "1 vehicle" : `${TUNING.BAY_MAX} vehicles`}.`,
         `Retire frees the place and returns ${TUNING.RETIRE_STEEL} steel. Test to burst takes ${dayCount(TUNING.BURST_DAYS)}, shows the exact tank rating, teaches the factory, and leaves scrap.`,
       ]) + wikiFacts([
@@ -4715,7 +4803,7 @@
         `The cryo proof comes first. It buys liquid nitrogen and takes the tank to ${fmtSys("tank", TUNING.TANK_GATE_HOPPER)} bar on a hopper or ${fmtSys("tank", TUNING.TANK_GATE_TANK)} bar on the tank shape. It costs ${TUNING.PROOF_COST} money and takes ${dayCount(TUNING.PROOF_DAYS)}. A tank that holds writes a floor. A tank under the gate bursts, and the SN is scrap.`,
         `The tanking run comes next. It needs ${TUNING.SF_CH4_KG} kg of methane and ${TUNING.SF_LOX_KG} kg of liquid oxygen. A short tank scrubs the run. Nothing loads and no day passes. The run takes ${dayCount(TUNING.TANKING_DAYS)}. ${TUNING.TANKING_CH4_LOSS_KG} kg of methane and ${TUNING.TANKING_LOX_LOSS_KG} kg of liquid oxygen boil off. The rest drains back. The run writes the leak in kg per minute.`,
         `The pad fills the methane tank or the liquid oxygen tank for ${TUNING.FLUID_FILL_COST} money. One press fills that tank.`,
-        `Static fire loads ${TUNING.SF_CH4_KG} kg of methane and ${TUNING.SF_LOX_KG} kg of liquid oxygen. It waits until each test is done or skipped. A short pad or a short engine still lights, and that fire is a miss. A closed range or a short tank keeps Try static fire off. A scrub takes no fluid, changes no life, and damages nothing.`,
+        `Static fire moves ${TUNING.SF_CH4_KG} kg of methane and ${TUNING.SF_LOX_KG} kg of liquid oxygen into the rocket. The burn spends that load. The rocket then reads 0 kg, and the ground tanks stay short by it. It waits until each test is done or skipped. A short pad or a short engine still lights, and that fire is a miss. A closed range or a short tank keeps Try static fire off. A scrub takes no fluid, changes no life, and damages nothing.`,
         `After a clean fire the rocket stays on the mount for ${dayCount(TUNING.INSPECT_DAYS)} of data review. Then it is ready. A hopper flies 25 m and then 50 m as the permits open. The tank shape flies 150 m only. A passed cryo and a passed tanking run stay passed. A hard landing or a leak fire clears both tests.`,
         `The methane tank buy and the oxygen tank buy raise the caps to ${TUNING.CH4_CAP_L2} kg and ${TUNING.LOX_CAP_L2} kg.`,
         `A miss still returns to ${wikiPlace("mega_bay", "Mid Bay")}. ${wikiPageLink("engines", "Engines and life")} names the Raptor seconds a lit fire takes off. A lit miss does ${fmtSys("tank", TUNING.TANK_HARD_DAMAGE)} bar of damage to the tank and clears the cryo proof, the tanking run, and any skip. A clean fire keeps them.`,
@@ -5047,6 +5135,8 @@
         }
         html += slotRow(v, ` data-bay="${v.id}"`);
       }
+      const bayJob = here.find((item) => item.refurbPart && item.refurbLeft > 0);
+      if (bayJob) html += `<p class="frees">Mid Bay frees in ${dayCount(bayJob.refurbLeft)}.</p>`;
       const v = selectedVehicle();
       if (v && v.status === "in_bay" && v.buildingId === b.id) {
         if (padHold() || padBusy()) {
@@ -5077,6 +5167,8 @@
       html += inspRow("Thrust limit", `${limits.thrust}<small>kN</small>`);
       html += inspRow("Wind limit", `${limits.wind}<small>kn</small>`);
       html += inspRow("Methane / LOX", `${Math.floor(G.ch4)} / ${Math.floor(G.lox)}<small>kg</small>`);
+      const aboard = on ? aboardKg(on) : null;
+      html += inspRow("Rocket", aboard ? `${Math.round(aboard.ch4)} / ${Math.round(aboard.lox)}<small>kg</small>` : "—");
       const fire = padFireRows();
       html += inspRow("Fires, last 30 days", fire.count);
       html += inspRow("Last fire", fire.last);
@@ -5130,7 +5222,10 @@
         } else {
           const check = fireCheck(on, b);
           const fireLine = fireCardLine(on, check);
-          if (check.ok || !isScrub(check)) {
+          const room = loadRoom(on, TUNING.SF_CH4_KG, TUNING.SF_LOX_KG);
+          if (room.length) {
+            acts += actCard("quiet", "btn-sf", " disabled", "Try static fire", null, "", room.join(" "));
+          } else if (check.ok || !isScrub(check)) {
             acts += actCard("fire", "btn-sf", "", "Static fire", TUNING.SF_CH4_KG, "kg CH4", fireLine, TUNING.SF_LOX_KG, "kg LOX");
           } else {
             acts += actCard("quiet", "btn-sf", " disabled", "Try static fire", null, "", fireLine);
@@ -5185,7 +5280,10 @@
       }
       // Return and Open share a row on the pad. The mount row above already names the rocket.
       if (back && on) {
-        acts += `<div class="duo wide">${actCard("quiet roll", "btn-return", ` title="${back}"`, "Return to Mid Bay", null, "", "")}${actCard("open quiet", "btn-open", ` data-open="${on.id}" title="Open ${esc(on.name)}" aria-label="Open ${esc(on.name)}"`, "Open", null, "", "")}</div>`;
+        const fueled = rocketHoldsFuel(on);
+        const why = `${on.name} still holds fuel. Press Vent on the rocket window.`;
+        if (fueled) html += `<p class="wait">${esc(why)}</p>`;
+        acts += `<div class="duo wide">${actCard("quiet roll", "btn-return", `${fueled ? " disabled" : ""} title="${esc(fueled ? why : back)}"`, "Return to Mid Bay", null, "", fueled ? "Press Vent on the rocket window." : "")}${actCard("open quiet", "btn-open", ` data-open="${on.id}" title="Open ${esc(on.name)}" aria-label="Open ${esc(on.name)}"`, "Open", null, "", "")}</div>`;
       } else if (on) {
         acts += openCard(on);
       }
@@ -5332,7 +5430,7 @@
       ["hop_25", "Land a 25 m hop."],
       ["hop_50", "Land a 50 m hop."],
       ["hop_150", "Land a 150 m hop."],
-      ["hop_tank", "Land a tank hop."],
+      ["hop_tank", "Fly one tank SN twice."],
       ["clean_fire", "Hold a clean static fire"],
       ["refurb", "Finish a refurb in the bay"],
       ["pad_l2", "Raise the pad to level 2"],
@@ -5394,7 +5492,7 @@
       }
     }
     for (const v of liveFleet()) {
-      if (v.refurbPart && v.refurbLeft > 0) lines.push(`${v.name}'s ${jobNoun(v)} in Mid Bay has ${days(v.refurbLeft)} left.`);
+      if (v.refurbPart && v.refurbLeft > 0) lines.push(`Mid Bay frees in ${dayCount(v.refurbLeft)}.`);
     }
     note.innerHTML = lines.map((line) => `<span>${esc(line)}</span>`).join("");
   }
@@ -5464,7 +5562,7 @@
   function vehicleArg(id) {
     return typeof id === "string" ? G.fleet.find((item) => item.name === id) : vehicleById(id);
   }
-  // A check reads one system for 1 day and no money. Each system takes two checks at most.
+  // A check reads one system for 3 days and 20 money. Each system takes two checks at most.
   function startBayCheck(vehicleId, key) {
     const v = vehicleArg(vehicleId);
     const part = SYS_KEYS.indexOf(key) >= 0 ? key : "tank";
@@ -5472,10 +5570,11 @@
     if (v.refurbPart || bayPartBusy(v.id)) return false;
     if (v.status !== "in_bay") return false;
     if (!checkOpen(v, part)) return false;
+    if (!payMoney(TUNING.CHECK_COST)) { log(`Need ${TUNING.CHECK_COST} money.`, "bad"); return false; }
     v.refurbPart = `check:${part}`;
-    v.refurbLeft = 1;
+    v.refurbLeft = TUNING.CHECK_DAYS;
     v.status = "refurb";
-    log(`${v.name}'s ${checkName(part)} takes ${dayCount(1)}. It costs no money.`, "info");
+    log(`${v.name}'s ${checkName(part)} takes ${dayCount(TUNING.CHECK_DAYS)}. It costs ${TUNING.CHECK_COST} money.`, "info");
     renderChrome();
     return true;
   }
@@ -5625,13 +5724,13 @@
     if (unread.length) out.push({ text: `No test has read ${joinWords(unread)} yet.`, short: false });
     return out;
   }
-  // The hop is off only for a permit, a shape ceiling, a closed range, a short tank, or a part at zero life.
+  // The hop is off for a permit, a closed range, a short ground tank, a rocket that cannot hold the load, or a Raptor at zero life.
   function hopOffLine(v, load) {
     if (!hopMetersOk(v, load.meters)) return `The ${load.meters} m hop needs its permit.`;
     if (rangeClosed()) return "The range is closed.";
     if ((v.engineLifeS || 0) <= 0) return "The Raptor has 0 seconds of life.";
-    const tanks = rocketTanks(v);
-    if (load.ch4 > tanks.ch4 || load.lox > tanks.lox) return `The rocket holds ${tanks.ch4} kg of methane and ${tanks.lox} kg of oxygen. This hop needs ${load.ch4} and ${load.lox}.`;
+    const room = loadRoom(v, load.ch4, load.lox);
+    if (room.length) return room.join(" ");
     const bits = [];
     if (G.ch4 + 0.5 < load.ch4) bits.push(`Methane is short. This hop needs ${load.ch4} kg.`);
     if (G.lox + 0.5 < load.lox) bits.push(`Liquid oxygen is short. This hop needs ${load.lox} kg.`);
@@ -5809,7 +5908,7 @@
     if (inBay) {
       if (checkOpen(v, key)) {
         const n = (sysOf(v, key).checks || 0) + 1;
-        buttons += `<button type="button" class="sbtn" id="btn-check-${key}" title="The ${checkName(key)} takes 1 day and no money. Check ${n} of 2." aria-label="${checkName(key)}"${busy ? " disabled" : ""}>Check</button>`;
+        buttons += `<button type="button" class="sbtn" id="btn-check-${key}" title="The ${checkName(key)} takes ${dayCount(TUNING.CHECK_DAYS)} and costs ${TUNING.CHECK_COST} money. Check ${n} of 2." aria-label="${checkName(key)}"${busy ? " disabled" : ""}>Check</button>`;
       }
       const days = repairDays(key);
       const cost = key === "thrust" ? `${TUNING.ENGINE_REFURB_COST} steel` : "no steel";
@@ -5821,7 +5920,8 @@
     const now = cellText(key, knownNow(v, key));
     const reach = reachCell(v, key);
     const words = (t) => /^(Not tested|No damage|No gate)$/.test(t);
-    const main = `<tr class="${hot ? "hot" : ""}${notes.length ? " has-sub" : ""}"><td class="p">${esc(partName(key))}</td>`
+    const partLabel = inBay && checkOpen(v, key) ? `${esc(partName(key))}<span>Check ${(sysOf(v, key).checks || 0) + 1} of 2</span>` : esc(partName(key));
+    const main = `<tr class="${hot ? "hot" : ""}${notes.length ? " has-sub" : ""}"><td class="p">${partLabel}</td>`
       + `<td class="v${now ? (short && shorts.indexOf(key) >= 0 ? " short" : "") : " dim"}">${esc(now || "Not tested")}</td>`
       + `<td class="v${words(reach) ? " dim" : ""}">${esc(reach)}</td>`
       + `<td class="v">${esc(gateCell(v, key, meters))}</td>`
@@ -5855,7 +5955,12 @@
     const engineJob = !scrapped && G.factoryJob && G.factoryJob.kind === "engine" && G.factoryJob.vehicleId === v.id ? G.factoryJob : null;
     const structureJob = !scrapped && G.factoryJob && G.factoryJob.kind === "structure" && G.factoryJob.vehicleId === v.id ? G.factoryJob : null;
     const dryHop = hopSelection(v);
-    // Empty the tanks blocks every pad test, so it sits above the table.
+    const aboard = aboardKg(v);
+    const venting = !scrapped && rocketHoldsFuel(v) && !motionFor(v.id);
+    // Vent waits until the fill, the burn, or the roll has finished.
+    const loadRow = scrapped ? "" : rocketHoldsFuel(v)
+      ? `<div class="empty-row"><span>${Math.round(aboard.ch4)} kg methane · ${Math.round(aboard.lox)} kg oxygen</span>${venting ? `<button type="button" class="sbtn" id="btn-vent" title="Vent dumps the load. The ground tanks do not gain it." aria-label="Vent">Vent</button>` : ""}</div>`
+      : `<div class="empty-row quiet"><span>0 kg methane · 0 kg oxygen</span></div>`;
     const empty = !scrapped && v.needsDetank
       ? `<div class="empty-row"><span>Empty the tanks<b>${Math.floor(G.ch4)}</b><small>kg CH4</small><b>${Math.floor(G.lox)}</b><small>kg LOX</small></span><button type="button" class="sbtn" id="btn-empty" title="Empty the tanks. The scrubbed load leaves the tanks." aria-label="Empty the tanks">Empty</button></div>`
       : "";
@@ -5900,7 +6005,7 @@
       <div class="sheet-body">
         <div class="plate${v.status === "in_bay" || v.status === "refurb" ? "" : " look"}">
           ${rocketCutaway(v)}
-          <div>${empty}${partsTableHtml(v)}${under}</div>
+          <div>${loadRow}${empty}${partsTableHtml(v)}${under}</div>
         </div>
       </div>
       <div class="strip">
@@ -5925,6 +6030,8 @@
     panel.querySelectorAll("[data-wiki]").forEach((btn) => {
       btn.onclick = () => { G.wikiPage = btn.getAttribute("data-wiki"); G.wikiSheet = true; renderWiki(); };
     });
+    const ventBtn = panel.querySelector("#btn-vent");
+    if (ventBtn) ventBtn.onclick = () => ventFuel(v.id);
     const emptyBtn = panel.querySelector("#btn-empty");
     if (emptyBtn) emptyBtn.onclick = () => emptyTanks(v.id);
     const eng = panel.querySelector("#btn-engine");
@@ -7372,6 +7479,8 @@
       structureTier: v.structureTier || 1,
       fires: v.fires || 0,
       needsDetank: !!v.needsDetank,
+      ch4: Math.round(aboardKg(v).ch4),
+      lox: Math.round(aboardKg(v).lox),
       proofDone: !!v.proofDone,
       tankingDone: !!v.tankingDone,
       testLeft: v.testLeft || 0,
@@ -7442,6 +7551,9 @@
       row.inspectKind = null;
       // The climb already spent its seconds. A reload must put the pre-hop life back.
       row.engineLifeS = hop.preEngine;
+      // An unfinished hop returns the rocket to the kilograms it held before the fill.
+      row.ch4 = hop.preRocketCh4 || 0;
+      row.lox = hop.preRocketLox || 0;
       return row;
     });
     return {
@@ -7515,6 +7627,8 @@
     const fleet = [];
     for (const v of Array.isArray(data.fleet) ? data.fleet : []) {
       if (!v || v.id == null) continue;
+      // An old save has no rocket load, so the rocket starts empty and the yard fuel stays in the ground tanks.
+      const oldLoad = v.ch4 == null && v.lox == null;
       fleet.push({
         id: finite(v.id, 0),
         name: v.name ? starhopperName(String(v.name)) : "Starhopper",
@@ -7525,7 +7639,9 @@
         engineTier: finite(v.engineTier, 1),
         structureTier: finite(v.structureTier, 1),
         fires: finite(v.fires, 0),
-        needsDetank: !!v.needsDetank,
+        needsDetank: oldLoad ? false : !!v.needsDetank,
+        ch4: oldLoad ? 0 : Math.max(0, finite(v.ch4, 0)),
+        lox: oldLoad ? 0 : Math.max(0, finite(v.lox, 0)),
         proofDone: !!v.proofDone,
         tankingDone: !!v.tankingDone,
         testLeft: finite(v.testLeft, 0),
@@ -7856,6 +7972,12 @@
         const v = G.fleet.find((item) => item.name === name);
         if (v) emptyTanks(v.id);
       },
+      vent(name) {
+        const v = G.fleet.find((item) => item.name === name);
+        if (!v) return false;
+        ventFuel(v.id);
+        return !rocketHoldsFuel(v);
+      },
       testToBurst(name) {
         return startBurstTest(name);
       },
@@ -8011,6 +8133,8 @@
             articleN: Number.isInteger(v.articleN) ? v.articleN : null,
             refurbPart: v.refurbPart || null, refurbLeft: v.refurbLeft || 0,
             hops: v.hops || 0,
+            ch4: Math.round(aboardKg(v).ch4),
+            lox: Math.round(aboardKg(v).lox),
             wx: v.wx, wy: v.wy,
             inspectLeft: v.inspectLeft || 0,
             inspectKind: v.inspectKind || null,
