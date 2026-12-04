@@ -23,7 +23,7 @@ A closed range or a short tank cannot light a real burn. The attempt may run. Th
 
 A burn that does light can fail. A short engine or a short pad may cut condition and send the rocket to Mid Bay. A launch that leaves the pad can be lost at sea. A scrub cannot.
 
-Do not add a hidden chance, a percent, or a punishment the hardware would not do. A number the player sees has to be a tank, a thrust, a wind, a day, or a life.
+Do not add a hidden chance, or a punishment the hardware would not do. From `0.21.0-shop` a hop shows a success chance on the card before you commit. That percent comes from the bay range, the pad reading, and the factory record for that height. A low reading lowers the chance. It does not fail the hop by itself. The factory card shows the manufacturing record. The formula waits for the design page. A scrub is not a chance. Any other number the player sees is a tank, a thrust, a wind, a day, or a life.
 
 In chat and in docs, explain a change by what the player sees: the number on the panel, the rocket on the pad, the days the bay is busy. Comments in code are one sentence about why, in the same English.
 
@@ -103,11 +103,11 @@ Out-of-scope ideas → offer to append to `FUTURE_FEATURES.md`. Keep the current
 **Product vision (locked):** A **simple, quick-to-finish** game that is **realistic and fun** — players enjoy the **processes and dynamics** of the space industry (build → house/stage → pad ops → fire/fail/refurb → cadence). Not a sprawling empire sim; depth from honest mechanics and visual cues.
 
 **Thematic arc:** Starship to orbit at Starbase → recovery and catch → a branch the player chooses (Starlink, Moon and Mars, or the Falcon story at the real Falcon sites) → compute, yard, longer flights, picture and record, fleet desk.  
-(Each phase stays compact; the arc expands *where* you operate, not into endless grind.) The roadmap was restructured on 2026-11-09. The shipped slices `0.1.0` through `0.11.0` were built on a Falcon 1 stand-in on the Texas site. From `0.12.0-raptor` the vehicle is a Starship development article.
+(Each phase stays compact; the arc expands *where* you operate, not into endless grind.) The roadmap was restructured on 2026-11-09. On 2026-12-03 the open phase 0 rows were reset. The next play row is `0.20.3-tidy`, then `0.21.0-shop`, then `0.22.0-nose`. `0.21.0-shop` shows a hop chance. A passed campaign does not print 100%. The shipped slices `0.1.0` through `0.11.0` were built on a Falcon 1 stand-in on the Texas site. From `0.12.0-raptor` the vehicle is a Starship development article.
 
 | Phase | Name | Focus |
 |-------|------|-------|
-| 0 | Starbase | Starship development in Texas: Raptor and methane, prototype tests, defects, the hopper in the Mid Bay, the tank hop, the 10 km nose article in the High Bay, a ship in the High Bay and a booster in Mega Bay, the stack, a suborbital test, orbit. Then tracking, pictures, and the final motion pass |
+| 0 | Starbase | Starship development in Texas: Raptor and methane, prototype tests, defects, the hopper in the Mid Bay, the tank hop, a shop that raises the hop chance, the 10 km nose article in the High Bay, a ship in the High Bay and a booster in Mega Bay, the stack, a suborbital test, orbit. Then tracking, pictures, and the final motion pass |
 | 1 | Recovery and catch | Bring the booster home, the tower catch, refurb with defect checks, factory rate |
 | 2 | Starlink | Your own satellites. Branch choice, any order after phase 1 |
 | 3 | Moon and Mars | Orbit depot, then a Moon site, then a Mars site. Branch choice, needs the catch |

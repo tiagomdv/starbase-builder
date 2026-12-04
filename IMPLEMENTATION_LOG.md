@@ -5,6 +5,32 @@ History of what **shipped**, keyed by **version**.
 
 ---
 
+## 2026-12-03 — phase 0 open rows reset (docs only, no version bump)
+
+**Version:** stays `0.20.1-iterate` · docs only
+
+- Tiago asked for the live roadmap and the reports in Gmail and Drive. The reports are the 30 November Gmail notes from Tiago Miguel Duarte Vieira and from Pooja R, and the Drive brief Starbase Builder, What Is Next. The brief treats `0.20.1-iterate` as the live build. The two mail notes were written against older copies and did not read this file.
+- The next play row is `0.20.2-load`. The design page `design-docs/0.20.2-load-design.html` already locks one fuel home, a fueled rocket that stays on the pad, the days until the bay is free, and Fly one tank SN twice at 80. The check price is still a pick on that page. `0.20.3-tidy` adds the priced bridge, the short SN record, styles inside the file, and the removal of code no path can reach.
+- `0.22.0-nose` keeps the High Bay, the nose, the flaps, three Raptors, and the 10 km flight. The flight writes a header-tank pressure and a relight. The wind forecast is on the card, and Hold waits. A lost article closes the range for a visible number of days. In real life, SN8 was lost on 9 December 2020 when the methane header tank lost pressure. SpaceX said SN9 failed to relight one Raptor on 2 February 2021. Source: NASASpaceflight, 7 February 2021, quoting the SpaceX post-flight note.
+- `0.23.0-stages` teaches each stage in the four units. The booster static fire lights more engines at each step. The sheet can spend dry mass to raise a rating. The old thrust, fuel-line, and Structure-floor line on that row is retired.
+- `0.24.0-stack` wakes the deluge plate and the pumps. A heavy fire with the plate down damages the pad. In real life, the first full stack on 20 April 2023 tore the concrete under the mount. A water-cooled steel plate was not ready. Source: The Verge, 26 April 2023.
+- `0.25.0-suborbital` names the hot-staging ring. A short ring fails the separation. The first contract asks for a clean record. In real life, the ring flew on the second full stack, on 18 November 2023. Source: Ars Technica, 18 November 2023.
+- The 30 November brief had put the nose at `0.21.0-nose` and left a chance off the map. Tiago already had that chance at `0.21` and the nose at `0.22.0-nose`. The shop takes the `0.21` slot. See the next section.
+
+---
+
+## 2026-12-03 — shop row on the hop card (docs only, no version bump)
+
+**Version:** stays `0.20.1-iterate` · docs only
+
+- Tiago asked for a hop chance in the phase 0 structure. `0.21.0-shop` takes the odds slot. The nose stays `0.22.0-nose`. The November map on main still had the nose at `0.21.0-nose` and stages at `0.22.0-stages`, so stages and the rows after it take the next numbers. Stages is `0.23.0-stages`. Orbit is `0.26.0-orbit`. The final motion pass is `0.29.0-motion-final`.
+- Mid Bay still shows a range, and the shop makes it wider than the live bands. The check asks whether this build came out well enough. The new width waits for the design page. A range that is good enough goes to the pad. A range that is not good enough stays for a refurb. That refurb fixes the rocket and writes manufacturing data for the next build. The factory card shows that record beside the card from `0.20.1-iterate`. A hop no longer fails for certain because a part sits under a gate. A low reading lowers the chance.
+- The cryo proof, the tanking run, and the static fire write a number, or a tighter range. They feed the hop chance. They do not roll a miss of their own. The hop card shows the chance for that height before you commit. One clean campaign does not print 100%. Repeated data can raise 25 m to 100% while 50 m is still lower. You choose another flight at that height, or the next height once it is open.
+- A soft landing writes some factory data. A failed hop writes more. The debrief names the short part. The draw uses the save seed. A scrub does not spend the chance. The formula waits for the design page. The 10 km flight and the later flights use the same chance. A failed stage test writes more factory data than a clean fire, with the same weights.
+- The realism line in `AGENTS.md` now allows that percent on the hop card. A hidden chance stays out. No game rule changed in `index.html`. `VERSION` did not change. One comment now names `0.22.0-nose` for the dormant 10 km watch.
+
+---
+
 ## 2026-11-27 — prototype campaign before the tower (docs only, no version bump)
 
 **Version:** stays `0.19.0-high-hop` · docs only
@@ -476,3 +502,15 @@ History of what **shipped**, keyed by **version**.
 - START_STEEL and ENV_STEEL_PER_DAY are gone, because nothing used them.
 - An old save maps Structure to bar, the fuel lines to a leak, and the engine to the Raptor. A Starhopper becomes SN1 Starhopper. A name clash moves to the next free number. The log says so once. Save stays version 1.
 - The previous live file is `archive/index-0.20.0-tank.html`. The design page is `design-docs/0.20.1-iterate-design.html`.
+
+## `0.20.2-load` — 2026-12-03
+
+**Version:** `0.20.2-load`
+
+- A rocket keeps the load it took. The ground tanks hold what is left. Load methane and Load LOX fill those tanks to their cap for 6 money. Level 1 holds 1218 kg of methane and 4386 kg of oxygen. Level 2 holds 4029 kg and 14502 kg. A full tank disables the button. A new rocket starts at 0 kg.
+- A hop or a static fire moves that load onto the rocket on the mount. A short ground tank scrubs before the fill, and nothing is spent. A finished hop or fire spends the whole load. A hop that stays on the mount spends only the burned part. Five seconds of the 57 second 150 m load leaves 1445 kg of methane and 5202 kg of oxygen on the rocket. The burned kilograms do not return to the ground tanks.
+- Vent sits on the rocket window. It dumps the load the rocket still holds. The ground tanks do not gain it. Return to Mid Bay stays off until the rocket reads 0 kg. The rocket stays on the mount until you roll it. An empty rocket can return even when both ground tanks are full.
+- An old save keeps the yard fuel in the ground tanks, and every saved rocket starts empty. A current save keeps the methane and oxygen on the rocket.
+- Check takes 3 days and costs 20 money. The button reads Check. The line reads Check 1 of 2, then Check 2 of 2. A third Check is gone. The card says Mid Bay frees in 3 days. Roll to the pad is off while the check runs. A weld repair takes 4 to 5 days and no steel. A seal takes 1 day. A leg repair takes 2 days. A Raptor refurb takes 2 days and 24 steel, or 1 day and 24 steel at pad level 2.
+- The first soft 150 m landing pays 60 for Land a 150 m hop. The second soft landing of that same tank pays 80 for Fly one tank SN twice. A hard landing pays nothing and does not count. Land a 25 m hop still pays 20. Land a 50 m hop still pays 40. The first campaign hop still pays Land a hop, 60, once.
+- The previous live file is `archive/index-0.20.1-iterate.html`. The design page is `design-docs/0.20.2-load-design.html`. Save stays version 1.
