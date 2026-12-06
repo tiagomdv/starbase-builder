@@ -525,3 +525,16 @@ History of what **shipped**, keyed by **version**.
 - Removed unreachable code: the closed static-fire modal (`#event-stage`, `#event-skip`, and its canvas helpers), dead free-placement mode (`#btn-x`, `G.placeType`, `placeBuilding`), unused map arrays and helpers, and dead CSS rules. Dormant Phase 4 and `0.22.0-nose` stubs stay in place.
 - Rewrote `README.md`, `AGENTS.md`, and `FUTURE_FEATURES.md` to remove robotic AI phrasing, choppy paragraphs, and stale version numbers. Past shipped sections of `IMPLEMENTATION_LOG.md` stay untouched.
 - The previous live file is `archive/index-0.20.2-load.html`. The design page is `design-docs/0.20.3-tidy-design.html`.
+
+## `0.21.0-shop` — 2026-12-06
+
+**Version:** `0.21.0-shop`
+
+- Early SNs leave Starfactory with wider manufacturing spread across all four systems. Collecting manufacturing data (`mfgData`) from Mid Bay shop refurbs (+3), pad tests (+4 clean, +6 to +8 miss), soft hops (+6), and failed hops (+12 on the culprit system, +6 on the others) shrinks the build spread on future SNs and raises S-curve reliability.
+- Mid Bay Checks now return wider bands (Tank 2.0 / 0.8 bar, Plumbing 1.20 / 0.45 kg/min, Raptor 140 / 50 kN, Landing 2.4 / 1.0 m/s). When a checked part sits below or across the target with no damage, Mid Bay unlocks a one-time priced Shop Refurb (Tank 16 money / 4 days, Plumbing 10 money / 2 days, Raptor 18 money / 2 days or 1 day at Pad L2, Landing 12 money / 3 days) that pulls the part up to the current factory card and writes +3 manufacturing data. Regular damage repairs remain separate.
+- Pad tests (Cryo proof, Tanking, Static fire) and hops (25 m, 50 m, 150 m) now resolve on a non-linear S-curve using the save seed (`G.rollCount`). Above the target, failure risk drops steeply instead of vanishing at a hard cliff; one clean campaign does not print 100% automatically, while repeated data pushes 25 m to 100% as 50 m and 150 m still carry risk.
+- Every pad test and hop altitude button displays an honest probability or interval (`XX–YY%`) calculated strictly from player-known readings (build spread, Mid Bay Check bands, and pad test results) with zero information leak of the stored rating. Scrubs from weather or short tanks never spend `rollCount` and never cause damage.
+- A Cryo proof failure below the tank gate still bursts the tank (scrap), while a failure on the S-curve tail above the gate causes repairable weld damage and returns the SN to Mid Bay. A failed Tanking run causes repairable seal damage and returns the SN to Mid Bay.
+- UI follows the locked composition: Starfactory Option A (compact 2-line per system card with Spread and Data), Mid Bay / Rocket Sheet Option A (priced Shop Refurb button with inline note), and Orbital Pad Option C (live odds inside the altitude buttons with exception-only lines underneath).
+- Rewrote all 16 Wiki articles in natural, direct prose aligned with `0.21.0-shop`. Save stays version 1 with clean migration defaults for `0.20.3-tidy` saves.
+- The previous live file is `archive/index-0.20.3-tidy.html`. The design page is `design-docs/0.21.0-shop-design.html`.

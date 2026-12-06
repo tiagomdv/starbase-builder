@@ -22,8 +22,9 @@ Goals, Wiki, and Fleet are always one click away. The Wiki reads live numbers st
 
 ## Status
 
-**Live release:** `0.20.3-tidy` (next up: `0.21.0-shop`).
+**Live release:** `0.21.0-shop` (next up: `0.22.0-nose`).
 
+- **Shop, S-curve odds, and Mid Bay refurb:** Early SNs leave Starfactory with wider manufacturing spread that shrinks as you collect manufacturing data. Mid Bay Checks return wider bands and unlock a one-time priced Shop Refurb (10–18 money, 2–4 days) on weak builds. Cryo proof, tanking, static fire, and hop altitude buttons all display honest probability intervals derived solely from player-known readings, using a non-linear S-curve where risk drops steeply past the target.
 - **SN record:** The Fleet window now shows active vehicles alongside a full history of retired and scrapped SNs, with clickable read-only sheets.
 - **Propellant and checks:** Load methane and Load LOX fill the ground tanks for 6 money each. Static fires and hops move fuel onto the rocket. Vent dumps leftover fuel without returning it to the ground tanks, and Return to Mid Bay stays locked until the rocket is empty. Mid Bay checks take 3 days and 20 money, and show when the bay frees up.
 - **Goals and reviews:** The first soft 150 m landing pays 60, and a second soft landing on that same tank SN pays 80. Program reviews pay 12 money per clean test every 30 days.

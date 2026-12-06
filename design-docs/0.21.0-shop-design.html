@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0.21.0-shop — Design & Critic Review</title>
+  <style>
+    :root { --bg:#070707; --panel:#101010; --border:#2a2a2a; --text:#f2f2f2; --muted:#9a9a9a; --gold:#c4a15a; --good:#3dd68c; --bad:#e10600; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; padding:24px; max-width:1180px; margin-inline:auto; }
+    h1 { font-size:24px; margin:0 0 6px; }
+    h2 { font-size:17px; margin:28px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--border); color:var(--gold); font-family:ui-monospace,Menlo,monospace; }
+    h3 { font-size:14px; margin:0 0 8px; }
+    p { margin:0 0 10px; color:#d8d8d8; }
+    .meta { color:var(--muted); font:12px ui-monospace,Menlo,monospace; margin-bottom:20px; }
+    .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    @media (max-width:860px){ .grid3,.grid2{ grid-template-columns:1fr; } }
+    .card { background:var(--panel); border:1px solid var(--border); padding:14px; }
+    .card.picked { border-color:var(--good); box-shadow:inset 3px 0 var(--good); }
+    .badge { display:inline-block; font:700 11px ui-monospace,Menlo,monospace; padding:2px 6px; border:1px solid var(--good); color:var(--good); margin-left:8px; }
+    .mono { font-family:ui-monospace,Menlo,monospace; }
+    table { width:100%; border-collapse:collapse; font-size:13px; margin:10px 0 14px; }
+    th, td { text-align:left; padding:7px 9px; border-bottom:1px solid #222; }
+    th { color:var(--muted); font-weight:600; }
+    .mock { background:#080808; border:1px solid #333; padding:10px; margin-top:10px; font-size:12px; }
+    .mock .btn { display:flex; justify-content:space-between; border:1px solid #666; padding:5px 8px; margin-top:6px; background:#111; }
+    .mock .btn.hot { border-color:#e07030; background:#160e0a; }
+    .good { color:var(--good); } .mid { color:var(--gold); } .bad { color:var(--bad); }
+    .controls { display:flex; flex-wrap:wrap; gap:10px; margin:10px 0 14px; align-items:center; }
+    .controls button { background:#111; border:1px solid #555; color:var(--text); padding:5px 10px; cursor:pointer; font:inherit; }
+    .controls button:hover { border-color:#fff; }
+    label { display:block; font-size:12px; color:var(--muted); margin:8px 0 2px; }
+    input[type=range] { width:100%; }
+    canvas { width:100%; height:220px; background:#050505; border:1px solid #2a2a2a; display:block; }
+  </style>
+</head>
+<body>
+  <h1>0.21.0-shop — Manufacturing Spread, S-Curve Odds &amp; Mid Bay Refurb</h1>
+  <div class="meta">Status: Locked &amp; Built · Previous: 0.20.3-tidy · Next: 0.22.0-nose · Save version: 1</div>
+
+  <h2>1. Locked Rules</h2>
+  <div class="card">
+    <p>Early SNs leave Starfactory with wider manufacturing spread. Mid Bay Checks return wider bands and let you decide whether to roll out or pay for a one-time <b>Shop Refurb</b> that brings a weak part up to the current factory card and records manufacturing data.</p>
+    <p>Every pad test (Cryo proof, Tanking, Static fire) and every hop altitude (25 m, 50 m, 150 m) resolves on a <b>non-linear S-curve</b> seeded by the save. Above the target, failure risk drops steeply rather than vanishing overnight. Every button shows an honest probability or interval computed strictly from player-known readings (zero information leak). Scrubs never spend the roll counter and never damage hardware.</p>
+  </div>
+
+  <h2>2. Interactive S-Curve &amp; Spread Simulator</h2>
+  <div class="grid2">
+    <div class="card">
+      <div class="controls">
+        <button type="button" onclick="preset(6.2,0,25)">SN1 Start</button>
+        <button type="button" onclick="preset(6.5,18,50)">SN3 Mid</button>
+        <button type="button" onclick="preset(6.9,45,25)">SN7 Mature (25 m)</button>
+        <button type="button" onclick="preset(6.9,45,150)">SN7 Mature (150 m)</button>
+      </div>
+      <label>Tank rating (bar): <b id="lbl-val" class="mono">6.2</b> (gate 5.5 hopper / 6.5 tank)</label>
+      <input id="sl-val" type="range" min="4.5" max="7.5" step="0.1" value="6.2" oninput="drawCurve()" />
+      <label>Manufacturing Data (0–60): <b id="lbl-data" class="mono">0</b></label>
+      <input id="sl-data" type="range" min="0" max="60" step="1" value="0" oninput="drawCurve()" />
+      <label>Altitude mode: <b id="lbl-alt" class="mono">25 m</b></label>
+      <input id="sl-alt" type="range" min="0" max="2" step="1" value="0" oninput="drawCurve()" />
+      <p id="sim-readout" class="mono" style="margin-top:12px;"></p>
+    </div>
+    <div class="card">
+      <canvas id="curve" width="520" height="220"></canvas>
+    </div>
+  </div>
+
+  <h2>3. UI Options Side-by-Side (Locked Picks)</h2>
+  <div class="grid3">
+    <div class="card picked">
+      <h3>Starfactory — Option A <span class="badge">ESCOLHIDA</span></h3>
+      <p>Compact 2-line per system card inside <b>Next SN</b>: current card → target on line 1, and live <code>Spread ±X · Data N</code> on line 2.</p>
+      <div class="mock">
+        <div><b>Tank</b> 6.2 → 6.8 bar</div>
+        <div class="mid mono">Spread ±0.6 bar · Data 0</div>
+        <div style="margin-top:6px;"><b>Plumbing</b> 0.55 → 0.40 kg/min</div>
+        <div class="mid mono">Spread ±0.30 kg/min · Data 4</div>
+      </div>
+    </div>
+    <div class="card picked">
+      <h3>Mid Bay / Rocket Sheet — Option A <span class="badge">ESCOLHIDA</span></h3>
+      <p>Clean parts table. When a checked part has no damage but sits below/across target, the button switches to a gold-bordered <b>Refurb (cost)</b> with an inline note.</p>
+      <div class="mock">
+        <div><b>Tank</b> · 5.2 to 7.2 bar · Gate 5.5 bar</div>
+        <div class="btn"><span>Improves build + data (16 money, 4 days)</span><b class="mid">Refurb (16)</b></div>
+      </div>
+    </div>
+    <div class="card picked">
+      <h3>Orbital Pad — Option C <span class="badge">ESCOLHIDA</span></h3>
+      <p>Live odds intervals appear right inside the altitude buttons and pad test cards. Only systems lowering odds or widening uncertainty list below.</p>
+      <div class="mock">
+        <div class="btn"><span>25 m</span><b class="good mono">78–92%</b></div>
+        <div class="btn"><span>50 m</span><b class="mid mono">58–79%</b></div>
+        <div class="btn hot"><span>Hop 25 m · 78–92%</span><span>No money</span></div>
+        <div style="margin-top:6px;color:#9a9a9a;">Landing: 81–94% (unproven band).</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>4. Mid Bay Bands &amp; Manufacturing Spread</h2>
+  <table>
+    <thead><tr><th>System</th><th>Initial Spread → Min</th><th>Check 1 Band</th><th>Check 2 Band</th><th>S-Curve Scale</th></tr></thead>
+    <tbody>
+      <tr><td>Tank (bar)</td><td class="mono">±0.6 → ±0.1</td><td class="mono">2.0 bar</td><td class="mono">0.8 bar</td><td class="mono">0.45 bar</td></tr>
+      <tr><td>Plumbing (kg/min)</td><td class="mono">±0.30 → ±0.05</td><td class="mono">1.20 kg/min</td><td class="mono">0.45 kg/min</td><td class="mono">0.25 kg/min</td></tr>
+      <tr><td>Raptor (kN)</td><td class="mono">±24 → ±4</td><td class="mono">140 kN</td><td class="mono">50 kN</td><td class="mono">22 kN</td></tr>
+      <tr><td>Landing (m/s)</td><td class="mono">±0.6 → ±0.1</td><td class="mono">2.4 m/s</td><td class="mono">1.0 m/s</td><td class="mono">0.45 m/s</td></tr>
+    </tbody>
+  </table>
+
+  <h2>5. Critic Design — Review &amp; Locked Specification</h2>
+  <div class="card">
+    <p><b>1. Zero Information Leak:</b> The UI computes <code>[P_min, P_max]</code> exclusively from <code>playerKnownRange</code> (<code>buildMin/buildMax</code> at build time, narrowed by Mid Bay Checks or pad test readings). The secret built rating is used only when resolving a test or hop.</p>
+    <p><b>2. S-Curve on Pad Tests:</b> Cryo proof, Tanking, and Static fire all show their odds interval before commit. Failing Cryo proof below the gate bursts the tank (scrap); failing on the S-curve tail while above the gate causes repairable weld damage (+0.4 bar) and returns the SN to Mid Bay. Failed Tanking causes repairable seal damage (+0.3 kg/min) and returns to Mid Bay.</p>
+    <p><b>3. Anti-Reload &amp; Pure Checks:</b> <code>fireCheck()</code> never mutates <code>G.rollCount</code>. <code>hopOutcome()</code> peeks the seeded roll and <code>finishHop()</code> commits the increment, so mid-hop reloads never advance the seed. Scrubs never touch <code>G.rollCount</code>.</p>
+    <p><b>4. Priced Mid Bay Shop Refurb (1 per system per SN, after Check):</b></p>
+    <table>
+      <thead><tr><th>System</th><th>Money Cost</th><th>Bay Days</th><th>Data Written</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td>Tank</td><td class="mono">16 money</td><td class="mono">4 days</td><td class="mono">+3</td><td>Brings tank rating up to current factory card</td></tr>
+        <tr><td>Plumbing</td><td class="mono">10 money</td><td class="mono">2 days</td><td class="mono">+3</td><td>Brings leak rate down to current factory card</td></tr>
+        <tr><td>Raptor</td><td class="mono">18 money</td><td class="mono">2 days (1 at Pad L2)</td><td class="mono">+3</td><td>Brings thrust up to current factory card</td></tr>
+        <tr><td>Landing</td><td class="mono">12 money</td><td class="mono">3 days</td><td class="mono">+3</td><td>Brings landing rating up to current factory card</td></tr>
+      </tbody>
+    </table>
+    <p><b>5. Scope Guard:</b> Dead-yard bridge round stays out of <code>0.21.0-shop</code> to keep one feature per row. Save stays <code>version: 1</code> with clean migration defaults for <code>0.20.3-tidy</code> saves.</p>
+  </div>
+
+  <script>
+    const ALTS = [25, 50, 150];
+    function prob(val, gate, data, alt) {
+      const z = (val - gate) / 0.45;
+      const raw = 1 / (1 + Math.exp(-(1.5 + 2.2 * z)));
+      const base = alt === 25 ? 0.92 : alt === 50 ? 0.84 : 0.78;
+      const gain = alt === 25 ? 0.004 : alt === 50 ? 0.0032 : 0.003;
+      const ceil = Math.min(1, base + data * gain);
+      let p = raw * ceil;
+      if (ceil >= 0.995 && (val - gate) >= 0.27) p = 1;
+      return Math.max(0.05, Math.min(1, p));
+    }
+    function preset(v, d, a) {
+      document.getElementById("sl-val").value = v;
+      document.getElementById("sl-data").value = d;
+      document.getElementById("sl-alt").value = ALTS.indexOf(a);
+      drawCurve();
+    }
+    function drawCurve() {
+      const val = parseFloat(document.getElementById("sl-val").value);
+      const data = parseInt(document.getElementById("sl-data").value, 10);
+      const alt = ALTS[parseInt(document.getElementById("sl-alt").value, 10)];
+      const gate = alt === 150 ? 6.5 : 5.5;
+      const sp = Math.max(0.1, +(0.6 - 0.5 * Math.min(1, data / 60)).toFixed(2));
+      document.getElementById("lbl-val").textContent = val.toFixed(1);
+      document.getElementById("lbl-data").textContent = data;
+      document.getElementById("lbl-alt").textContent = alt + " m";
+      const pLo = Math.round(prob(val - sp, gate, data, alt) * 100);
+      const pHi = Math.round(prob(val + sp, gate, data, alt) * 100);
+      const pAct = Math.round(prob(val, gate, data, alt) * 100);
+      document.getElementById("sim-readout").innerHTML =
+        `Spread: ±${sp} bar · Visible interval: <b class="good">${pLo === pHi ? pHi + "%" : pLo + "–" + pHi + "%"}</b> · Exact at ${val.toFixed(1)} bar: <b>${pAct}%</b>`;
+      const c = document.getElementById("curve"), g = c.getContext("2d");
+      g.clearRect(0, 0, c.width, c.height);
+      const xOf = (x) => 40 + ((x - 4.5) / 3.0) * (c.width - 60);
+      const yOf = (y) => c.height - 26 - y * (c.height - 44);
+      g.strokeStyle = "#222"; g.beginPath();
+      for (let p = 0; p <= 1; p += 0.25) { g.moveTo(40, yOf(p)); g.lineTo(c.width - 20, yOf(p)); }
+      g.stroke();
+      g.strokeStyle = "#e10600"; g.setLineDash([4, 4]); g.beginPath();
+      g.moveTo(xOf(gate), 14); g.lineTo(xOf(gate), c.height - 26); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = "#3dd68c"; g.lineWidth = 2; g.beginPath();
+      for (let x = 4.5; x <= 7.5; x += 0.05) {
+        const y = prob(x, gate, data, alt);
+        if (x === 4.5) g.moveTo(xOf(x), yOf(y)); else g.lineTo(xOf(x), yOf(y));
+      }
+      g.stroke();
+      g.fillStyle = "#c4a15a"; g.beginPath();
+      g.arc(xOf(val), yOf(prob(val, gate, data, alt)), 5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#9a9a9a"; g.font = "11px ui-monospace,monospace";
+      g.fillText("Gate " + gate + " bar", xOf(gate) + 5, 24);
+      g.fillText("100%", 6, yOf(1) + 4); g.fillText("50%", 10, yOf(0.5) + 4); g.fillText("0%", 16, yOf(0) + 4);
+    }
+    drawCurve();
+  </script>
+</body>
+</html>
