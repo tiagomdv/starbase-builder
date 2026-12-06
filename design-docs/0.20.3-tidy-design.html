@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0.20.3-tidy · design — starbase-builder</title>
+  <style>
+    :root {
+      --bg: #1c2118; --panel: #2a2218; --panel2: #221c14; --border: #5a4830;
+      --text: #e8d9b0; --muted: #a89878; --accent: #d4a84b; --link: #e8c56a; --code: #c4e08a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; line-height: 1.55; }
+    .wrap { max-width: 1340px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+    .doc-hero { background: var(--panel); border: 1px solid var(--border); border-radius: 0.85rem; padding: 1.15rem 1.25rem 1.25rem; margin-bottom: 1.25rem; }
+    .doc-hero h1 { font-size: 1.55rem; font-weight: 650; color: #f5edd8; margin: 0.35rem 0 0.4rem; }
+    .doc-hero .lede { margin: 0; font-size: 0.9rem; color: var(--muted); max-width: 62rem; }
+    .role { margin: 0 0 12px; padding: 12px 14px; background: #24180f; color: #f4ead8; border-left: 6px solid #c45c26; font: 15px/1.45 system-ui, sans-serif; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #3a2e20; color: #e8c56a; border: 1px solid #6a5638; }
+    .tag.muted { background: #1e1a14; color: var(--muted); border-color: #4a3c28; }
+    .toc { background: var(--panel); border: 1px solid var(--border); border-radius: 0.65rem; padding: 0.6rem 0.85rem; margin-bottom: 1rem; font-size: 0.8rem; }
+    .toc a { color: var(--link); text-decoration: none; margin-right: 0.85rem; white-space: nowrap; }
+    h2 { font-size: 1.12rem; color: #f5edd8; margin: 1.7rem 0 0.65rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); scroll-margin-top: 0.75rem; }
+    h3 { font-size: 0.95rem; color: var(--accent); margin: 0.9rem 0 0.4rem; }
+    p, li { font-size: 0.9rem; max-width: 62rem; }
+    p { margin: 0.45rem 0 0.7rem; }
+    ul { margin: 0.35rem 0 0.75rem; padding-left: 1.35rem; }
+    li { margin: 0.28rem 0; }
+    code { font-family: ui-monospace, Menlo, monospace; color: var(--code); font-size: 0.86em; }
+    strong { color: #f5edd8; }
+    figure.look { margin: 0 0 1.35rem; }
+    figcaption { font-size: 0.82rem; color: var(--muted); margin-top: 0.45rem; max-width: 68rem; }
+    figcaption p { margin: 0.28rem 0; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 980px) { .pair { grid-template-columns: 1fr; } }
+    table.d { width: 100%; max-width: 64rem; border-collapse: collapse; font-size: 0.86rem; margin: 0.4rem 0 1rem; }
+    table.d th { text-align: left; color: var(--muted); font-weight: 500; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--border); }
+    table.d td { padding: 6px 10px 6px 0; border-bottom: 1px solid #3a3022; vertical-align: top; }
+    table.d td.n { font-family: ui-monospace, Menlo, monospace; color: var(--code); white-space: nowrap; }
+    .footer-note { color: var(--muted); font-size: 0.82rem; margin-top: 2rem; max-width: 62rem; }
+    .mock { background: #0a0a0a; border: 1px solid #333; color: #f2f2f2; font-family: system-ui, sans-serif; line-height: 1.3; }
+    .mock-top { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 10px; border-bottom: 1px solid #2a2a2a; }
+    .mock-top .title { font-size: 18px; font-weight: 650; }
+    .mock-top .sub { font-size: 12px; color: #9a9a9a; margin-left: 8px; }
+    .mock-top .x { font-size: 12px; color: #9a9a9a; }
+    .split-fleet { display: grid; grid-template-columns: 1fr 1.15fr; min-height: 300px; }
+    .split-col { padding: 14px 16px; }
+    .split-col + .split-col { border-left: 1px solid #2a2a2a; background: #0d0d0d; }
+    .col-head { font: 600 11px ui-monospace, Menlo, monospace; color: #c4a15a; border-bottom: 1px solid #333; padding-bottom: 4px; margin-bottom: 10px; }
+    .f-card { border: 1px solid #f2f2f2; padding: 9px 10px; margin-bottom: 8px; background: #0a0a0a; }
+    .f-card .nm { font-size: 15px; font-weight: 650; }
+    .f-card .meta { font-size: 12px; color: #9a9a9a; margin-top: 2px; }
+    .past-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid #1f1f1f; }
+    .past-row .nm { font-size: 14px; font-weight: 650; color: #d8d8d8; }
+    .past-row .tag-out { font: 600 11px ui-monospace, Menlo, monospace; color: #9a9a9a; }
+    .past-row .tag-out.scrap { color: #e10600; }
+    .past-row .why { grid-column: 1 / -1; font-size: 12px; color: #9a9a9a; }
+    .ledger-wrap { padding: 0 16px 14px; min-height: 300px; }
+    .ledger-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    .ledger-tbl th { font: 600 11px ui-monospace, Menlo, monospace; color: #c4a15a; text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid #333; }
+    .ledger-tbl td { padding: 8px 8px 8px 0; border-bottom: 1px solid #1f1f1f; vertical-align: top; }
+    .ledger-tbl td.sn { font-weight: 650; color: #f2f2f2; white-space: nowrap; }
+    .ledger-tbl td.mono { font-family: ui-monospace, Menlo, monospace; color: #c8c8c8; white-space: nowrap; }
+    .ledger-tbl td.live { color: #3dd68c; font-weight: 600; }
+    .ledger-tbl td.scrap { color: #e10600; }
+    .ledger-tbl td.ret { color: #9a9a9a; }
+    .bar-demo { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid #2a2a2a; background: #050505; }
+    .bar-btn { background: #0e0e0e; border: 1px solid #8a8a8a; color: #e6e6e6; font-size: 13px; font-weight: 650; padding: 5px 12px; }
+    .bar-btn.hi { border-color: #f2f2f2; color: #fff; }
+    .bar-log { font: 11px ui-monospace, Menlo, monospace; color: #9a9a9a; margin-left: 6px; }
+    .rewrite { background: #14110c; border: 1px solid var(--border); padding: 12px 14px; border-radius: 6px; }
+    .rewrite h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .rewrite.after { background: #161d14; border-color: #46603c; }
+    .rewrite.after h4 { color: #9fd08a; }
+    .rewrite p { margin: 0 0 6px; font-size: 13px; color: #e8e0cf; }
+    .rewrite p:last-child { margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="doc-hero">
+      <div class="meta-row">
+        <span class="tag">0.20.3-tidy</span>
+        <span class="tag">Design · 2026-12-06</span>
+        <span class="tag muted">SN record · Local CSS · Dead code · Human docs</span>
+      </div>
+      <h1>Keep the SN record, drop the CDN, clear dead code, and clean up the docs</h1>
+      <p class="lede">This pass stabilizes the live <code>0.20.2-load</code> slice before <code>0.21.0-shop</code> adds new mechanics. No flight, purse, tank, or test rule changes.</p>
+    </header>
+    <div class="role">The bridge round is out. This row covers four things: a visible SN record, local styles inside <code>index.html</code>, removing unreachable code, and rewriting robotic prose in the project docs.</div>
+    <nav class="toc">
+      <a href="#pick">How to pick</a>
+      <a href="#locked">Locked</a>
+      <a href="#record">Short SN record</a>
+      <a href="#css">Local CSS</a>
+      <a href="#dead">Unreachable code</a>
+      <a href="#docs">Documentation review</a>
+      <a href="#picks">Picks</a>
+      <a href="#critic">Critic (design)</a>
+      <a href="#critic-build">Critic (builder)</a>
+    </nav>
+
+    <h2 id="pick">How to pick</h2>
+    <p>Pick one layout for the short SN record: <strong>Option A (Split Fleet window)</strong> or <strong>Option B (Program ledger)</strong>. Everything else on this page is a scope list to confirm before the builder starts.</p>
+
+    <h2 id="locked">Locked</h2>
+    <ul>
+      <li><strong>No bridge round.</strong> The dead-yard bridge is dropped from this row.</li>
+      <li><strong>No rule changes.</strong> The four systems, cryo proof, tanking, static fire, hops, fuel loads, and goals stay identical to <code>0.20.2-load</code>.</li>
+      <li><strong>Save stays version 1.</strong> Existing saves load cleanly. Each vehicle gets one optional string field, <code>endNote</code>, written when it is lost or retired. Old saves with no <code>endNote</code> fall back to "Retired" or "Scrap".</li>
+      <li><strong>Single HTML file.</strong> <code>index.html</code> keeps all styles inline and stops loading Tailwind from a CDN.</li>
+      <li><strong>Keep future-phase stubs.</strong> Dormant Phase 4 (Falcon/RP-1) and <code>0.22.0-nose</code> (10 km hop) paths stay in place so later rows do not have to rebuild them from scratch.</li>
+    </ul>
+
+    <h2 id="record">Short SN record</h2>
+    <p>The save already keeps every lost and retired rocket inside <code>G.fleet</code>, and the rocket sheet already renders a read-only view for scrapped vehicles. Right now, <code>renderFleetList()</code> hides them. Both options below expose that history and open the read-only rocket sheet when you click a past SN.</p>
+    <div class="pair">
+      <figure class="look">
+        <h3>Option A · Split Fleet window</h3>
+        <div class="mock">
+          <div class="mock-top">
+            <div><span class="title">Fleet</span><span class="sub">1 active · 3 past</span></div>
+            <span class="x">Close</span>
+          </div>
+          <div class="split-fleet">
+            <div class="split-col">
+              <div class="col-head">Active</div>
+              <div class="f-card"><div class="nm">SN4</div><div class="meta">Ready on the mount · fit · 1 hop</div></div>
+            </div>
+            <div class="split-col">
+              <div class="col-head">Past SNs</div>
+              <div class="past-row"><span class="nm">SN3</span><span class="tag-out">Retired</span><span class="why">Tank · 1 soft hop · leak reached 0.6 kg/min</span></div>
+              <div class="past-row"><span class="nm">SN2</span><span class="tag-out scrap">Scrap</span><span class="why">Hopper · burst in cryo proof at 5.3 bar</span></div>
+              <div class="past-row"><span class="nm">SN1 Starhopper</span><span class="tag-out">Retired</span><span class="why">Hopper · 2 soft hops · returned 7 steel</span></div>
+            </div>
+          </div>
+        </div>
+        <figcaption><p><strong>What it is:</strong> The existing Fleet button opens a wider two-column window. Active rockets sit on the left; past rockets sit on the right in reverse order.</p><p><strong>What you do:</strong> Click any active or past row to open its rocket sheet. No new button is added to the main screen.</p></figcaption>
+      </figure>
+      <figure class="look">
+        <h3>Option B · Program ledger</h3>
+        <div class="mock">
+          <div class="mock-top">
+            <div><span class="title">SN Record</span><span class="sub">4 vehicles built</span></div>
+            <span class="x">Close</span>
+          </div>
+          <div class="ledger-wrap">
+            <table class="ledger-tbl">
+              <thead><tr><th>SN</th><th>Shape</th><th>Hops</th><th>Status</th><th>Note</th></tr></thead>
+              <tbody>
+                <tr><td class="sn">SN1 Starhopper</td><td>Hopper</td><td class="mono">2</td><td class="ret">Retired</td><td>Opened 50 m and 150 m permits</td></tr>
+                <tr><td class="sn">SN2</td><td>Hopper</td><td class="mono">0</td><td class="scrap">Scrap</td><td>Burst in cryo proof at 5.3 bar</td></tr>
+                <tr><td class="sn">SN3</td><td>Tank</td><td class="mono">1</td><td class="ret">Retired</td><td>First tank landing; retired for 7 steel</td></tr>
+                <tr><td class="sn">SN4</td><td>Tank</td><td class="mono">1</td><td class="live">Active</td><td>Ready on the mount</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="bar-demo"><span class="bar-btn">Wiki</span><span class="bar-btn hi">Record</span><span class="bar-log">SN4 is ready on the mount.</span></div>
+        </div>
+        <figcaption><p><strong>What it is:</strong> Fleet stays strictly for active rockets. A new <strong>Record</strong> button sits beside Wiki in the footer and opens a chronological table of every SN ever built.</p><p><strong>What you do:</strong> Read the whole program top to bottom, or click any SN row to inspect its final readings on the rocket sheet.</p></figcaption>
+      </figure>
+    </div>
+
+    <h2 id="css">Local CSS inside <code>index.html</code></h2>
+    <p>Removing <code>&lt;script src="https://cdn.tailwindcss.com"&gt;&lt;/script&gt;</code> makes <code>index.html</code> work offline with zero external requests. Only 18 Tailwind utility classes are used on active elements.</p>
+    <table class="d">
+      <thead><tr><th>Location in <code>index.html</code></th><th>Tailwind classes used</th><th>Replacement in local <code>&lt;style&gt;</code></th></tr></thead>
+      <tbody>
+        <tr><td><code>body</code>, main flex shell, <code>#map-wrap</code></td><td class="n">flex flex-col flex-1 h-full min-h-0</td><td>Explicit flex layout classes in <code>&lt;style&gt;</code>.</td></tr>
+        <tr><td><code>header</code>, <code>#land</code>, <code>#readout</code>, <code>footer</code></td><td class="n">shrink-0 z-20 border-y-0 border-l-0 border-r-0 border-x-0 border-b-0</td><td>Dedicated panel rules on <code>#land</code>, <code>#readout</code>, and footer.</td></tr>
+        <tr><td>Header counters</td><td class="n">tabular-nums</td><td><code>font-variant-numeric: tabular-nums;</code></td></tr>
+        <tr><td><code>#log</code></td><td class="n">px-3 py-1.5 h-28 overflow-y-auto flex-1</td><td>Direct rules on <code>#log</code> (<code>height: 7rem; padding: 6px 12px; overflow-y: auto; flex: 1;</code>).</td></tr>
+        <tr><td>Map chips and zoom buttons</td><td class="n">rounded px-2 py-1 text-xs</td><td>Direct rules on <code>#map-chips button, #map-zoom button</code>.</td></tr>
+        <tr><td>Base reset (Tailwind Preflight)</td><td class="n">button, p, h2, h3 defaults</td><td>Small reset for <code>button { font: inherit; }</code> and heading margins so nothing shifts.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="dead">Unreachable code to remove</h2>
+    <table class="d">
+      <thead><tr><th>Area</th><th>Remove</th><th>Keep (still used or reserved)</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Static-fire modal</strong></td><td><code>#event-stage</code> HTML and CSS, <code>#event-skip</code> button, <code>eventCanvas</code>, <code>openEvent</code>, <code>closeEvent</code>, <code>resizeEventCanvas</code>, <code>updateEvent</code>, <code>drawEvent</code>, <code>drawEventRange</code>, <code>drawCloseupRocket</code>, <code>drawPlume</code>, and dead <code>G.event</code> checks.</td><td><code>Escape</code> key shortcut calling <code>finishFire()</code> while a map static fire runs.</td></tr>
+        <tr><td><strong>Free building placement</strong></td><td><code>G.placeType</code>, <code>G._hover</code>, <code>#btn-x</code> (Cancel placing), <code>placeBuilding()</code>, <code>#map.placing</code>, and placement branches in <code>renderInspector</code>, <code>draw</code>, and pointer handlers.</td><td><code>buyPlot()</code> and <code>canPlace()</code> (still called by <code>buyPlot</code>).</td></tr>
+        <tr><td><strong>Unused map helpers &amp; data</strong></td><td><code>drawPlots</code>, <code>drawBeachShelf</code>, <code>beachShelf</code>, <code>pointInRing</code>, <code>fillRings</code>, <code>strokeRings</code>, <code>traceRing</code>, <code>strokeScreen</code>, <code>fillProjected</code>, <code>frontPoint</code>, <code>toScreen</code>, <code>metersOnScreen</code>, <code>cellZone</code>; unused arrays <code>TRACT</code>, <code>YARD</code>, <code>LAGOON</code>, <code>SOUTH_BAY</code>, <code>CHANNEL</code>, <code>COAST_ROAD</code>, <code>RIVER</code>, <code>SHORE</code>.</td><td><code>GEO_RINGS</code>, <code>COUNTRIES</code>, <code>coastLimit</code>, <code>drawTractLines</code>, <code>drawFlatLand</code>, <code>drawGlobe</code>, <code>hopMark</code>.</td></tr>
+        <tr><td><strong>Unused CSS</strong></td><td><code>[class*="text-amber"]</code>, <code>.bay-slot</code>, <code>.swatch</code>, <code>.obj-done</code>, <code>.act.stop</code>, <code>.act.up</code>, <code>.sec</code>, <code>.facts</code>, <code>.calls</code>, <code>.call</code>, <code>.spec</code>, <code>.sheet-actions</code>, <code>#insp-acts .trio</code>, <code>#insp-acts .quad</code>.</td><td>All active layout, sheet, wiki, fleet, goal, and hop styles.</td></tr>
+        <tr><td><strong>Future-phase stubs</strong></td><td>Nothing removed here.</td><td>Dormant Phase 4 Falcon/RP-1 launch code and dormant <code>0.22.0-nose</code> 10 km watch.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="docs">Documentation writing review</h2>
+    <table class="d">
+      <thead><tr><th>File</th><th>What changes</th><th>Guardrail</th></tr></thead>
+      <tbody>
+        <tr><td><code>README.md</code></td><td>Break the Status wall into short, scannable bullets and smooth out phrasing.</td><td>Keep live release label and repo map intact.</td></tr>
+        <tr><td><code>AGENTS.md</code></td><td>Replace corporate/AI filler and em-dash piles with plain, direct rules.</td><td>Do not alter any rule, guardrail, or phase scope.</td></tr>
+        <tr><td><code>FUTURE_FEATURES.md</code></td><td>Group prose into clear sections and fix stale version numbers.</td><td>Keep every open feature and historical note accurate.</td></tr>
+        <tr><td><code>IMPLEMENTATION_LOG.md</code></td><td>Leave shipped version sections untouched; append <code>0.20.3-tidy</code>.</td><td>Never rewrite past shipped logs.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="picks">Picks</h2>
+    <p>Locked on 2026-12-06: <strong>Option A (Split Fleet window)</strong>; bridge round dropped.</p>
+
+    <h2 id="critic">Critic (design), 2026-12-06</h2>
+    <ul>
+      <li>Strip all <code>elEvent</code> and <code>#event-outcome</code> DOM writes from <code>startEventSF</code> and <code>updateFire</code> when removing <code>#event-stage</code>.</li>
+      <li>Show "is retired" instead of "is scrap" on the rocket sheet when <code>v.retired</code> is true.</li>
+      <li>Write <code>v.endNote</code> across all five exit paths (cryo proof burst, bay test to burst, hop tank loss, hop leg crush, and retire) and persist it in save/load and <code>snap()</code>.</li>
+      <li>Widen <code>.fleet-panel</code> to <code>min(740px, 100%)</code> and stack columns below <code>640px</code>.</li>
+      <li>Add a minimal base CSS reset to replace Tailwind Preflight.</li>
+      <li>Update the writing guide in <code>AGENTS.md</code> and fix stale version numbers in <code>FUTURE_FEATURES.md</code>.</li>
+    </ul>
+
+    <h2 id="critic-build">Critic (builder), 2026-12-06</h2>
+    <p>Audited the generated <code>0.20.3-tidy</code> bundle against the locked design and fixed four issues in v2:</p>
+    <ul>
+      <li><strong>Leftover dead CSS removed:</strong> Stripped <code>.act.stop</code>, <code>.act.up</code>, <code>.sec</code>, <code>.facts</code>, <code>.calls</code>, <code>.call</code>, <code>.spec</code>, and <code>.sheet-actions</code> that were still sitting in <code>index.html</code>.</li>
+      <li><strong>Dead pointermove math removed:</strong> Dropped the now-unused <code>syncCamFromGeo()</code> and <code>w = screenToWorld(...)</code> calls in <code>pointermove</code>.</li>
+      <li><strong>Full design doc restored:</strong> Restored the Local CSS, Unreachable code, and Documentation review tables inside <code>design-docs/0.20.3-tidy-design.html</code>.</li>
+      <li><strong>Em-dash cleanup in docs:</strong> Removed em-dash overuse across <code>README.md</code>, <code>AGENTS.md</code>, and <code>FUTURE_FEATURES.md</code> so the prose reads naturally.</li>
+    </ul>
+    <p><strong>Verified clean:</strong> Zero Tailwind CDN links or utility classes left in <code>index.html</code>, zero missing <code>getElementById</code> targets, zero leftover dead references (<code>elEvent</code>, <code>G.event</code>, <code>G.placeType</code>, <code>#btn-x</code>, <code>#event-skip</code>), and save stays version 1.</p>
+  </div>
+</body>
+</html>
