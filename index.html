@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>Starbase Builder</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <script src="geo-land.js"></script>
   <script src="design-docs/countries.js"></script>
   <style>
@@ -14,6 +13,14 @@
       --good: #3dd68c; --bad: #e10600;
     }
     * { box-sizing: border-box; }
+    button { font: inherit; color: inherit; }
+    p, h2, h3 { margin: 0; }
+    canvas, svg { display: block; }
+    .app-shell { display: flex; flex-direction: column; height: 100%; }
+    .app-main { display: flex; flex: 1; min-height: 0; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .app-foot { display: flex; align-items: stretch; flex-shrink: 0; border-left: 0; border-right: 0; border-bottom: 0; }
+    #map-chips button, #map-zoom button { border-radius: 4px; padding: 4px 8px; font-size: 12px; line-height: 1.3; cursor: pointer; }
     html, body { height: 100%; margin: 0; overflow: hidden; touch-action: none; }
     body {
       font-family: system-ui, -apple-system, Segoe UI, sans-serif;
@@ -27,6 +34,8 @@
       min-height: 84px;
       padding: 10px 12px;
       box-sizing: border-box;
+      flex-shrink: 0;
+      z-index: 20;
     }
     #sky-label { font-size: 20px; line-height: 1; font-weight: 650; }
     #wind-label { font-size: 13px; color: #c8c8c8; margin-top: 4px; }
@@ -67,7 +76,6 @@
     .ui-btn:hover:not(:disabled) { background: #161616; border-color: #666; }
     .ui-btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .ui-btn.active { background: #140404; border-color: var(--accent); }
-    [class*="text-amber"] { color: #f2f2f2 !important; }
     .ui-btn.good { background: #1a2e14; border-color: #3d6e34; color: var(--good); }
     .ui-btn.danger { background: #2a1414; border-color: #8a4040; color: #e8a0a0; }
     .plot-owned { font-size: 11px; color: #c8c8c8; margin-bottom: 8px; }
@@ -102,19 +110,6 @@
     .bldg .stat .n { font-size: 32px; line-height: 0.95; font-weight: 650; color: #f2f2f2; }
     .bldg .stat .s { font-size: 12px; color: #c8c8c8; margin-top: 4px; }
     .bldg .wait { font-size: 12px; color: #c8c8c8; margin-top: 8px; }
-    .bay-slot {
-      display: block; width: 100%; text-align: left; margin-top: 8px; cursor: pointer;
-      background: #0e0e0e; border: 1px solid #333; color: #f2f2f2; padding: 8px 10px 10px;
-    }
-    .bay-slot.sel { border-color: #f2f2f2; }
-    .bay-slot.empty { cursor: default; }
-    .bay-slot.empty .n { color: #444; }
-    .bay-slot .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-    .bay-slot .name { font-size: 14px; font-weight: 650; }
-    .bay-slot .where { font-size: 10px; color: #9a9a9a; }
-    .bay-slot .n { font-size: 26px; line-height: 1; font-weight: 650; margin-top: 6px; }
-    .bay-slot .meter { height: 3px; background: #2a2a2a; margin-top: 8px; }
-    .bay-slot .meter i { display: block; height: 100%; background: #f2f2f2; }
     .act {
       display: block; width: 100%; text-align: left; cursor: pointer; margin-top: 10px;
       background: #0e0e0e; border: 1px solid #f2f2f2; color: #f2f2f2; padding: 10px;
@@ -122,16 +117,9 @@
     .act:hover:not(:disabled) { background: #161616; }
     .act:disabled { opacity: 0.4; cursor: not-allowed; }
     .act.quiet { border-color: #444; }
-    .act.stop { border-color: #444; border-left: 3px solid #e10600; }
     .act.build { border-color: #6a8ab0; background: #101418; }
-    .act.up { border-color: #c4a15a; background: #16140e; }
     .act.fire { border-color: #e07030; background: #160e0a; }
     .act.roll { border-color: #6a9a8a; background: #0e1412; }
-    .sec { margin-top: 16px; }
-    .sec .k { font-size: 10px; color: #9a9a9a; }
-    .facts { display: flex; gap: 16px; margin-top: 8px; }
-    .facts b { display: block; font-size: 22px; line-height: 1; font-weight: 650; color: #f2f2f2; }
-    .facts span { font-size: 11px; color: #9a9a9a; }
     .act .name { font-size: 14px; font-weight: 650; }
     .act .price { font-size: 26px; line-height: 1; font-weight: 650; margin-top: 6px; }
     .act .unit { font-size: 11px; color: #9a9a9a; }
@@ -177,66 +165,11 @@
     .ship .tag.mid { fill: #c4a15a; }
     .ship .hit { cursor: pointer; }
     .plate.look .hit { pointer-events: none; }
-    .calls {
-      height: min(460px, 54vh); min-height: 320px;
-      display: grid; grid-template-rows: 2.4fr 0.95fr 1.15fr; align-items: center;
-    }
-    .call {
-      position: relative; display: block; width: 100%; text-align: left;
-      background: transparent; border: 0; color: inherit; font: inherit;
-      padding: 0 0 0 18px; cursor: pointer; appearance: none;
-    }
-    .call::before {
-      content: ""; position: absolute; left: 0; top: 50%; width: 12px; height: 1px; background: #444;
-    }
-    div.call { cursor: default; }
-    button.call:disabled { cursor: default; }
-    button.call:disabled .job { opacity: 0.4; }
-    button.call:hover:not(:disabled) b { color: #ffffff; }
-    .call b { display: block; font-size: 16px; font-weight: 650; }
-    .call em { display: block; margin-top: 3px; font-style: normal; font-size: 13px; color: #c8c8c8; }
-    .call.low em { color: #e10600; }
-    .call.mid em { color: #c4a15a; }
-    .call .job { margin-top: 4px; font-size: 12px; color: #9a9a9a; }
-    .call.hot::before { background: #e10600; width: 22px; }
-    .call.hot .job { color: #f2f2f2; }
-    .call.stage { align-self: start; }
-    .call.stage::before { top: 8px; }
-    .call .scale { margin-top: 8px; }
-    .call .scale svg { display: block; width: 100%; height: 54px; }
-    .call .read { font-size: 13px; color: #c8c8c8; margin-top: 4px; }
-    .call .jobs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .rocket-panel .call .jobs .act { margin-top: 0; flex: 1 1 140px; width: auto; }
-    .act.gold { border-color: #c4a15a; background: #16140e; }
-    .rocket-panel .miss { margin-top: 6px; font-size: 13px; color: #e10600; }
-    .rocket-panel .counts { display: flex; gap: 18px; margin-top: 8px; }
-    .rocket-panel .counts b { display: block; font-size: 32px; line-height: 0.9; font-weight: 650; }
-    .rocket-panel .counts .has { color: #e10600; }
-    .rocket-panel .counts span {
-      display: block; margin-top: 4px; font-size: 11px; color: #9a9a9a; font-weight: 500;
-    }
-    .rocket-panel .call .act { margin-top: 10px; }
-    .rocket-panel .call .act .line { margin-top: 6px; }
-    .spec {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 14px;
-      margin-top: 18px; padding-top: 14px; border-top: 1px solid #2a2a2a;
-    }
-    .spec b { display: block; font-size: 15px; font-weight: 650; color: #f2f2f2; }
-    .spec span { font-size: 10px; color: #9a9a9a; }
-    .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
-    .sheet-actions .act { margin-top: 0; padding: 8px 10px; }
-    .sheet-actions .act .name { font-size: 13px; }
-    .sheet-actions .act .price { font-size: 18px; margin-top: 4px; }
-    .sheet-actions .act.wide { grid-column: 1 / -1; }
     @media (max-width: 640px) {
       .plate { grid-template-columns: 1fr; }
-      .ship, .calls { height: auto; min-height: 0; }
-      .ship { height: 300px; }
-      .calls { grid-template-rows: auto; gap: 12px; }
-      .spec { grid-template-columns: 1fr 1fr; }
-      .sheet-actions { grid-template-columns: 1fr; }
+      .ship { height: 300px; min-height: 0; }
     }
-    #map-wrap { position: relative; min-width: 0; min-height: 0; background: #07141c; }
+    #map-wrap { flex: 1; position: relative; min-width: 0; min-height: 0; background: #07141c; }
     #map { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
     #map-chips, #map-zoom { position: absolute; z-index: 2; display: flex; gap: 6px; }
     #map-corner { position: absolute; left: 10px; top: 10px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
@@ -305,18 +238,28 @@
       background: rgba(0, 0, 0, 0.72); align-items: center; justify-content: center; padding: 16px;
     }
     #fleet-sheet.open { display: flex; }
-    .fleet-panel { width: min(440px, 100%); max-height: min(70vh, 560px); overflow-y: auto; background: #0a0a0a; color: #f2f2f2; padding: 28px 28px 22px; }
-    .fleet-panel .top { display: flex; justify-content: space-between; align-items: flex-start; }
-    .fleet-panel .left { font-size: 42px; line-height: 0.9; font-weight: 650; }
-    .fleet-panel .left span { display: block; font-size: 11px; color: #9a9a9a; font-weight: 500; margin-top: 6px; }
-    #fleet-close { background: transparent; border: 0; color: #9a9a9a; cursor: pointer; font-size: 11px; }
+    .fleet-panel { width: min(740px, 100%); max-height: min(76vh, 620px); overflow-y: auto; background: #0a0a0a; border: 1px solid #333; color: #f2f2f2; padding: 20px 22px 18px; }
+    .fleet-panel .top { display: flex; justify-content: space-between; align-items: baseline; }
+    .fleet-panel .left { font-size: 16px; line-height: 1.2; font-weight: 650; }
+    .fleet-panel .left span { display: inline-block; font-size: 12px; color: #9a9a9a; font-weight: 400; margin-left: 8px; }
+    #fleet-close { background: transparent; border: 0; color: #9a9a9a; cursor: pointer; font-size: 12px; }
     #fleet-close:hover { color: #f2f2f2; }
-    .fleet-row { display: block; width: 100%; text-align: left; background: transparent; border: 1px solid rgba(242, 242, 242, 0.55); color: #f2f2f2; cursor: pointer; margin-top: 10px; padding: 10px 12px; }
-    .fleet-row .name { font-size: 18px; font-weight: 650; }
-    .fleet-row .meta { font-size: 12px; color: #9a9a9a; margin-top: 2px; }
-    .fleet-row.sel { border-color: #f2f2f2; }
-    .fleet-row.sel .name { color: #f2f2f2; }
-    .fleet-empty { margin-top: 18px; font-size: 14px; color: #c8c8c8; }
+    .fleet-split { display: grid; grid-template-columns: 1fr 1.15fr; gap: 18px; margin-top: 12px; border-top: 1px solid #2a2a2a; padding-top: 12px; }
+    .fleet-col + .fleet-col { border-left: 1px solid #2a2a2a; padding-left: 18px; }
+    .fleet-row { display: block; width: 100%; text-align: left; background: transparent; border: 1px solid rgba(242, 242, 242, 0.55); color: #f2f2f2; cursor: pointer; margin-top: 8px; padding: 9px 11px; }
+    .fleet-row:hover { background: #141414; border-color: #f2f2f2; }
+    .fleet-row .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .fleet-row .name { font-size: 14px; font-weight: 650; }
+    .fleet-row .tag { font: 600 11px ui-monospace, Menlo, monospace; color: #9a9a9a; }
+    .fleet-row .tag.scrap { color: #e10600; }
+    .fleet-row .meta { font-size: 12px; color: #9a9a9a; margin-top: 3px; line-height: 1.35; }
+    .fleet-row.past { border-color: #2f2f2f; background: #0e0e0e; }
+    .fleet-row.sel { border-color: #f2f2f2; box-shadow: inset 3px 0 #e10600; }
+    .fleet-empty { margin-top: 10px; font-size: 13px; color: #9a9a9a; }
+    @media (max-width: 640px) {
+      .fleet-split { grid-template-columns: 1fr; }
+      .fleet-col + .fleet-col { border-left: 0; border-top: 1px solid #2a2a2a; padding-left: 0; padding-top: 12px; }
+    }
     #goal-sheet {
       position: fixed; inset: 0; z-index: 40; display: none;
       background: rgba(0, 0, 0, 0.72); align-items: center; justify-content: center; padding: 16px;
@@ -369,54 +312,18 @@
       border-right-color: #1a140e;
       border-bottom-color: #1a140e;
     }
-    #map.placing { cursor: crosshair; }
     #map.panning { cursor: grabbing; }
-    #log { font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.35; }
+    #log { flex: 1; height: 7rem; padding: 6px 12px; overflow-y: auto; font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.35; }
     #log .good { color: var(--good); }
     #log .warn { color: var(--accent); }
     #log .bad { color: var(--bad); }
     #log .info { color: var(--muted); }
     #log .log-roll { background: transparent; border: 1px solid currentColor; color: #f2f2f2; font: inherit; padding: 0 6px; margin-left: 6px; cursor: pointer; }
-    .swatch {
-      width: 0.85rem; height: 0.85rem; border-radius: 2px;
-      border: 1px solid rgba(0,0,0,0.35); display: inline-block;
-    }
-    .obj-done { color: var(--good); text-decoration: line-through; opacity: 0.85; }
     .bar-track {
       height: 6px; background: #1a1510; border-radius: 3px; overflow: hidden; margin-top: 4px;
     }
     .bar-track > i { display: block; height: 100%; background: linear-gradient(90deg, #6a8a40, #a8c86a); }
     .bar-track.bad > i { background: linear-gradient(90deg, #8a4040, #d07060); }
-    #event-stage {
-      position: fixed; inset: 0; z-index: 80; display: none; flex-direction: column;
-      background: rgba(8, 10, 12, 0.9); backdrop-filter: blur(4px);
-    }
-    #event-stage.open { display: flex; }
-    #event-stage .event-head {
-      flex-shrink: 0; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
-      padding: 0.65rem 1rem; border-bottom: 1px solid var(--border);
-      background: #050505;
-    }
-    #event-stage .event-head h2 {
-      margin: 0; font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; color: #f5edd8;
-    }
-    #event-stage .event-phase {
-      font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; color: var(--accent);
-    }
-    #event-stage .event-phase.fail { color: var(--bad); }
-    #event-stage .event-body {
-      flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0.5rem;
-    }
-    #event-canvas {
-      width: min(920px, 96vw); height: min(520px, 70vh); max-width: 100%;
-      border: 1px solid var(--border); border-radius: 8px; background: #0a0e14;
-      box-shadow: 0 12px 48px rgba(0,0,0,0.55);
-    }
-    #event-stage .event-foot {
-      flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
-      padding: 0.55rem 1rem 0.75rem; border-top: 1px solid var(--border);
-      background: #050505; font-size: 0.78rem; color: var(--muted);
-    }
     /* 0.11.0-screen: Land left, Inspector right, Day right. Hairline frames, mono numbers, no soft card grid. */
     .bar-left { justify-self: start; }
     .bar-mid { justify-self: center; }
@@ -426,8 +333,8 @@
       border-bottom: 1px solid #333; margin: 0 0 8px; padding-bottom: 4px;
     }
     .sh.sub { margin-top: 14px; }
-    #land { width: 13.5rem; }
-    #readout { width: 17.5rem; }
+    #land { width: 13.5rem; display: flex; flex-direction: column; flex-shrink: 0; min-height: 0; border-top: 0; border-bottom: 0; border-left: 0; }
+    #readout { width: 17.5rem; display: flex; flex-direction: column; flex-shrink: 0; min-height: 0; border-top: 0; border-bottom: 0; border-right: 0; }
     #land-scroll, #insp-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; }
     #inspector { font-size: 12px; }
     #inspector .note { color: #c8c8c8; font-size: 12px; }
@@ -560,10 +467,6 @@
     .bldg .wait { font-size: 12px; margin: 6px 0 0; }
     .bldg .stat .k { font-size: 12px; }
     .bldg .stat .n { font-size: 16px; }
-    .bay-slot .where { font-size: 12px; }
-    .bay-slot .n { font-size: 14px; }
-    .facts b { font-size: 14px; }
-    .facts span { font-size: 12px; }
     .slot { grid-template-columns: 1fr auto 82px; padding: 4px 7px; font-size: 14px; white-space: nowrap; }
     .slot .pc { font-size: 14px; }
     .slot .pc.w { font: 400 12px system-ui, sans-serif; color: #c8c8c8; }
@@ -592,12 +495,6 @@
     #insp-acts .duo { gap: 4px; margin-top: 0; }
     #insp-acts .duo .act { margin-top: 4px; padding: 3px 7px; }
     #insp-acts .duo.wide { grid-template-columns: 3fr 2fr; }
-    #insp-acts .trio { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
-    #insp-acts .trio .act { margin-top: 4px; padding: 3px 4px; }
-    #insp-acts .trio .act .l1 { justify-content: center; }
-    #insp-acts .quad { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 4px; }
-    #insp-acts .quad .act { margin-top: 4px; padding: 3px 4px; }
-    #insp-acts .quad .act .l1 { justify-content: center; }
     #insp-acts .act.on { border-color: #e10600; background: #140a0a; }
     #insp-acts .hop-fact { font-size: 12px; color: #9a9a9a; margin: 4px 0 0; line-height: 1.25; }
     #hop-count {
@@ -636,7 +533,6 @@
     #flight-panel .k { font-size: 11px; }
     #flight-panel .n { font-size: 16px; }
     #map-scale { font-size: 11px; }
-    #event-stage .event-phase, #event-stage .event-foot { font-size: 12px; }
     .restart-card p, .restart-acts button { font-size: 14px; }
     /* Rocket window: one parts table beside a 0.7 drawing, sized to fit 1280 by 800. */
     .rocket-panel { width: min(860px, 100%); }
@@ -707,9 +603,9 @@
     .strip .wl { margin-left: auto; }
   </style>
 </head>
-<body class="flex flex-col h-full">
+<body class="app-shell">
 
-  <header class="resource-bar shrink-0 z-20">
+  <header class="resource-bar">
     <div class="bar-left">
       <span id="range-lamp" class="range-lamp" title="Green when the sky is inside the pad limit."></span>
       <div>
@@ -726,7 +622,7 @@
         <span class="ctr">Fleet <b id="res-fleet" class="tabular-nums">0</b></span>
         <span class="ctr">Fires <b id="res-fires" class="tabular-nums">0</b></span>
       </div>
-      <div id="ver-label">0.20.0-tank</div>
+      <div id="ver-label">0.20.3-tidy</div>
     </div>
     <div class="bar-right">
       <span class="ctr"><span id="day-run">Day</span> <b id="day-label" class="tabular-nums">1</b></span>
@@ -738,8 +634,8 @@
     </div>
   </header>
 
-  <div class="flex flex-1 min-h-0">
-    <aside id="land" class="ui-panel flex flex-col shrink-0 border-y-0 border-l-0 min-h-0">
+  <div class="app-main">
+    <aside id="land" class="ui-panel">
       <div id="land-scroll">
         <div class="sh">Land</div>
         <div id="build-palette"></div>
@@ -747,21 +643,21 @@
       <button type="button" id="next-goal">Goals</button>
     </aside>
 
-    <div id="map-wrap" class="flex-1">
+    <div id="map-wrap">
       <canvas id="map"></canvas>
       <div id="map-corner">
         <div id="map-chips">
-          <button type="button" class="ui-btn rounded px-2 py-1 text-xs" data-band="World" data-mpp="18000">World</button>
-          <button type="button" class="ui-btn rounded px-2 py-1 text-xs" data-band="Region" data-mpp="1600">Region</button>
-          <button type="button" class="ui-btn rounded px-2 py-1 text-xs" data-band="Site" data-mpp="100">Site</button>
-          <button type="button" class="ui-btn rounded px-2 py-1 text-xs" data-band="Work" data-mpp="1.25">Work</button>
+          <button type="button" class="ui-btn" data-band="World" data-mpp="18000">World</button>
+          <button type="button" class="ui-btn" data-band="Region" data-mpp="1600">Region</button>
+          <button type="button" class="ui-btn" data-band="Site" data-mpp="100">Site</button>
+          <button type="button" class="ui-btn" data-band="Work" data-mpp="1.25">Work</button>
         </div>
         <div id="job-note"></div>
         <div id="flight-panel"></div>
       </div>
       <div id="map-zoom">
-        <button type="button" class="ui-btn rounded px-2 py-1 text-xs" id="zoom-in">Zoom in</button>
-        <button type="button" class="ui-btn rounded px-2 py-1 text-xs" id="zoom-out">Zoom out</button>
+        <button type="button" class="ui-btn" id="zoom-in">Zoom in</button>
+        <button type="button" class="ui-btn" id="zoom-out">Zoom out</button>
       </div>
       <div id="map-scale"><span class="bar" id="map-scale-bar"></span><span id="map-scale-label"></span></div>
       <div id="hop-count" hidden></div>
@@ -770,7 +666,7 @@
       <div id="hop-frame" hidden>400 m</div>
     </div>
 
-    <aside id="readout" class="ui-panel flex flex-col shrink-0 border-y-0 border-r-0 min-h-0">
+    <aside id="readout" class="ui-panel">
       <div id="insp-scroll">
         <div id="inspector"></div>
       </div>
@@ -779,9 +675,9 @@
     </aside>
   </div>
 
-  <footer class="ui-panel border-x-0 border-b-0 shrink-0" style="display:flex; align-items:stretch;">
+  <footer class="ui-panel app-foot">
     <button type="button" id="wiki-open">Wiki</button>
-    <div id="log" class="px-3 py-1.5 h-28 overflow-y-auto flex-1"></div>
+    <div id="log"></div>
   </footer>
 
   <div id="wiki-sheet" aria-hidden="true">
@@ -795,21 +691,6 @@
   </div>
   <div id="rocket-sheet" aria-hidden="true">
     <div class="rocket-panel" id="rocket-panel"></div>
-  </div>
-
-  <div id="event-stage" aria-hidden="true">
-    <div class="event-head">
-      <h2 id="event-title">Ops</h2>
-      <span class="event-phase" id="event-phase">—</span>
-      <div class="ml-auto">
-        <button type="button" class="ui-btn rounded px-3 py-1 text-xs" id="event-skip">Skip</button>
-      </div>
-    </div>
-    <div class="event-body"><canvas id="event-canvas" width="900" height="500"></canvas></div>
-    <div class="event-foot">
-      <span id="event-caption">Static fire. Thrust, the pad, methane, liquid oxygen, and wind decide it.</span>
-      <span id="event-outcome">Held. Data review starts on the mount.</span>
-    </div>
   </div>
 
   <div id="restart-ask" aria-hidden="true">
@@ -826,14 +707,13 @@
 (() => {
   "use strict";
 
-  const VERSION = "0.20.2-load";
+  const VERSION = "0.20.3-tidy";
   const CELL = 32, MAP_W = 40, MAP_H = 30;
   // ?test is a normal open with a short day. The purse, the tanks, and the yard start the same.
   const TEST = new URLSearchParams(location.search).has("test");
   const MS_PER_DAY = TEST ? 500 : 4000;
   // The pad load keeps real seconds. The day holds while it runs.
   const FILL_SEC = 2;
-  const ZOOM_MIN = 0.22, ZOOM_MAX = 2.4;
   const PAD_LAT = 25.997, PAD_LON = -97.157;
 
   const TUNING = {
@@ -1304,7 +1184,6 @@
     factoryJob: null,
     // Road rolls overlap. The pad still raises, lowers, loads, and burns one rocket.
     rollouts: [],
-    event: null,
     nextId: 1,
     selectedId: null,
     selectedVehicleId: null,
@@ -1313,7 +1192,6 @@
     fleetSheet: false,
     wikiSheet: false,
     wikiPage: "launch",
-    placeType: null,
     cam: { x: 80, y: 40, zoom: 1 },
     lon: -97.178, lat: 26.002, span: 0.12,
     plots: { starfactory: false, mega_bay: false, pad_orbital: false },
@@ -1350,7 +1228,6 @@
     inspector: document.getElementById("inspector"),
     objectives: document.getElementById("next-goal"),
     palette: document.getElementById("build-palette"),
-    fleetList: null,
   };
 
   function paintLog() {
@@ -1764,10 +1641,6 @@
   function fluidsMoving() {
     return G.rollouts.some((r) => r.kind === "fill" || r.kind === "fire" || r.kind === "fly" || isHopKind(r.kind));
   }
-  // Left in place. The day no longer refills the tanks, so this check no longer gates a refill.
-  function farmHeld() {
-    return G.rollouts.some((r) => r.kind === "fill" || r.kind === "fire");
-  }
   function launchFarmReady() {
     hiddenLaunchCalls += 1;
     return G.ch4Level >= 2 && G.loxLevel >= 2;
@@ -1845,13 +1718,6 @@
   function bayPartBusy(exceptId) {
     return liveFleet().some((v) => v.refurbPart && v.id !== exceptId);
   }
-  function cellZone(gx, gy) {
-    if (gx >= 28 && gy >= 20) return "water";
-    if (gy < 12) return "production";
-    if (gy < 16) return "corridor";
-    if (gx < 22) return "launch";
-    return "propellant";
-  }
   function isWater() { return false; }
   function buildingAnchor(b, slot = 0) {
     const d = defOf(b.type);
@@ -1901,20 +1767,6 @@
       G.selectedId = G.buildings[G.buildings.length - 1].id;
     }
     log(`${plot.name} bought.`, "good");
-    updateObjectives();
-    renderChrome();
-  }
-
-  function placeBuilding(type, gx, gy) {
-    const check = canPlace(type, gx, gy);
-    if (!check.ok) { log(check.why, "bad"); return; }
-    const def = defOf(type);
-    G.steel -= def.cost;
-    G.buildings.push({ id: G.nextId++, type, gx, gy, level: 1 });
-    G.selectedId = G.buildings[G.buildings.length - 1].id;
-    G.placeType = null;
-    canvas.classList.remove("placing");
-    log(`Built ${def.name} (−${def.cost} steel)`, "good");
     updateObjectives();
     renderChrome();
   }
@@ -2057,6 +1909,7 @@
       } else {
         writeExact(v, "tank");
         loseVehicle(v);
+        v.endNote = `Burst in cryo proof at ${fmtSys("tank", now)} bar.`;
         log(`${v.name} bursts in the cryo proof at ${fmtSys("tank", now)} bar. The ${shapeOf(v)} shape needs ${fmtSys("tank", gate)} bar. ${v.name} is scrap.`, "bad");
         logLesson(v, [["tank", teach("tank", now, true)]]);
         G.testDays.push({ day: G.day, kind: "proof", result: "miss" });
@@ -2141,6 +1994,7 @@
     v.refurbPart = null;
     v.refurbLeft = 0;
     loseVehicle(v);
+    v.endNote = `Tested to burst at ${fmtSys("tank", now)} bar.`;
     log(`${v.name} bursts at ${fmtSys("tank", now)} bar in the test to burst. It was built to ${fmtSys("tank", sysOf(v, "tank").rating)} bar. ${v.name} is scrap.`, "info");
     logLesson(v, [["tank", teach("tank", now, true)]]);
   }
@@ -2211,6 +2065,7 @@
       lox: 0,
       hopMeters: null,
       hopNote: "",
+      endNote: "",
       shape: job.shape === "tank" ? "tank" : "hopper",
       baySlot: 0,
       wx: a.x, wy: a.y,
@@ -2232,7 +2087,6 @@
     if (!factory || factory.type !== "starfactory") { log("Select Starfactory", "warn"); return; }
     if (G.factoryJob) { log("Factory already building", "warn"); return; }
     if (factoryHold()) { log("Move finished vehicle to Mid Bay first (factory hold is 1)", "warn"); return; }
-    if (G.event) { log("Ops busy", "warn"); return; }
     if (G.steel < r.steelCost) { log(`Need ${r.steelCost} steel.`, "bad"); return; }
     G.steel -= r.steelCost;
     const buildDays = spanDays(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX);
@@ -2250,7 +2104,6 @@
     if (!v || v.status !== "at_factory") { log("Select a finished vehicle at the factory", "warn"); return; }
     const cap = bayCapacity(bay);
     if (motionFor(v.id)) { log("That rocket is already moving.", "warn"); return; }
-    if (G.event) { log("Ops busy", "warn"); return; }
     if (!bayHasRoom(bay)) {
       if (returnClaim(bay) > 0 && bayLoad(bay) < cap) {
         log("Leave a bay slot open. A rocket outside the bay still has to come home.", "bad");
@@ -2352,7 +2205,6 @@
     const v = vehicleById(vehicleId || G.selectedVehicleId);
     if (!v) { log("Select a vehicle", "warn"); return; }
     if (motionFor(v.id)) { log("That rocket is already moving.", "warn"); return; }
-    if (G.event) { log("Ops busy", "warn"); return; }
     const pad = buildingOfType("pad_orbital");
     const bay = buildingOfType("mega_bay");
     if (!pad || !bay) { log("Need bay and pad", "bad"); return; }
@@ -2876,7 +2728,7 @@
     const v = padHold();
     if (!v || v.status !== "on_pad") { log("Need a vehicle on the pad", "bad"); return; }
     if (v.needsDetank) { log("Empty the tanks on the rocket sheet.", "warn"); return; }
-    if (G.event || motionFor(v.id) || padBusy()) { log("Busy", "warn"); return; }
+    if (motionFor(v.id) || padBusy()) { log("Busy", "warn"); return; }
     if (v.proofDone) { log(`${v.name} already holds the cryo proof.`, "warn"); return; }
     if (v.proofSkipped) { log(`${v.name} already skipped the cryo proof.`, "warn"); return; }
     if (!payMoney(TUNING.PROOF_COST)) { log(`Need ${TUNING.PROOF_COST} money.`, "bad"); return; }
@@ -2893,7 +2745,7 @@
     const v = padHold();
     if (!v || v.status !== "on_pad") { log("Need a vehicle on the pad", "bad"); return; }
     if (v.needsDetank) { log("Empty the tanks on the rocket sheet.", "warn"); return; }
-    if (G.event || motionFor(v.id) || padBusy()) { log("Busy", "warn"); return; }
+    if (motionFor(v.id) || padBusy()) { log("Busy", "warn"); return; }
     if (!proofSettled(v)) { log("Run the cryo proof first.", "warn"); return; }
     if (v.tankingDone) { log(`${v.name} already finished the tanking run.`, "warn"); return; }
     if (v.tankingSkipped) { log(`${v.name} already skipped the tanking run.`, "warn"); return; }
@@ -2914,7 +2766,7 @@
     const v = padHold();
     if (!v || v.status !== "on_pad") { log("Need a vehicle on the pad", "bad"); return; }
     if (v.needsDetank) { log("Empty the tanks on the rocket sheet.", "warn"); return; }
-    if (G.event || motionFor(v.id) || padBusy()) { log("Busy", "warn"); return; }
+    if (motionFor(v.id) || padBusy()) { log("Busy", "warn"); return; }
     if (!proofSettled(v)) { log("Run the cryo proof first.", "warn"); return; }
     if (!tankSettled(v)) { log("Run the tanking test first.", "warn"); return; }
     const check = fireCheck(v, pad);
@@ -2941,7 +2793,7 @@
     const v = padHold();
     if (!v || v.status !== "on_pad") { log("Need a vehicle on the pad", "bad"); return; }
     if (v.needsDetank) { log("Empty the tanks on the rocket sheet.", "warn"); return; }
-    if (G.event || motionFor(v.id) || padBusy()) { log("Busy", "warn"); return; }
+    if (motionFor(v.id) || padBusy()) { log("Busy", "warn"); return; }
     if (v.proofDone) { log(`${v.name} already holds the cryo proof.`, "warn"); return; }
     if (v.proofSkipped) return;
     v.proofSkipped = true;
@@ -2957,7 +2809,7 @@
     const v = padHold();
     if (!v || v.status !== "on_pad") { log("Need a vehicle on the pad", "bad"); return; }
     if (v.needsDetank) { log("Empty the tanks on the rocket sheet.", "warn"); return; }
-    if (G.event || motionFor(v.id) || padBusy()) { log("Busy", "warn"); return; }
+    if (motionFor(v.id) || padBusy()) { log("Busy", "warn"); return; }
     if (!proofSettled(v)) { log("Run the cryo proof first.", "warn"); return; }
     if (v.tankingDone) { log(`${v.name} already finished the tanking run.`, "warn"); return; }
     if (v.tankingSkipped) return;
@@ -3650,11 +3502,13 @@
       writeExact(v, "tank");
       moves.push(["tank", teach("tank", tankNow, true)]);
       loseVehicle(v);
+      v.endNote = `Tank gave way at ${fmtSys("tank", tankNow)} bar on ${m} m hop.`;
       log(`${v.name} is lost. The tank gave way at ${fmtSys("tank", tankNow)} bar.`, "bad");
     } else if (out.kind === "crush") {
       writeExact(v, "land");
       moves.push(["land", teach("land", landNow, true)]);
       loseVehicle(v);
+      v.endNote = `Legs crushed on ${m} m hop.`;
       log(`${v.name} is lost. The legs crushed on landing, as SN10's did.`, "bad");
     } else {
       wearHardHop(v);
@@ -3675,7 +3529,7 @@
     const v = padHold();
     if (!v || v.status !== "ready") { log("Launch needs a clean static fire first", "warn"); return; }
     if (v.needsDetank) { log("Empty the tanks on the rocket sheet.", "warn"); return; }
-    if (G.event || motionFor(v.id) || padBusy()) { log("Busy", "warn"); return; }
+    if (motionFor(v.id) || padBusy()) { log("Busy", "warn"); return; }
     const check = launchCheck(v, pad);
     if (check.limiter === "farm") {
       log("Launch needs the launch farm.", "warn");
@@ -3772,26 +3626,15 @@
     renderChrome();
   }
 
-  // ── Close-up event ──
-  const eventStage = document.getElementById("event-stage");
-  const eventCanvas = document.getElementById("event-canvas");
-  const ectx = eventCanvas.getContext("2d");
-  const elEvent = {
-    title: document.getElementById("event-title"),
-    phase: document.getElementById("event-phase"),
-    caption: document.getElementById("event-caption"),
-    skip: document.getElementById("event-skip"),
-  };
-
-  function missPhases(ph, v, check) {
-    const phases = [
+  // ── Map static fire ──
+  function missPhases(ph, check) {
+    return [
       { id: "approach", label: "Camera · approach", dur: ph.approach * 0.9 },
       { id: "chill", label: "Engine chill", dur: ph.chill * 0.85 },
       { id: "ignition", label: "Ignition", dur: ph.ignition },
+      { id: "anomaly", label: anomalyName(check.limiter), dur: 1.6 },
+      { id: "fail", label: "Range safe · vehicle compromised", dur: 1.4 },
     ];
-    phases.push({ id: "anomaly", label: anomalyName(check.limiter), dur: 1.6 });
-    phases.push({ id: "fail", label: "Range safe · vehicle compromised", dur: 1.4 });
-    return phases;
   }
 
   function startEventSF(v, pad, r, success, check) {
@@ -3805,8 +3648,7 @@
           { id: "shutdown", label: "Shutdown", dur: ph.shutdown },
           { id: "debrief", label: "Stable · hold-downs OK", dur: ph.debrief },
         ]
-      : missPhases(ph, v, check);
-    // The rollout clock advances this burn, and the stage stays closed.
+      : missPhases(ph, check);
     setMotion({
       kind: "fire",
       vehicleId: v.id,
@@ -3822,38 +3664,6 @@
       applied: false,
       closeLeft: null,
     });
-    elEvent.phase.classList.remove("fail");
-    // The footer names the real outcome, because the result is known before the animation starts.
-    const preview = afterFireLives(v, success, success ? null : check.limiter, check.shorts);
-    const next = sfNext(success, preview.engine);
-    const detail = missWords(v, check);
-    document.getElementById("event-outcome").textContent = next.scrap
-      ? `${detail}. The first stage is scrap.`
-      : success && next.status === "needs_return"
-        ? "Held. The engine is worn. Return to Mid Bay."
-        : success
-          ? "Held. Data review starts on the mount."
-          : `${detail}. Return to Mid Bay.`;
-    openEvent(
-      `Static fire · ${v.name}`,
-      phases[0].label,
-      success
-        ? `${r.name} · thrust ${check.thrust} kN holds · ${check.sky.sky}`
-        : `${r.name} · ${anomalyName(check.limiter)}`
-    );
-  }
-
-  function openEvent(title, phase, cap) {
-    elEvent.title.textContent = title;
-    elEvent.phase.textContent = phase;
-    elEvent.caption.textContent = cap;
-    // The burn plays on the map. This stage stays closed.
-    eventStage.classList.remove("open");
-    eventStage.setAttribute("aria-hidden", "true");
-  }
-  function closeEvent() {
-    eventStage.classList.remove("open");
-    eventStage.setAttribute("aria-hidden", "true");
   }
 
   function applySfOutcome() {
@@ -3906,15 +3716,8 @@
     r.applied = true;
     applySfOutcome();
     clearMotion(r.vehicleId);
-    G.event = null;
-    closeEvent();
     updateObjectives();
     renderChrome();
-  }
-
-  function skipEvent() {
-    if (motionKind("fire")) { finishFire(); return; }
-    closeEvent();
   }
 
   function updateFire(r, dt) {
@@ -3927,10 +3730,6 @@
     r.t += dt;
     r.phaseT += dt;
     const phase = r.phases[r.phaseIdx];
-    if (phase && elEvent.phase.textContent !== phase.label) {
-      elEvent.phase.textContent = phase.label;
-      elEvent.phase.classList.toggle("fail", phase.id === "anomaly" || phase.id === "fail");
-    }
     if (!r.done && phase && r.phaseT >= phase.dur) {
       r.phaseT = 0;
       r.phaseIdx++;
@@ -3941,7 +3740,6 @@
       }
     }
   }
-  elEvent.skip.addEventListener("click", skipEvent);
 
   const FLIGHT_G = 9.81;
 
@@ -4118,183 +3916,6 @@
       <div class="row"><div class="k">Thrust against weight</div><div class="n">${wikiNum(r.twr, 2)}</div></div>
       <div class="row"><div class="k">Dynamic pressure</div><div class="n">${q}</div></div>
       <div class="peak">${esc(peak)}</div>`;
-  }
-
-  function resizeEventCanvas() {
-    const d = Math.min(window.devicePixelRatio || 1, 2);
-    const rect = eventCanvas.getBoundingClientRect();
-    const w = Math.max(320, Math.floor(rect.width));
-    const h = Math.max(200, Math.floor(rect.height));
-    eventCanvas.width = w * d; eventCanvas.height = h * d;
-    ectx.setTransform(d, 0, 0, d, 0, 0);
-    G._ew = w; G._eh = h;
-  }
-
-  function updateEvent() {
-    // The burn advances on the rollout clock. This stage does not keep one.
-  }
-
-  function drawEvent() {
-    const ev = G.event;
-    if (!ev) return;
-    const W = G._ew || 900, H = G._eh || 500;
-    const r = rocketOf(ev.rocketId);
-    ectx.clearRect(0, 0, W, H);
-    const g = ectx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, "#152030"); g.addColorStop(0.55, "#2a3848"); g.addColorStop(1, "#3a4840");
-    ectx.fillStyle = g; ectx.fillRect(0, 0, W, H);
-
-    const cx = W * 0.5, groundY = H * 0.78;
-    const phase = ev.phases[ev.phaseIdx];
-    const pid = phase ? phase.id : "debrief";
-    const zoom = pid === "approach" ? 0.85 + 0.15 * clamp(ev.phaseT / 1, 0, 1) : 1;
-
-    ectx.fillStyle = "#4a453c"; ectx.fillRect(0, groundY, W, H - groundY);
-    const trenchW = (ev.padLevel >= 2 ? 150 : 95) * zoom;
-    ectx.fillStyle = "#1a1a20";
-    ectx.fillRect(cx - trenchW / 2, groundY + 6, trenchW, 28 * zoom);
-    const olmH = (ev.padLevel >= 2 ? 70 : 48) * zoom;
-    ectx.fillStyle = "#9aa0a8";
-    ectx.fillRect(cx - 18 * zoom, groundY - olmH, 36 * zoom, olmH);
-
-    const base = groundY - olmH;
-    const broken = pid === "anomaly" || pid === "fail" || (!ev.success && ev.done);
-    drawCloseupRocket(ectx, cx, base, zoom, r, pid, broken, ev);
-
-    if (pid === "chill" || pid === "ignition" || pid === "burn" || pid === "shutdown") {
-      drawPlume(ectx, cx, base + 4, zoom, r, pid, ev, 1);
-    }
-    if (pid === "anomaly") {
-      drawPlume(ectx, cx, base + 4, zoom, r, pid, ev, 1.4);
-      // fireball
-      ectx.fillStyle = "rgba(255,120,40,0.55)";
-      ectx.beginPath();
-      ectx.arc(cx + Math.sin(ev.t * 20) * 8, base - 40, 50 + Math.sin(ev.t * 15) * 10, 0, Math.PI * 2);
-      ectx.fill();
-      ectx.fillStyle = "rgba(255,200,80,0.4)";
-      ectx.beginPath();
-      ectx.arc(cx, base - 55, 28, 0, Math.PI * 2);
-      ectx.fill();
-    }
-
-    for (const p of ev.particles) {
-      ectx.globalAlpha = clamp(p.life * 2, 0, 1);
-      ectx.fillStyle = p.hot ? "#ff9a3a" : "#ffcc66";
-      ectx.beginPath();
-      ectx.arc(cx + p.x, base + 10 + p.y, p.r, 0, Math.PI * 2);
-      ectx.fill();
-      ectx.globalAlpha = 1;
-    }
-
-    ectx.fillStyle = "rgba(0,0,0,0.5)";
-    ectx.fillRect(12, 12, 260, 58);
-    ectx.fillStyle = "#e8d9b0";
-    ectx.font = "600 13px system-ui";
-    ectx.fillText(rocketOf(ev.rocketId).name.toUpperCase(), 22, 32);
-    ectx.font = "11px ui-monospace, monospace";
-    ectx.fillStyle = ev.success || pid === "approach" || pid === "chill" ? "#d4a84b" : "#e08070";
-    ectx.fillText(ev.success ? `Thrust holds · ${pid.toUpperCase()}` : `${ev.limiter || "short"} · ${pid.toUpperCase()}`, 22, 50);
-
-    ectx.fillStyle = "rgba(0,0,0,0.5)";
-    ectx.fillRect(W - 160, 12, 148, 40);
-    ectx.fillStyle = "#8fbc6a";
-    ectx.font = "11px ui-monospace, monospace";
-    ectx.fillText(`PROP −${ev.spent}`, W - 148, 36);
-
-    if (pid === "debrief" && ev.success) {
-      ectx.fillStyle = "rgba(20,40,24,0.8)";
-      ectx.fillRect(W / 2 - 120, 22, 240, 36);
-      ectx.fillStyle = "#8fbc6a"; ectx.font = "600 14px system-ui"; ectx.textAlign = "center";
-      ectx.fillText("ENGINES STABLE", W / 2, 46); ectx.textAlign = "left";
-    }
-    if (pid === "fail" || (broken && pid === "anomaly" && ev.phaseT > 0.8)) {
-      ectx.fillStyle = "rgba(50,16,16,0.85)";
-      ectx.fillRect(W / 2 - 130, 22, 260, 36);
-      ectx.fillStyle = "#e07070"; ectx.font = "600 14px system-ui"; ectx.textAlign = "center";
-      ectx.fillText("STATIC FIRE FAILURE", W / 2, 46); ectx.textAlign = "left";
-    }
-    drawEventRange(W, H);
-  }
-
-  function drawEventRange(W, H) {
-    const x = 16, y = H - 78, w = 220, h = 62;
-    ectx.fillStyle = "rgba(0,0,0,0.72)";
-    ectx.fillRect(x, y, w, h);
-    ectx.strokeStyle = "#e10600";
-    ectx.strokeRect(x, y, w, h);
-    ectx.beginPath();
-    ectx.moveTo(x + 18, y + 48);
-    ectx.quadraticCurveTo(x + 90, y + 36, x + 190, y + 14);
-    ectx.stroke();
-    const pitch = 90;
-    const endLon = PAD_LON + 50 / (111.32 * Math.cos(PAD_LAT * Math.PI / 180));
-    ectx.fillStyle = "#f2f2f2";
-    ectx.font = "11px ui-monospace, monospace";
-    ectx.fillText(`${PAD_LAT.toFixed(3)}° N  heading 90°  pitch ${pitch.toFixed(0)}°`, x + 8, y + 14);
-    ectx.fillText(`Gulf track to ${Math.abs(endLon).toFixed(2)}° W`, x + 8, y + 28);
-  }
-
-  function drawCloseupRocket(c, cx, baseY, zoom, r, pid, broken, ev) {
-    // raptor_single draws one bell. Only a nine-engine vehicle draws the cluster.
-    const nine = (r.engines || 1) === 9;
-    const scale = (nine ? 1.18 : 0.95) * zoom;
-    const bw = (nine ? 32 : 22) * scale;
-    const bh = (nine ? 120 : 85) * scale;
-    const shipH = (nine ? 95 : 68) * scale;
-    const tilt = broken ? Math.sin(ev.t * 8) * 0.15 + 0.2 : 0;
-    c.save();
-    c.translate(cx, baseY);
-    c.rotate(tilt);
-    c.translate(-cx, -baseY);
-    const x = cx - bw / 2;
-    const yBoost = baseY - bh;
-    const yShip = yBoost - shipH;
-    if (broken && pid === "fail") {
-      // debris-ish short stack
-      c.fillStyle = "#666";
-      c.fillRect(x + 4, yBoost + bh * 0.4, bw - 8, bh * 0.35);
-    } else {
-      c.fillStyle = r.color;
-      c.fillRect(x + 3, yShip, bw - 6, shipH);
-      c.beginPath();
-      c.moveTo(cx, yShip - 20 * scale);
-      c.lineTo(x + 3, yShip); c.lineTo(x + bw - 3, yShip); c.closePath();
-      c.fill();
-      c.fillStyle = nine ? "#e4eaf0" : "#c5ccd4";
-      c.fillRect(x, yBoost, bw, bh);
-      c.fillStyle = "#3a4048";
-      if (nine) {
-        for (let row = 0; row < 3; row++)
-          for (let col = 0; col < 3; col++) {
-            c.beginPath();
-            c.arc(cx + (col - 1) * 11 * scale, baseY - 2, 4 * scale, 0, Math.PI * 2);
-            c.fill();
-          }
-      } else {
-        c.beginPath(); c.arc(cx, baseY - 2, 6 * scale, 0, Math.PI * 2); c.fill();
-      }
-    }
-    c.restore();
-  }
-
-  function drawPlume(c, cx, baseY, zoom, r, pid, ev, mult) {
-    const nine = (r.engines || 1) === 9;
-    const intensity = pid === "chill" ? 0.2 : pid === "ignition" ? 0.7 : pid === "shutdown" ? 0.3 : 1;
-    const n = Math.floor((nine ? 14 : 7) * intensity * mult) + 2;
-    for (let i = 0; i < n; i++) {
-      const ox = Math.sin(ev.t * 11 + i) * (nine ? 26 : 12) * zoom * intensity;
-      const h = (18 + (i % 5) * 10) * zoom * intensity * mult;
-      const grad = c.createLinearGradient(cx, baseY, cx, baseY + h + 40);
-      grad.addColorStop(0, `rgba(255,220,120,${0.9 * intensity})`);
-      grad.addColorStop(0.4, `rgba(255,100,30,${0.75 * intensity})`);
-      grad.addColorStop(1, "rgba(40,40,40,0)");
-      c.fillStyle = grad;
-      c.beginPath();
-      c.moveTo(cx + ox - 7 * zoom, baseY);
-      c.lineTo(cx + ox, baseY + h + 20);
-      c.lineTo(cx + ox + 7 * zoom, baseY);
-      c.fill();
-    }
   }
 
   function upgradePad() {
@@ -4928,18 +4549,39 @@
     const panel = document.getElementById("fleet-panel");
     const sheet = document.getElementById("fleet-sheet");
     if (!panel || !sheet) return;
-    const list = liveFleet();
-    const rows = list.length
-      ? list.map((v) => {
+    const active = liveFleet();
+    const past = G.fleet.filter((v) => v.status === "destroyed").slice().reverse();
+    const hopWord = (n) => (n === 1 ? "1 soft hop" : `${n} soft hops`);
+    const activeRows = active.length
+      ? active.map((v) => {
         const sel = v.id === G.selectedVehicleId ? " sel" : "";
         return `<button type="button" class="fleet-row${sel}" data-vid="${v.id}">
-          <div class="name">${esc(v.name)}</div>
+          <div class="head"><span class="name">${esc(v.name)}</span><span class="tag">${esc(shapeOf(v) === "tank" ? "Tank" : "Hopper")}</span></div>
           <div class="meta">${esc(placeLabel(v))} · ${esc(worstLifeLine(v))}${v.needsDetank ? " · empty the tanks" : ""}</div>
         </button>`;
       }).join("")
-      : `<p class="fleet-empty">No vehicles yet. Build one at Starfactory.</p>`;
-    panel.innerHTML = `<div class="top"><div class="left">${list.length}<span>${list.length === 1 ? "vehicle" : "vehicles"}</span></div>
-      <button type="button" id="fleet-close">Close</button></div>${rows}`;
+      : `<p class="fleet-empty">No active vehicles. Build one at Starfactory.</p>`;
+    const pastRows = past.length
+      ? past.map((v) => {
+        const tag = v.retired ? "Retired" : "Scrap";
+        const tagCls = v.retired ? "tag" : "tag scrap";
+        const shape = shapeOf(v) === "tank" ? "Tank" : "Hopper";
+        const hops = hopWord(v.hops || 0);
+        const note = v.endNote ? ` · ${v.endNote}` : "";
+        return `<button type="button" class="fleet-row past" data-vid="${v.id}">
+          <div class="head"><span class="name">${esc(v.name)}</span><span class="${tagCls}">${tag}</span></div>
+          <div class="meta">${esc(`${shape} · ${hops}${note}`)}</div>
+        </button>`;
+      }).join("")
+      : `<p class="fleet-empty">No past SNs yet.</p>`;
+    panel.innerHTML = `<div class="top">
+        <div class="left">Fleet<span>${active.length} active · ${past.length} past</span></div>
+        <button type="button" id="fleet-close">Close</button>
+      </div>
+      <div class="fleet-split">
+        <div class="fleet-col"><div class="sh">Active</div>${activeRows}</div>
+        <div class="fleet-col"><div class="sh">Past SNs</div>${pastRows}</div>
+      </div>`;
     sheet.classList.toggle("open", G.fleetSheet);
     sheet.setAttribute("aria-hidden", G.fleetSheet ? "false" : "true");
     const close = panel.querySelector("#fleet-close");
@@ -5056,17 +4698,6 @@
       if (actsBox) actsBox.innerHTML = acts;
       if (scrollBox) scrollBox.scrollTop = keep;
     };
-    if (G.placeType) {
-      const d = defOf(G.placeType);
-      finish(`<div class="bldg"><div class="desc"><div class="title">Placing ${esc(d.name)}</div><p class="blurb">${esc(d.blurb)}</p></div></div>`);
-      if (actsBox) actsBox.innerHTML = actCard("quiet", "btn-x", "", "Cancel", null, "", "");
-      const x = document.getElementById("btn-x");
-      if (x) x.onclick = () => {
-        G.placeType = null; canvas.classList.remove("placing"); renderPalette(); renderInspector();
-      };
-      return;
-    }
-
     const b = buildingById(G.selectedId);
     if (!b) {
       finish(`<p class="note">Select Starfactory, Mid Bay, or the Orbital Pad on Land or on the map.</p>`);
@@ -5096,7 +4727,7 @@
         html += `<div class="bar-track"><i style="width:${Math.round(pct * 100)}%"></i></div>`;
       } else {
         const r = rocketOf("article");
-        const busy = !!(factoryHold() || G.event);
+        const busy = !!factoryHold();
         const span = daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX);
         const shapeLine = nextShape() === "tank" ? "It leaves in the tank shape." : "It leaves as a hopper.";
         acts += actCard("build", "", ` data-rocket="article"${busy ? " disabled" : ""}`,
@@ -5287,7 +4918,7 @@
       } else if (on) {
         acts += openCard(on);
       }
-      const tankBusy = !!(G.event || fluidsMoving());
+      const tankBusy = fluidsMoving();
       if (b.level < 2) {
         upgrade += upgradeRow("btn-up", "Pad level 2", TUNING.PAD_L2_COST, "Raise to level 2", false);
       } else {
@@ -5392,7 +5023,7 @@
 
   function buyRp1Tank() {
     if (G.rp1Level >= 2) return;
-    if (G.event || fluidsMoving()) { log("Ops busy", "warn"); return; }
+    if (fluidsMoving()) { log("Ops busy", "warn"); return; }
     if (G.steel < TUNING.RP1_TANK_COST) { log(`Need ${TUNING.RP1_TANK_COST} steel.`, "bad"); return; }
     G.steel -= TUNING.RP1_TANK_COST;
     G.rp1Level = 2;
@@ -5402,7 +5033,7 @@
 
   function buyCh4Tank() {
     if (G.ch4Level >= 2) return;
-    if (G.event || fluidsMoving()) { log("Ops busy", "warn"); return; }
+    if (fluidsMoving()) { log("Ops busy", "warn"); return; }
     if (G.steel < TUNING.CH4_TANK_COST) { log(`Need ${TUNING.CH4_TANK_COST} steel.`, "bad"); return; }
     G.steel -= TUNING.CH4_TANK_COST;
     G.ch4Level = 2;
@@ -5412,7 +5043,7 @@
 
   function buyLoxTank() {
     if (G.loxLevel >= 2) return;
-    if (G.event || fluidsMoving()) { log("Ops busy", "warn"); return; }
+    if (fluidsMoving()) { log("Ops busy", "warn"); return; }
     if (G.steel < TUNING.LOX_TANK_COST) { log(`Need ${TUNING.LOX_TANK_COST} steel.`, "bad"); return; }
     G.steel -= TUNING.LOX_TANK_COST;
     G.loxLevel = 2;
@@ -5622,6 +5253,7 @@
     const why = retireWhy(v);
     loseVehicle(v);
     v.retired = true;
+    v.endNote = `Retired for ${TUNING.RETIRE_STEEL} steel. ${why}`;
     G.steel += TUNING.RETIRE_STEEL;
     log(`${v.name} is retired and returns ${TUNING.RETIRE_STEEL} steel. ${why}`, "info");
     if (G.rocketSheet === v.id) G.rocketSheet = null;
@@ -5966,7 +5598,9 @@
       : "";
     let under = "";
     if (scrapped) {
-      under += `<p class="wait">${esc(v.name)} is scrap.</p>`;
+      const stateLine = v.retired ? `${v.name} is retired.` : `${v.name} is scrap.`;
+      const noteLine = v.endNote ? ` ${v.endNote}` : "";
+      under += `<p class="wait">${esc(stateLine + noteLine)}</p>`;
     } else if (engineJob) under += `<p class="wait">Raptor thrust · ${dayCount(engineJob.daysLeft)} left</p>`;
     else if ((v.engineTier || 1) < 2) {
       const pad = buildingOfType("pad_orbital");
@@ -6094,17 +5728,6 @@
   };
 
 
-  const TRACT = [[-97.14944,26.00125],[-97.14944,26.00002],[-97.14944,25.99878],[-97.14944,25.99755],[-97.14937,25.99632],[-97.14884,25.99508],[-97.15293,25.99508],[-97.15346,25.99632],[-97.15353,25.99755],[-97.15353,25.99878],[-97.15353,26.00002],[-97.15353,26.00125]];
-  const YARD = [[-97.14991,26.00496],[-97.14985,26.00372],[-97.14961,26.00249],[-97.14944,26.00125],[-97.14944,26.00002],[-97.14944,25.99878],[-97.14944,25.99755],[-97.14937,25.99632],[-97.14884,25.99508],[-97.14884,25.99385],[-97.14867,25.99261],[-97.14867,25.99138],[-97.15407,25.99138],[-97.15407,25.99261],[-97.15424,25.99385],[-97.15424,25.99508],[-97.15477,25.99632],[-97.15484,25.99755],[-97.15484,25.99878],[-97.15484,26.00002],[-97.15484,26.00125],[-97.15501,26.00249],[-97.15525,26.00372],[-97.15531,26.00496]];
-  const LAGOON = [[-97.23338,26.19792],[-97.23233,26.19653],[-97.2316,26.1941],[-97.23121,26.19064],[-97.23114,26.18613],[-97.23139,26.18058],[-97.23115,26.17596],[-97.2304,26.17226],[-97.22916,26.16949],[-97.22741,26.16764],[-97.22623,26.16555],[-97.22561,26.16324],[-97.22556,26.1607],[-97.22608,26.15792],[-97.22728,26.15538],[-97.22917,26.15307],[-97.23174,26.15098],[-97.23501,26.14913],[-97.23752,26.14705],[-97.2393,26.14474],[-97.24033,26.1422],[-97.24062,26.13942],[-97.24038,26.13711],[-97.2396,26.13526],[-97.2383,26.13387],[-97.23647,26.13295],[-97.23447,26.13133],[-97.23231,26.12902],[-97.22999,26.12601],[-97.2275,26.12231],[-97.22403,26.11896],[-97.2196,26.11595],[-97.21419,26.11329],[-97.20781,26.11098],[-97.20325,26.10855],[-97.20052,26.10601],[-97.19961,26.10335],[-97.20053,26.10057],[-97.19948,26.09768],[-97.19647,26.09467],[-97.1915,26.09155],[-97.18458,26.08831],[-97.1845,26.08588],[-97.19129,26.08426],[-97.20493,26.08345],[-97.22543,26.08345],[-97.24197,26.08414],[-97.25455,26.08553],[-97.26317,26.08761],[-97.26783,26.09039],[-97.27135,26.09328],[-97.27372,26.09629],[-97.27495,26.09941],[-97.27503,26.10265],[-97.27432,26.106],[-97.27282,26.10947],[-97.27052,26.11306],[-97.26744,26.11676],[-97.26655,26.12034],[-97.26786,26.12381],[-97.27138,26.12717],[-97.27711,26.1304],[-97.28096,26.13353],[-97.28295,26.13653],[-97.28307,26.13942],[-97.28133,26.1422],[-97.28035,26.14463],[-97.28013,26.14671],[-97.28068,26.14844],[-97.282,26.14983],[-97.28164,26.15145],[-97.27961,26.1533],[-97.2759,26.15538],[-97.27052,26.15769],[-97.26605,26.16012],[-97.26249,26.16266],[-97.25983,26.16532],[-97.25809,26.1681],[-97.25857,26.17087],[-97.26127,26.17365],[-97.2662,26.17642],[-97.27336,26.1792],[-97.27867,26.18232],[-97.28213,26.18579],[-97.28375,26.1896],[-97.28351,26.19376],[-97.28033,26.19688],[-97.27419,26.19896],[-97.26509,26.2],[-97.25304,26.2],[-97.24374,26.19965],[-97.23718,26.19896]];
-  const SOUTH_BAY = [[-97.19011,26.04199],[-97.18968,26.04192],[-97.18936,26.04168],[-97.18915,26.0413],[-97.18904,26.04076],[-97.18904,26.04007],[-97.18874,26.03955],[-97.18814,26.0392],[-97.18724,26.03903],[-97.18603,26.03903],[-97.185,26.03874],[-97.18414,26.03816],[-97.18346,26.03729],[-97.18294,26.03614],[-97.18266,26.03517],[-97.18262,26.0344],[-97.18282,26.03382],[-97.18324,26.03344],[-97.18352,26.03296],[-97.18365,26.03238],[-97.18363,26.0317],[-97.18346,26.03093],[-97.18314,26.03043],[-97.18266,26.0302],[-97.18204,26.03023],[-97.18127,26.03055],[-97.18073,26.03024],[-97.18043,26.02931],[-97.18037,26.02777],[-97.18054,26.02561],[-97.1808,26.02395],[-97.18114,26.02279],[-97.18157,26.02214],[-97.18209,26.02198],[-97.18234,26.0216],[-97.18234,26.02098],[-97.18209,26.02013],[-97.18157,26.01905],[-97.18125,26.01818],[-97.18112,26.01753],[-97.18119,26.01708],[-97.18144,26.01686],[-97.18189,26.01689],[-97.18254,26.0172],[-97.18338,26.01778],[-97.1844,26.01863],[-97.18524,26.01909],[-97.18589,26.01917],[-97.18634,26.01886],[-97.18659,26.01816],[-97.18717,26.01747],[-97.18807,26.01677],[-97.1893,26.01608],[-97.19084,26.01539],[-97.19202,26.01504],[-97.19284,26.01504],[-97.19329,26.01539],[-97.19337,26.01608],[-97.19376,26.0165],[-97.19444,26.01666],[-97.19543,26.01654],[-97.19672,26.01616],[-97.19771,26.016],[-97.19839,26.01608],[-97.19878,26.01639],[-97.19886,26.01693],[-97.19908,26.0173],[-97.19942,26.01749],[-97.19989,26.01751],[-97.2005,26.01735],[-97.20095,26.01741],[-97.20125,26.01768],[-97.2014,26.01816],[-97.2014,26.01886],[-97.20114,26.01934],[-97.20063,26.01961],[-97.19985,26.01967],[-97.19883,26.01951],[-97.19786,26.01978],[-97.19696,26.02048],[-97.19612,26.02159],[-97.19535,26.02314],[-97.19496,26.02431],[-97.19496,26.02512],[-97.19535,26.02557],[-97.19612,26.02564],[-97.19681,26.02559],[-97.19741,26.02539],[-97.19792,26.02507],[-97.19835,26.0246],[-97.19886,26.02453],[-97.19946,26.02484],[-97.20015,26.02553],[-97.20092,26.02661],[-97.20167,26.02728],[-97.2024,26.02755],[-97.20311,26.02742],[-97.2038,26.02688],[-97.2044,26.02659],[-97.20491,26.02655],[-97.20534,26.02676],[-97.20569,26.02723],[-97.20575,26.02788],[-97.20553,26.02873],[-97.20504,26.02977],[-97.20427,26.03101],[-97.20347,26.03189],[-97.20266,26.03243],[-97.20182,26.03263],[-97.20097,26.03247],[-97.19996,26.03257],[-97.1988,26.03291],[-97.19749,26.03351],[-97.19603,26.03436],[-97.19474,26.0354],[-97.19363,26.03663],[-97.19268,26.03806],[-97.19191,26.03968],[-97.19134,26.04089],[-97.19095,26.04171],[-97.19076,26.04211],[-97.19076,26.04211],[-97.19065,26.04209],[-97.19044,26.04205]];
-  const CHANNEL = [[-97.15281,26.06401],[-97.16809,26.0637],[-97.1695,26.06309],[-97.17108,26.06232],[-97.17285,26.06139],[-97.17529,26.06005],[-97.17839,26.05829],[-97.18146,26.05653],[-97.18448,26.05477],[-97.18759,26.05297],[-97.19078,26.05111],[-97.19399,26.04917],[-97.19722,26.04714],[-97.2003,26.04519],[-97.20324,26.04334],[-97.20632,26.04144],[-97.20955,26.0395],[-97.21279,26.03765],[-97.21606,26.03589],[-97.21941,26.03409],[-97.22286,26.03224],[-97.22656,26.03043],[-97.23051,26.02867],[-97.23442,26.02686],[-97.23828,26.02501],[-97.24227,26.0232],[-97.2464,26.02144],[-97.25029,26.01964],[-97.25394,26.01778],[-97.25763,26.01589],[-97.26133,26.01394],[-97.26482,26.012],[-97.26808,26.01005],[-97.27125,26.00825],[-97.27432,26.00658],[-97.27735,26.00491],[-97.28034,26.00324],[-97.28382,26.00125],[-97.28781,25.99894],[-97.29167,25.99671],[-97.29542,25.99459],[-97.29918,25.99241],[-97.30295,25.99018],[-97.30705,25.98791],[-97.31149,25.9856],[-97.31585,25.98319],[-97.32014,25.98069],[-97.32427,25.97852],[-97.32824,25.97666],[-97.33251,25.97486],[-97.3371,25.9731],[-97.34055,25.97177],[-97.34288,25.97086],[-97.34513,25.96989],[-97.34732,25.96885],[-97.34842,25.96833]];
-  const COAST_ROAD = [[-97.50444,25.92525],[-97.50194,25.92489],[-97.50038,25.92404],[-97.49878,25.92306],[-97.49644,25.92266],[-97.49237,25.92238],[-97.49032,25.92225],[-97.48949,25.92227],[-97.48741,25.922],[-97.48348,25.92176],[-97.48086,25.9216],[-97.47677,25.92134],[-97.4737,25.92115],[-97.46971,25.92091],[-97.4676,25.9209],[-97.46639,25.92061],[-97.46468,25.92007],[-97.4611,25.91892],[-97.45876,25.91794],[-97.45535,25.91627],[-97.45356,25.91584],[-97.45019,25.91573],[-97.44729,25.91564],[-97.44374,25.91551],[-97.43906,25.91537],[-97.43709,25.91583],[-97.43432,25.91595],[-97.4326,25.91609],[-97.43084,25.9167],[-97.41869,25.91691],[-97.41416,25.91695],[-97.40753,25.917],[-97.39794,25.91707],[-97.39213,25.91712],[-97.38515,25.91714],[-97.38286,25.91716],[-97.37868,25.91719],[-97.37735,25.91743],[-97.37574,25.91858],[-97.36778,25.92854],[-97.36156,25.93633],[-97.35312,25.94433],[-97.35069,25.94662],[-97.34645,25.94907],[-97.34153,25.95095],[-97.32515,25.95297],[-97.31535,25.95473],[-97.31068,25.95893],[-97.30119,25.96175],[-97.29342,25.96195],[-97.28365,25.96215],[-97.26353,25.96268],[-97.26065,25.96364],[-97.25391,25.96333],[-97.24865,25.96311],[-97.24019,25.96527],[-97.23795,25.96573],[-97.23432,25.96483],[-97.22819,25.963],[-97.21488,25.96511],[-97.20694,25.96781],[-97.20622,25.96825],[-97.18951,25.98242],[-97.18453,25.98708],[-97.18328,25.98866],[-97.1818,25.9905],[-97.18134,25.99087],[-97.18064,25.99128],[-97.18023,25.99145],[-97.17948,25.99166],[-97.17454,25.99272],[-97.17265,25.99313],[-97.16752,25.99485],[-97.16432,25.99588],[-97.16105,25.99712],[-97.15942,25.99799],[-97.15873,25.99819],[-97.15813,25.99826],[-97.15763,25.99824],[-97.15434,25.99758],[-97.15268,25.99734],[-97.15279,25.99713],[-97.15266,25.99723]];
-  const RIVER = [[-97.14708,25.97901],[-97.14723,25.97832],[-97.14753,25.97693],[-97.14721,25.97555],[-97.14626,25.97415],[-97.14613,25.97184],[-97.14682,25.9686],[-97.14685,25.96605],[-97.14623,25.9642],[-97.14623,25.96292],[-97.14685,25.96223],[-97.14688,25.96176],[-97.14633,25.96153],[-97.14599,25.96038],[-97.14589,25.95829],[-97.14654,25.95702],[-97.14795,25.95656],[-97.14868,25.95575],[-97.14873,25.95459],[-97.14978,25.9532],[-97.15184,25.95158],[-97.15287,25.95077]];
-  const SHORE = [[-97.15049,26.01730],[-97.15049,26.01606],[-97.15040,26.01483],[-97.15040,26.01360],[-97.15040,26.01236],[-97.15040,26.01113],[-97.14991,26.00989],[-97.14991,26.00866],[-97.14991,26.00742],[-97.14991,26.00619],[-97.14991,26.00496],[-97.14985,26.00372],[-97.14961,26.00249],[-97.14944,26.00125],[-97.14944,26.00002],[-97.14944,25.99878],[-97.14944,25.99755],[-97.14937,25.99632],[-97.14884,25.99508],[-97.14884,25.99385],[-97.14867,25.99261],[-97.14867,25.99138],[-97.14849,25.99014],[-97.14867,25.98891],[-97.14867,25.98767],[-97.14867,25.98644],[-97.14867,25.98521],[-97.14867,25.98397],[-97.14867,25.98278]];
-
-
-
   function syncCamFromGeo() {
     if (!W) return;
     const MW = MAP_W * CELL, MH = MAP_H * CELL;
@@ -6145,12 +5768,6 @@
     ctx.translate(-G.cam.x, -G.cam.y);
 
     if (band !== "Region") drawSiteRoad();
-
-    if (G.placeType && G._hover) {
-      const def = defOf(G.placeType);
-      const ok = canPlace(G.placeType, G._hover.gx, G._hover.gy).ok;
-      drawBldg(G._hover.gx, G._hover.gy, def, 1, ok ? "ok" : "bad", false);
-    }
 
     for (const b of G.buildings) {
       drawBldg(b.gx, b.gy, defOf(b.type), b.level, b.id === G.selectedId ? "sel" : "n", true);
@@ -6206,67 +5823,6 @@
     if (!G.hopView) drawGeoReadout();
     updateFieldChrome(band);
     paintHopRead();
-  }
-
-  function lonToX(lon) {
-    return (lon - GEO_W) / (GEO_E - GEO_W) * MAP_W * CELL;
-  }
-  function latToY(lat) {
-    return (GEO_N - lat) / (GEO_N - GEO_S) * MAP_H * CELL;
-  }
-  function traceRing(ring, move) {
-    let started = false;
-    for (const p of ring) {
-      const x = lonToX(p[0]), y = latToY(p[1]);
-      if (!started) { move(true, x, y); started = true; }
-      else move(false, x, y);
-    }
-  }
-  function fillRings(rings, color) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    for (const ring of rings) traceRing(ring, (start, x, y) => start ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
-    ctx.fill();
-  }
-  function strokeRings(rings, color, width) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    for (const ring of rings) traceRing(ring, (start, x, y) => start ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
-    ctx.stroke();
-  }
-
-  function strokeScreen(rings) {
-    ctx.beginPath();
-    const limit = Math.min(W, H) * 0.35;
-    for (const ring of rings) {
-      let prev = null;
-      for (const p of ring) {
-        const q = projectFlat(p[0], p[1]);
-        if (prev && Math.hypot(q[0] - prev[0], q[1] - prev[1]) > limit) {
-          prev = null;
-          continue;
-        }
-        if (!prev) ctx.moveTo(q[0], q[1]);
-        else ctx.lineTo(q[0], q[1]);
-        prev = q;
-      }
-    }
-    ctx.stroke();
-  }
-
-  function fillProjected(rings) {
-    ctx.fillStyle = "#2f6a3c";
-    ctx.beginPath();
-    for (const ring of rings) {
-      ring.forEach((p, i) => {
-        const q = projectFlat(p[0], p[1]);
-        if (i) ctx.lineTo(q[0], q[1]);
-        else ctx.moveTo(q[0], q[1]);
-      });
-      ctx.closePath();
-    }
-    ctx.fill();
   }
 
   function metersPerPx() {
@@ -6525,72 +6081,6 @@
     });
     return { minx, miny, maxx, maxy, w: maxx - minx, h: maxy - miny };
   }
-  function metersOnScreen(meters) {
-    return Math.max(1, meters / metersPerPx());
-  }
-  function pointInRing(lon, lat, ring) {
-    let inside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const yi = ring[i][1], yj = ring[j][1];
-      if ((yi > lat) !== (yj > lat)) {
-        const x = (ring[j][0] - ring[i][0]) * (lat - yi) / (yj - yi) + ring[i][0];
-        if (lon < x) inside = !inside;
-      }
-    }
-    return inside;
-  }
-  let shelfCache = null;
-  function beachShelf() {
-    if (shelfCache) return shelfCache;
-    const ring = (typeof GEO_RINGS !== "undefined" && (GEO_RINGS.gulfLand || GEO_RINGS.boca)) || null;
-    if (!ring) return null;
-    const step = 0.00028;
-    const n = SHORE.length;
-    const inner = new Array(n);
-    const outer = new Array(n);
-    for (let i = 0; i < n; i++) {
-      const lon = SHORE[i][0];
-      const lat = SHORE[i][1];
-      let hit = lon;
-      for (let k = 0; k < 40; k++) {
-        const x = lon - k * step;
-        if (pointInRing(x, lat, ring)) { hit = x - step; break; }
-      }
-      const t = Math.min(1, Math.min(i, n - 1 - i) / 4);
-      inner[i] = [hit, lat];
-      outer[i] = [hit + (lon - hit) * t, lat];
-    }
-    shelfCache = { inner, outer };
-    return shelfCache;
-  }
-  function pathLonLat(ring, close) {
-    ring.forEach((p, i) => {
-      const q = projectFlat(p[0], p[1]);
-      if (i) ctx.lineTo(q[0], q[1]);
-      else ctx.moveTo(q[0], q[1]);
-    });
-    if (close) ctx.closePath();
-  }
-  function drawBeachShelf() {
-    const shelf = beachShelf();
-    if (!shelf) return;
-    ctx.beginPath();
-    pathLonLat(shelf.outer, false);
-    for (let i = shelf.inner.length - 1; i >= 0; i--) {
-      const q = projectFlat(shelf.inner[i][0], shelf.inner[i][1]);
-      ctx.lineTo(q[0], q[1]);
-    }
-    ctx.closePath();
-    ctx.fillStyle = "#e0c99a";
-    ctx.fill();
-    ctx.beginPath();
-    pathLonLat(shelf.outer, false);
-    ctx.strokeStyle = "#f4e7c8";
-    ctx.lineWidth = 2;
-    ctx.lineJoin = "round";
-    ctx.lineCap = "butt";
-    ctx.stroke();
-  }
   function limitWords(spot) {
     if (!spot) return;
     ctx.save();
@@ -6694,36 +6184,6 @@
     limitWords(capLabel(parts.shore[n], parts.inland[n], parts.shore[Math.floor(n / 2)]));
   }
 
-  function drawPlots() {
-    if (G.span > 1.2) return;
-    for (const id of Object.keys(PLOTS)) {
-      if (!G.plots[id]) continue;
-      const plot = PLOTS[id];
-      const x0 = lonToX(plot.west), x1 = lonToX(plot.east);
-      const y0 = latToY(plot.north), y1 = latToY(plot.south);
-      ctx.save();
-      ctx.strokeStyle = "#f4f4f4";
-      ctx.fillStyle = "rgba(255,255,255,0.06)";
-      ctx.lineWidth = 2 / G.cam.zoom;
-      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-      ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
-      if (G.span < 0.08) {
-        ctx.fillStyle = "#f4f4f4";
-        ctx.font = `${Math.max(10, 12 / G.cam.zoom)}px ui-monospace, monospace`;
-        ctx.fillText(plot.name, x0 + 6 / G.cam.zoom, y0 + 16 / G.cam.zoom);
-      }
-      ctx.restore();
-    }
-    if (G.plots.production && G.plots.launch) {
-      ctx.strokeStyle = "#8d734c";
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.moveTo(lonToX(-97.170), latToY(25.997));
-      ctx.lineTo(lonToX(-97.156), latToY(25.997));
-      ctx.stroke();
-    }
-  }
-
   function projectFlat(lon, lat) {
     const x = W * 0.5 + (lon - G.lon) / G.span * W;
     const y = H * 0.5 - (lat - G.lat) / G.span * W;
@@ -6741,18 +6201,6 @@
     const R = Math.min(W, H) * 0.42;
     return [W * 0.5 + x * R, H * 0.5 - y * R];
   }
-  function frontPoint(lon, lat) {
-    const λ = (lon - G.lon) * Math.PI / 180;
-    const φ = lat * Math.PI / 180;
-    const φ0 = G.lat * Math.PI / 180;
-    const cosφ = Math.cos(φ);
-    const z = Math.sin(φ) * Math.sin(φ0) + cosφ * Math.cos(φ0) * Math.cos(λ);
-    const x = cosφ * Math.sin(λ);
-    const y = Math.sin(φ) * Math.cos(φ0) - cosφ * Math.sin(φ0) * Math.cos(λ);
-    const R = Math.min(W, H) * 0.42;
-    return { x: W * 0.5 + x * R, y: H * 0.5 - y * R, z };
-  }
-
   let landMask = null;
   function buildLandMask() {
     // Soft-guard: no world rings means empty mask, not a thrown boot.
@@ -6824,11 +6272,6 @@
     }
     g.putImageData(img, 0, 0);
     ctx.drawImage(c, W * 0.5 - R, H * 0.5 - R, R * 2, R * 2);
-  }
-
-  function toScreen(lon, lat) {
-    if (viewBand() === "World") return projectGlobe(lon, lat);
-    return projectFlat(lon, lat);
   }
 
   function drawGeoReadout() {
@@ -7248,10 +6691,6 @@
     }
     syncCamFromGeo();
     const w = screenToWorld(p.x, p.y);
-    if (G.span < 1.2 && G.placeType) {
-      placeBuilding(G.placeType, Math.floor(w.x / CELL), Math.floor(w.y / CELL));
-      return;
-    }
     if (G.span < 1.2) {
       const hv = hitVeh(w.x, w.y);
       if (hv) {
@@ -7283,9 +6722,6 @@
       setSpan(pinch.span * (pinch.dist / dist));
       return;
     }
-    syncCamFromGeo();
-    const w = screenToWorld(p.x, p.y);
-    if (G.placeType) G._hover = { gx: Math.floor(w.x / CELL), gy: Math.floor(w.y / CELL) };
     if (G.drag) {
       G.lon = G.drag.lon - (p.x - G.drag.sx) / W * G.span;
       G.lat = G.drag.lat + (p.y - G.drag.sy) / W * G.span;
@@ -7320,13 +6756,11 @@
     if (ev.key === "Escape") {
       const ask = document.getElementById("restart-ask");
       if (ask && ask.classList.contains("open")) { closeRestartAsk(); return; }
-      if (motionKind("fire")) { skipEvent(); return; }
+      if (motionKind("fire")) { finishFire(); return; }
       if (G.wikiSheet) { G.wikiSheet = false; renderWiki(); return; }
       if (G.fleetSheet) { G.fleetSheet = false; renderFleetList(); return; }
       if (G.goalSheet) { G.goalSheet = false; renderObjectives(); return; }
       if (G.rocketSheet) { G.rocketSheet = null; renderRocketSheet(); return; }
-      G.placeType = null; canvas.classList.remove("placing");
-      renderPalette(); renderInspector();
     }
   });
   document.getElementById("wiki-open").addEventListener("click", () => {
@@ -7498,6 +6932,7 @@
       hops: Math.max(0, Math.round(v.hops || 0)),
       hopMeters: storedHopMeters(v.name, v.hopMeters),
       hopNote: v.hopNote ? String(v.hopNote) : "",
+      endNote: v.endNote ? String(v.endNote) : "",
       baySlot: v.baySlot || 0,
       wx: v.wx,
       wy: v.wy,
@@ -7659,6 +7094,7 @@
         hops: Math.max(0, Math.round(finite(v.hops, 0))),
         hopMeters: storedHopMeters(v.name ? starhopperName(String(v.name)) : "Starhopper", v.hopMeters),
         hopNote: v.hopNote ? String(v.hopNote) : "",
+        endNote: v.endNote ? String(v.endNote) : "",
         baySlot: finite(v.baySlot, 0),
         wx: finite(v.wx, 0),
         wy: finite(v.wy, 0),
@@ -7773,12 +7209,10 @@
     if (seedNote) log(seedNote, "bad");
     if (oldSave || renamed) log("This save is from before 0.20.1, so Structure is now tank pressure, the fuel lines are now plumbing, and every SN name lost its space.", "info");
     G.hopView = null;
-    G.event = null;
     G.rocketSheet = null;
     G.goalSheet = false;
     G.fleetSheet = false;
     G.wikiSheet = false;
-    G.placeType = null;
     G.drag = null;
   }
   function takeSave() {
@@ -8140,6 +7574,7 @@
             inspectKind: v.inspectKind || null,
             hopMeters: v.hopMeters == null ? null : v.hopMeters,
             hopNote: v.hopNote || "",
+            endNote: v.endNote || "",
             rollDoneShare: v.rollDoneShare == null ? null : v.rollDoneShare,
           })),
           testDays: G.testDays.map((row) => {

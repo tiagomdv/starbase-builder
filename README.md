@@ -1,44 +1,53 @@
 # starbase-builder
 
-A browser game where you run SpaceX hardware for real. You develop Starship at Starbase in Texas, fly it to orbit, then choose where the story goes next.
+A browser game about running real SpaceX hardware. You build and test Starship prototypes at Starbase in Texas, fly to orbit, and then choose where the program goes next.
 
 ![Starbase Builder, live map with Land and Inspector](design-docs/images/readme-hero.png)
 
-## Play it
-
-Open `index.html` in a browser. There is no build step. Open `index.html?test` for the same start with fast days. That start is not saved.
-
 ## How to play
 
-Buy steel and plots on Land. Build a hopper at Starfactory. Roll it to Mid Bay, then roll it to the Orbital Pad. Run a cryo proof, a tanking run, and a static fire. A hopper flies 25 m and then 50 m as the permits open. The factory builds the tank shape once its card meets the targets, and that shape flies 150 m only. A hop rolls back for a 1 day inspection. Four systems wear: the tank, the plumbing, the Raptor, and the landing legs. Goals, Wiki, and Fleet sit on the screen. The Wiki reads the live numbers, and a note says In real life when the game and the sources differ.
+Open `index.html` in any modern browser. There is no build step and no external dependency. Open `index.html?test` for the same starting yard with faster days (test runs are not saved).
 
-## What's real
+Buy steel and land plots on the left panel, build a prototype at Starfactory, roll it to Mid Bay, and move it out to the Orbital Pad. On the pad, you run a cryo proof, a tanking test, and a static fire before attempting a hop.
 
-The sites, the engines, and the propellants follow real SpaceX hardware. The game simplifies some steps so a session stays short. Those shortcuts sit in the Wiki under In real life notes.
+Each serial number (SN) tracks four hardware ratings in real units:
+- **Tank:** burst pressure in bar (5.5 bar gate for hoppers, 6.5 bar for tank SNs).
+- **Plumbing:** methane leak rate in kg/min (lower is better).
+- **Raptor:** sea-level thrust in kN, plus 180 seconds of engine life.
+- **Landing:** maximum touchdown speed the legs can survive in m/s.
+
+Damage from hard landings or missed fires can be repaired in Mid Bay, while fatigue stays for the life of the vehicle. Every test teaches the Starfactory card so the next SN leaves the hall stronger. Hoppers fly 25 m and 50 m hops. Once the 50 m permit is open and the factory card clears all four targets, Starfactory builds the full-width tank shape for 150 m hops.
+
+Goals, Wiki, and Fleet are always one click away. The Wiki reads live numbers straight from the game, with **In real life** notes wherever the game simplifies real hardware to keep a session quick.
 
 ## Status
 
-Live release: `0.20.2-load`. Next play row: `0.20.3-tidy`. Every SN has four systems with real units: the tank in bar, the plumbing leak in kg per minute, the Raptor in kN with its seconds of life, and the landing rating in m/s. Each has a built rating, damage that a bay repair fixes, and fatigue that stays. The cryo proof pressurizes to 5.5 bar for a hopper and 6.5 bar for the tank shape. A tank that holds writes a floor, and a tank under the gate bursts and is scrap. The tanking run writes the leak, the static fire writes the thrust, and a landing writes the landing rating. A hop reads lift-off, the burn, and the landing, each against fixed gates shown before flight. The hopper flies 25 m and 50 m. The tank shape flies 150 m only. A soft landing at the highest open height earns the next permit. Every test teaches the factory card by half the shortfall, within a cap. The factory picks the next shape: a tank once the card meets 6.8 bar, 0.4 kg per minute, 1564 kN, and 2.7 m/s, and the 50 m permit is open. A soft hopper earns the title Starhopper, as in SN1 Starhopper. Load methane and Load LOX fill the ground tanks for 6 money. A hop or a static fire moves that load onto the rocket. Vent dumps what the rocket still holds, and the ground tanks do not gain it. Return to Mid Bay stays off while that load is aboard. Mid Bay checks one system in 3 days for 20 money, and the card says the bay frees in 3 days. The first soft 150 m landing pays 60. The second soft landing of that same tank pays 80. Mid Bay still repairs damage, retires a rocket for 7 steel, and can test a tank to burst. The review pays 12 money for each clean test every 30 days. The cryo proof, the tanking run, and the static fire stay on the pad.
+**Live release:** `0.20.3-tidy` (next up: `0.21.0-shop`).
 
-## Where it's headed
+- **SN record:** The Fleet window now shows active vehicles alongside a full history of retired and scrapped SNs, with clickable read-only sheets.
+- **Propellant and checks:** Load methane and Load LOX fill the ground tanks for 6 money each. Static fires and hops move fuel onto the rocket. Vent dumps leftover fuel without returning it to the ground tanks, and Return to Mid Bay stays locked until the rocket is empty. Mid Bay checks take 3 days and 20 money, and show when the bay frees up.
+- **Goals and reviews:** The first soft 150 m landing pays 60, and a second soft landing on that same tank SN pays 80. Program reviews pay 12 money per clean test every 30 days.
+- **Self-contained file:** All CSS now lives inside `index.html` with no external CDN, and dead UI and map paths are removed.
 
-The full build map is [`design-docs/program-roadmap-design.html`](design-docs/program-roadmap-design.html).
+## Roadmap
 
-1. **Phase 0 · Starbase.** Starship development in Texas up to orbit: Raptor and methane, prototype tests, defects, the rocket window, a bay check, four systems you measure, the hopper, the tank hop, a tidy of that yard, a shop that raises the hop chance, the 10 km nose article, a ship and a booster, the stack, a suborbital test, then orbit.
-2. **Phase 1 · Recovery and catch.** Bring the booster home, catch it with the tower, inspect and refurbish it, then raise the factory rate.
-3. **A branch, in any order.** Starlink. The Moon and Mars, with a depot in orbit. Or the Falcon story at the real Falcon sites: California factory, Kwajalein, Cape Canaveral, Vandenberg, and 39A.
-4. **Later chapters.** Compute, the yard, longer flights, picture and record, and a fleet desk.
+The full version table lives in [`design-docs/program-roadmap-design.html`](design-docs/program-roadmap-design.html).
 
-## How it's built
+1. **Phase 0 (Starbase):** Starship development in Texas up to orbit: Raptor and methane, pad tests, four measurable systems, low hops, the tank hop, the shop and hop chance, the 10 km nose article, separate ship and booster stages, full stack, suborbital flight, and orbit.
+2. **Phase 1 (Recovery and catch):** Bring the booster back, catch it with the tower, inspect and refurbish it, and raise the factory rate.
+3. **Branch choice (any order):** Starlink satellites, the Moon and Mars (starting with an orbital depot), or the Falcon story at its real sites (California, Kwajalein, Cape Canaveral, Vandenberg, and 39A).
+4. **Later chapters:** Compute, yard expansion, longer flights, artwork and sound, and a multi-site fleet desk.
 
-One person, Tiago, ships the game. A small team of Grok Bot agents helps: Lead, Builder, Critic, Playtester, and Research. The game is one HTML file. Versions are named `N.x.y-codename`. Tiago tests in the browser and is the only one who commits, pushes, and merges.
+## How it is built
+
+Tiago runs the project and is the only one who tests in the browser, commits, and ships. AI collaborators help with design, critique, implementation, and research. The game stays a single HTML file, versioned as `N.x.y-codename`.
 
 ## Repo map
 
-- [`VERSION`](VERSION) holds the live release label.
-- [`AGENTS.md`](AGENTS.md) covers the voice, the realism rules, and how we ship.
-- [`FUTURE_FEATURES.md`](FUTURE_FEATURES.md) lists the open ideas.
-- [`IMPLEMENTATION_LOG.md`](IMPLEMENTATION_LOG.md) records what already shipped.
-- [`design-docs/program-roadmap-design.html`](design-docs/program-roadmap-design.html) is the version map.
-- [`design-docs/learning-guide.html`](design-docs/learning-guide.html) holds the lessons.
-- [`archive/`](archive/) keeps frozen snapshots of past releases.
+- [`VERSION`](VERSION): live release label
+- [`AGENTS.md`](AGENTS.md): writing style, realism rules, and shipping workflow
+- [`FUTURE_FEATURES.md`](FUTURE_FEATURES.md): active backlog and open design notes
+- [`IMPLEMENTATION_LOG.md`](IMPLEMENTATION_LOG.md): shipped history by version
+- [`design-docs/program-roadmap-design.html`](design-docs/program-roadmap-design.html): master version table
+- [`design-docs/learning-guide.html`](design-docs/learning-guide.html): technical lessons
+- [`archive/`](archive/): frozen snapshots of past releases

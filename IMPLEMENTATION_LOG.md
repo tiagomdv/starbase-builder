@@ -514,3 +514,14 @@ History of what **shipped**, keyed by **version**.
 - Check takes 3 days and costs 20 money. The button reads Check. The line reads Check 1 of 2, then Check 2 of 2. A third Check is gone. The card says Mid Bay frees in 3 days. Roll to the pad is off while the check runs. A weld repair takes 4 to 5 days and no steel. A seal takes 1 day. A leg repair takes 2 days. A Raptor refurb takes 2 days and 24 steel, or 1 day and 24 steel at pad level 2.
 - The first soft 150 m landing pays 60 for Land a 150 m hop. The second soft landing of that same tank pays 80 for Fly one tank SN twice. A hard landing pays nothing and does not count. Land a 25 m hop still pays 20. Land a 50 m hop still pays 40. The first campaign hop still pays Land a hop, 60, once.
 - The previous live file is `archive/index-0.20.1-iterate.html`. The design page is `design-docs/0.20.2-load-design.html`. Save stays version 1.
+
+## `0.20.3-tidy` — 2026-12-06
+
+**Version:** `0.20.3-tidy`
+
+- The Fleet window now splits into two columns: active vehicles on the left and past SNs (retired and scrapped) on the right. Clicking any past SN opens its read-only rocket sheet.
+- Each vehicle now records a one-line `endNote` when it bursts in cryo proof, bursts in a bay test, loses its tank or crushes its legs on a hop, or retires in Mid Bay. Retired vehicles now display "is retired" rather than "is scrap" on the rocket sheet. Save stays version 1, and older saves without `endNote` fall back cleanly to Retired or Scrap.
+- Removed the external Tailwind CDN script and replaced the 18 used utility classes (plus a minimal base reset) with inline CSS inside `index.html`, so the file runs fully offline.
+- Removed unreachable code: the closed static-fire modal (`#event-stage`, `#event-skip`, and its canvas helpers), dead free-placement mode (`#btn-x`, `G.placeType`, `placeBuilding`), unused map arrays and helpers, and dead CSS rules. Dormant Phase 4 and `0.22.0-nose` stubs stay in place.
+- Rewrote `README.md`, `AGENTS.md`, and `FUTURE_FEATURES.md` to remove robotic AI phrasing, choppy paragraphs, and stale version numbers. Past shipped sections of `IMPLEMENTATION_LOG.md` stay untouched.
+- The previous live file is `archive/index-0.20.2-load.html`. The design page is `design-docs/0.20.3-tidy-design.html`.
