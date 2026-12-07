@@ -6,7 +6,7 @@ A browser game about running real SpaceX hardware. You build and test Starship p
 
 ## How to play
 
-Open `index.html` in any modern browser. There is no build step and no external dependency. Open `index.html?test` for the same starting yard with faster days (test runs are not saved).
+Open `index.html` in any modern browser. There is no build step and no external network dependency (the page loads local optional map data from `geo-land.js` and `countries.js`, and runs cleanly without them). Open `index.html?test` for the same starting yard with faster days (test runs are not saved).
 
 Buy steel and land plots on the left panel, build a prototype at Starfactory, roll it to Mid Bay, and move it out to the Orbital Pad. On the pad, you run a cryo proof, a tanking test, and a static fire before attempting a hop.
 
@@ -22,7 +22,9 @@ Goals, Wiki, and Fleet are always one click away. The Wiki reads live numbers st
 
 ## Status
 
-**Live release:** `0.21.0-shop` (next up: `0.22.0-nose`).
+**Live release:** `0.21.1-fixes` (next up: `0.22.0-nose`).
+
+- **Fixes and repo sync (`0.21.1-fixes`):** Restored the sand and scrub terrain patches on the Gulf coast map, fixed the static fire preview so untested thrust is never leaked before a burn, made pad-limit overrides (such as Raptor 2 on Pad level 1) display 0% odds honestly, fixed `?test` shape overrides in `__sb.startBuild`, moved `countries.js` out of `design-docs/` to the repo root, and synced the roadmap, `AGENTS.md`, `site-objects-design.html`, and `learning-guide.html` with live rules.
 
 - **Shop, S-curve odds, and Mid Bay refurb:** Early SNs leave Starfactory with wider manufacturing spread that shrinks as you collect manufacturing data. Mid Bay Checks return wider bands and unlock a one-time priced Shop Refurb (10–18 money, 2–4 days) on weak builds. Cryo proof, tanking, static fire, and hop altitude buttons all display honest probability intervals derived solely from player-known readings, using a non-linear S-curve where risk drops steeply past the target.
 - **SN record:** The Fleet window now shows active vehicles alongside a full history of retired and scrapped SNs, with clickable read-only sheets.

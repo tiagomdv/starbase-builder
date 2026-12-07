@@ -107,7 +107,7 @@
         real: [
           "More thrust lifts a heavier stack, and it also loads the stand. A weak engine fails the test. A stand that is too light for the push fails it too."
         ],
-        game: "The pad prints the thrust limit and the bar the fire needs. Each fire lowers thrust by a fixed share. Specific impulse and engine mass are on the rocket sheet and do not decide this test."
+        game: "The pad shows the mount thrust limit (2000 kN at level 1, 2600 kN at level 2) and live odds for the static fire. Burning wears the Raptor permanently by 0.2 kN per second of burn (1 kN for a 5-second static fire) and spends engine life. Firing above the mount limit shows 0% odds and always misses on the pad."
       },
       {
         id: "impulse",
@@ -128,7 +128,7 @@
         real: [
           "Crews do this before they commit a vehicle to flight. A bad day on the stand is cheaper than a bad day in the air, and it still costs the hardware."
         ],
-        game: "You read the four lines, then you light it or you wait. If the sky or the tanks are short, the range does not open. If the engine is short, the fire happens and the debrief names the engine."
+        game: "The Orbital Pad shows your live success odds (or an interval if the Raptor is still unproven) before you commit. Weather or short propellant tanks scrub the attempt without spending odds or damaging the vehicle. A lit fire resolves on the seeded S-curve, writes exact thrust, adds manufacturing data, and names the pad or Raptor on a miss."
       },
       {
         id: "sky",
@@ -138,7 +138,7 @@
         real: [
           "Launch commits include a wind limit. A stronger mount can accept a little more wind. It does not make a storm safe."
         ],
-        game: "The header shows today and the next two days. The sky comes from the day number, so you can learn the pattern. A closed day does not spend propellant."
+        game: "The top bar shows today's sky, wind speed, and range status (green for open, red for closed). Weather follows a deterministic 10-day cycle from the save seed, and a closed range scrubs burns without spending propellant or odds. Cryo proof and tanking can still run in high wind. A multi-day wind forecast and Hold button arrive in 0.22.0-nose."
       },
       {
         id: "pad-and-bay",
@@ -148,7 +148,7 @@
         real: [
           "After a firing, crews roll the vehicle back under a roof. Inspection and part swaps take days. The stand needs its own recovery time too."
         ],
-        game: "A fire that holds sends the rocket home for a short refurbishment. A miss costs more condition and more days. A higher pad level raises the thrust limit and the wind limit."
+        game: "A clean static fire keeps the rocket on the mount for 1 day of data review, after which it is ready to hop. A lit miss damages the tank and requires returning to Mid Bay for repair. Pad level 2 raises the thrust limit to 2600 kN, raises the wind limit to 28 knots, and cuts Raptor refurb time to 1 day."
       },
       {
         id: "rp1",
