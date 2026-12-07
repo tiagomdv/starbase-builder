@@ -548,3 +548,14 @@ History of what **shipped**, keyed by **version**.
 - Fixed a thrust band leak in the Rocket Sheet's Raptor 2 upgrade text (`spanText` now prints the known band instead of the secret thrust), added the pad-limit reason line to `hopGateLines` when Raptor 2 sits on Pad level 1 at 0% odds, and highlighted active Shop Refurb rows.
 - Save stays version 1 with full compatibility for `0.21.0-shop` saves.
 - The previous live file is `archive/index-0.21.0-shop.html`. The design page is `design-docs/0.21.1-fixes-design.html`.
+
+---
+
+## 2026-12-07 — days move only after an action (docs only, planned, no version bump)
+
+**Version:** stays `0.22.0-nose` · planned, not built yet
+
+- Tiago asked to change one main thing in how the game works. Days stop passing on their own. A day only moves forward after the player does an action, such as rolling a ship, a bay test, or a pad test.
+- For now it is one action per day. Later we may allow several actions per turn.
+- This makes the game easier to manage, and the pacing makes more sense.
+- No game code changed in `index.html`. `VERSION` did not change.
