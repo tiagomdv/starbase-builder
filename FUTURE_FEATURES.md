@@ -2,8 +2,8 @@
 
 The master version table is `design-docs/program-roadmap-design.html`. This file holds the open backlog and design notes behind those rows. When a row ships or is dropped, remove it from the backlog and record the ship in `IMPLEMENTATION_LOG.md`.
 
-**Last shipped:** `0.21.1-fixes` (Terrain patch ellipse fix, zero-leak static fire preview, honest 0% pad-limit odds, `__sb.startBuild` shape override, root `countries.js` path, and full roadmap/docs sync).  
-**Next play row:** `0.22.0-nose`.
+**Last shipped:** `0.22.0-nose` (High Bay, three-Raptor nose article and its 10 km flight with header tank and 2-of-3 relight, Flight Planner, manual GO call with a shrinking wind forecast, and a 5-day range stand-down).  
+**Next play row:** `0.23.0-stages`.
 
 ## Program arc
 
@@ -15,7 +15,6 @@ Phase 0 is paced to take roughly 90 real minutes at 1x speed from an empty yard 
 
 ## Open Phase 0 rows
 
-- **`0.22.0-nose`:** Unlocks the High Bay buy and the 10 km nose article (nosecone, flaps, three Raptors). Ports the dormant 10 km watch to the four-system model and adds two flight-only readings: header-tank pressure and Raptor relight. Adds a multi-day wind forecast with a visible Hold option, plus a visible range stand-down after a flight loss.
 - **`0.23.0-stages`:** Unlocks Mega Bay and splits development into separate ship (High Bay) and booster (Mega Bay) articles. Teaches each stage using the four-system model, with progressive multi-engine booster static fires and the first margin-versus-dry-mass trade-offs. Passing both a ship and a booster unlocks the stack.
 - **`0.24.0-stack`:** Adds the Starship tower upgrade on the Orbital Pad to stack a passed ship on a passed booster, and activates the deluge plate and pumps. Running a heavy fire with the deluge down damages the pad and closes it for repair days.
 - **`0.25.0-suborbital`:** Flies the full stack and introduces stage separation via the hot-staging ring (a short ring fails separation and is named in the debrief). Introduces the first paying customer contract, which checks the pad's test and flight record before offering a sale.
