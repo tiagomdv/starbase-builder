@@ -551,6 +551,25 @@ History of what **shipped**, keyed by **version**.
 
 ---
 
+## `0.22.0-nose` — 2026-12-07
+
+**Version:** `0.22.0-nose`
+
+- Made by Tiago in Gemini Neon.
+- A soft 150 m landing on a tank SN opens the High Bay. It costs 60 steel and starts with 1 berth. A second berth costs 40 steel. Only nose SNs use it, and it has its own job queue for checks and refurbs.
+- A nose SN costs 40 steel and takes 12 to 16 days to build. It has a nose, flaps, and three Raptors. Its only flight is 10 km. Retiring one returns 10 steel.
+- The nose card starts from the tank card and aims higher: tank 7.1 bar, plumbing 0.30 kg/min, 1590 kN per Raptor, and landing 3.3 m/s. Two new flight-only readings join it. The header tank is a pressure in bar, with a gate of 3.0 bar. Relight is a spin-start time in seconds, with a gate under 1.10 s.
+- The 3-Raptor static fire needs Pad level 2. On Pad level 1 it shows 0%. Raptor 2 upgrades are hidden on nose SNs, because three of them would overload the mount.
+- The 10 km watch runs the count, the climb on three Raptors, the belly flop, the flip and relight, and the landing burn. Each Raptor relights on its own, and 2 of 3 must light. A short header tank starves the engines, as on SN8.
+- Every flight now goes through the Flight Planner. On the planned day the clock pauses at a manual GO call. From 50 m on, the wind forecast carries an error band that shrinks from 6 kn three days out to 2 kn on the morning. Calling GO into wind over the limit scrubs at T-0, vents the load, and slips a day.
+- A lost article closes the range for 5 days. Cold tests still run.
+- New goals: Static fire a nose SN pays 60, and Land a 10 km flight pays 120.
+- A failed 10 km flight writes manufacturing data, +12 on the short part and +6 on the others. The card never moves backward.
+- Save moves to version 2. Version 1 saves load, with hoppers and tank SNs keeping one engine.
+- The previous live file is `archive/index-0.21.0-shop.html`. The design page is `design-docs/0.22.0-nose-design.html`.
+
+---
+
 ## 2026-12-07 — days move only after an action (docs only, planned, no version bump)
 
 **Version:** stays `0.22.0-nose` · planned, not built yet

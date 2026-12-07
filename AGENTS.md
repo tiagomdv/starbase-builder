@@ -77,7 +77,7 @@ Keep them visual and concise. Show the options side by side, state what is locke
 
 Starbase Builder is a compact, finishable space-program game where depth comes from honest hardware and testing loops: build, inspect, test on the pad, fly, learn from failure, and build the next vehicle better.
 
-Phase 0 covers Starship development at Starbase in Texas up to orbit. Shipped slices `0.1.0` through `0.11.0` used a Falcon 1 stand-in; from `0.12.0-raptor` onward, Phase 0 follows Starship prototypes. The live release is `0.21.1-fixes`, and the next open Phase 0 row is `0.22.0-nose`.
+Phase 0 covers Starship development at Starbase in Texas up to orbit. Shipped slices `0.1.0` through `0.11.0` used a Falcon 1 stand-in; from `0.12.0-raptor` onward, Phase 0 follows Starship prototypes. The live release is `0.22.0-nose`, and the next open Phase 0 row is `0.23.0-stages`.
 
 | Phase | Name | Focus |
 |-------|------|-------|

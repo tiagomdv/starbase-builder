@@ -22,7 +22,9 @@ Goals, Wiki, and Fleet are always one click away. The Wiki reads live numbers st
 
 ## Status
 
-**Live release:** `0.21.1-fixes` (next up: `0.22.0-nose`).
+**Live release:** `0.22.0-nose` (next up: `0.23.0-stages`).
+
+- **High Bay and the nose article (`0.22.0-nose`):** A soft 150 m tank landing opens the High Bay. The nose SN has three Raptors and flies once, to 10 km, where the header tank and a 2-of-3 relight decide the landing. Every flight now goes through the Flight Planner and a manual GO call, with a wind forecast that tightens as the day gets close. A lost article closes the range for 5 days.
 
 - **Fixes and repo sync (`0.21.1-fixes`):** Restored the sand and scrub terrain patches on the Gulf coast map, fixed the static fire preview so untested thrust is never leaked before a burn, made pad-limit overrides (such as Raptor 2 on Pad level 1) display 0% odds honestly, fixed `?test` shape overrides in `__sb.startBuild`, moved `countries.js` out of `design-docs/` to the repo root, and synced the roadmap, `AGENTS.md`, `site-objects-design.html`, and `learning-guide.html` with live rules.
 
