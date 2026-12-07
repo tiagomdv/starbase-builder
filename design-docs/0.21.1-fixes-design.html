@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0.21.1-fixes · design — starbase-builder</title>
+  <style>
+    :root {
+      --bg: #08090a; --panel: #111316; --panel2: #171a1f; --border: #2c313a;
+      --text: #eef0f4; --muted: #9aa3b2; --accent: #c4a15a; --good: #3dd68c; --bad: #e10600;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Segoe UI, sans-serif; line-height: 1.55; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 1.5rem 1.25rem 3.5rem; }
+    .hero { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem 1.4rem; margin-bottom: 1.4rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 0.5rem; }
+    .tag { font: 600 11px ui-monospace, Menlo, monospace; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--accent); background: #1a1812; }
+    .tag.good { color: var(--good); border-color: #28563f; background: #0f2018; }
+    .tag.bad { color: #ff8c88; border-color: #6b2422; background: #220e0e; }
+    h1 { margin: 0.2rem 0 0.45rem; font-size: 1.55rem; font-weight: 650; }
+    .lede { margin: 0; color: var(--muted); font-size: 0.94rem; max-width: 56rem; }
+    h2 { font-size: 1.12rem; margin: 1.7rem 0 0.65rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--border); color: #fff; }
+    h3 { font-size: 0.95rem; margin: 1rem 0 0.35rem; color: var(--accent); }
+    p, li { font-size: 0.92rem; }
+    ul { padding-left: 1.25rem; margin: 0.4rem 0 0.8rem; }
+    li { margin: 0.3rem 0; }
+    code { font-family: ui-monospace, Menlo, monospace; font-size: 0.86em; color: #d8e6a8; }
+    table { width: 100%; border-collapse: collapse; margin: 0.6rem 0 1rem; font-size: 0.86rem; }
+    th, td { border: 1px solid var(--border); padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; }
+    th { background: var(--panel2); color: var(--muted); font: 600 11px ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: 0.04em; }
+    td { background: var(--panel); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 0.9rem; margin: 0.8rem 0 1rem; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem 1rem; }
+    .card.locked { border-color: #3d6e34; box-shadow: inset 3px 0 0 var(--good); }
+    .card h4 { margin: 0 0 0.4rem; font-size: 0.95rem; color: #fff; }
+    .card p { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.86rem; }
+    .critic { background: #140f10; border: 1px solid #4a2426; border-left: 4px solid var(--bad); border-radius: 8px; padding: 0.95rem 1.1rem; margin: 0.7rem 0; }
+    .critic b { color: #ffb4b0; }
+    .mock { background: #050505; border: 1px solid #333; padding: 0.85rem 1rem; border-radius: 6px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; margin-top: 0.6rem; }
+    .mock .row { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border: 1px solid #e07030; background: #160e0a; margin-top: 6px; }
+    .mock .row.zero { border-color: #666; background: #0e0e0e; }
+    .mock .muted { color: #9a9a9a; font-family: system-ui, sans-serif; margin-top: 4px; }
+    .mock .good { color: var(--good); }
+    .mock .bad { color: var(--bad); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="tags">
+        <span class="tag good">Locked · 0.21.1-fixes</span>
+        <span class="tag">Maintenance &amp; Honesty Pass</span>
+        <span class="tag">Save stays version 1</span>
+      </div>
+      <h1>0.21.1-fixes — Pad-test S-curve lock, zero-leak fixes, and repo sync</h1>
+      <p class="lede">
+        A focused maintenance release before <code>0.22.0-nose</code>. It resolves the rule conflict between <code>0.21.0-shop</code> code and older docs, fixes two confirmed bugs in <code>index.html</code>, removes two information-leak/honesty flaws found during Critic Design, moves <code>countries.js</code> out of <code>design-docs/</code>, and brings the roadmap and reference pages back in sync with the live game.
+      </p>
+    </header>
+
+    <h2>1. Locked Rule Decision: Pad Tests on the S-Curve (Option B)</h2>
+    <p>A repository audit flagged a conflict: <code>0.21.0-shop</code> ran cryo proof, tanking, and static fire on the seeded S-curve, while older sections of <code>AGENTS.md</code> and <code>program-roadmap-design.html</code> still described pad tests as deterministic checks that never roll a miss. We locked <strong>Option B</strong> so documentation matches live gameplay:</p>
+    <div class="grid">
+      <div class="card">
+        <h4>Option A (Rejected) — Deterministic pad tests</h4>
+        <p>Remove S-curve rolls and odds badges from cryo proof, tanking, and static fire, leaving probabilities only on hop buttons.</p>
+      </div>
+      <div class="card locked">
+        <h4>Option B (Locked) — S-curve on pad tests and hops</h4>
+        <p>Keep visible S-curve odds on cryo proof, tanking, static fire, and all hop altitudes. Scrubs (weather or short tanks) stay 100% deterministic, never spend <code>rollCount</code>, and never cause damage. Update <code>AGENTS.md</code> and the roadmap to state this cleanly.</p>
+      </div>
+    </div>
+
+    <h2>2. Code Fixes in <code>index.html</code></h2>
+    <table>
+      <thead>
+        <tr><th>Area</th><th>Root Cause in <code>0.21.0-shop</code></th><th>Fix in <code>0.21.1-fixes</code></th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Terrain patches</strong><br><code>drawFlatLand</code></td>
+          <td><code>ctx.ellipse(..., hash(i) * 2.2, 0, 0, Math.PI * 2)</code> passed an extra <code>0</code>, setting both start and end angles to <code>0</code> so all 70 sand and scrub patches drew with zero arc length.</td>
+          <td>Removed the extra <code>0</code> so the 70 terrain ellipses render across the Gulf coast map as intended.</td>
+        </tr>
+        <tr>
+          <td><strong>Test build hook</strong><br><code>__sb.startBuild</code></td>
+          <td><code>__sb.startBuild(shape)</code> defaulted to <code>"hopper"</code> and passed it to <code>startBuildRocket(rocketId)</code>, which ignored the second parameter and always called <code>nextShape()</code>.</td>
+          <td><code>startBuildRocket(rocketId, forcedShape)</code> accepts <code>"hopper"</code> or <code>"tank"</code> only in <code>?test</code> mode; omitting the argument preserves <code>nextShape()</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Map data path</strong><br><code>countries.js</code></td>
+          <td><code>index.html</code> loaded <code>design-docs/countries.js</code>, breaking the rule that <code>design-docs/</code> contains HTML-only design pages.</td>
+          <td>Pointed <code>index.html</code> to root <code>countries.js</code> and <code>design-docs/field-lab.html</code> to <code>../countries.js</code>. Documented <code>geo-land.js</code> and <code>countries.js</code> as optional local map files.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3. Critic Design Findings &amp; Locked Corrections</h2>
+    <p>During Critic Design review, five additional flaws surfaced across <code>index.html</code> and reference pages. All five are fixed in this release:</p>
+
+    <div class="critic">
+      <p><strong>1. Static fire preview leaked secret engine thrust (and mutated state on redraw).</strong> <code>renderInspector</code> and <code>renderWeather</code> called <code>fireCheck(v, pad)</code>, which inspected the hidden <code>engineNowKn(v)</code> and overwrote <code>lastFireShorts</code> on every redraw. An untested weak SN flashed a red panel border and printed <code>The Raptor is short</code> before any test ran.</p>
+      <p><strong>Fix:</strong> Added pure <code>firePreview(v, pad)</code> for UI rendering. It always reports scrubs honestly (wind, short CH4/LOX) and only flags engine or pad warnings when already known to the player via checks, tests, or Raptor 2 tier. Only committing <code>staticFire()</code> calls <code>fireCheck()</code> and writes <code>lastFireShorts</code>.</p>
+      <div class="mock">
+        <div>Untested SN on Orbital Pad (before vs. after):</div>
+        <div class="row">
+          <span>Static fire · <span class="good">78–92%</span></span>
+          <span>609 kg CH4 · 2193 kg LOX</span>
+        </div>
+        <div class="muted">The fire reads the Raptor. It passes at 1487 kN. (No secret thrust leak.)</div>
+      </div>
+    </div>
+
+    <div class="critic">
+      <p><strong>2. Raptor 2 on Pad level 1 showed misleading non-zero odds.</strong> Exceeding the 2000 kN Pad L1 limit forces a deterministic miss in both <code>staticFire()</code> and <code>hopOutcome()</code>, yet <code>padTestChance(v, "fire")</code> still printed ~94% and <code>hopChance</code> printed 15% because <code>chancePct</code> clamped every value up to 5%.</p>
+      <p><strong>Fix:</strong> Added pure <code>padOverKnown(v, pad)</code>. Both <code>padTestChance(v, "fire")</code> and <code>hopChance(v, meters)</code> return <code>0%</code> whenever known thrust exceeds the mount limit, and <code>chancePct(0)</code> prints <code>0</code>.</p>
+      <div class="mock">
+        <div>Raptor 2 (2256 kN) on Pad level 1 (2000 kN limit):</div>
+        <div class="row zero">
+          <span>Static fire · <span class="bad">0%</span></span>
+          <span>609 kg CH4 · 2193 kg LOX</span>
+        </div>
+        <div class="muted">The pad is short. It holds 2000 kN.</div>
+      </div>
+    </div>
+
+    <div class="critic">
+      <p><strong>3. Regression trap in <code>__sb.startBuild()</code>.</strong> Keeping <code>shape || "hopper"</code> after wiring <code>forcedShape</code> would have broken no-argument test calls expecting a tank build once unlocked.</p>
+      <p><strong>Fix:</strong> Forward <code>shape</code> directly (<code>startBuildRocket("article", shape)</code>) so <code>undefined</code> falls through to <code>nextShape()</code>.</p>
+    </div>
+
+    <div class="critic">
+      <p><strong>4. Broken script path in <code>design-docs/field-lab.html</code> after moving <code>countries.js</code>.</strong></p>
+      <p><strong>Fix:</strong> Updated <code>field-lab.html</code> to load <code>../countries.js</code> and added a clear frozen-prototype banner.</p>
+    </div>
+
+    <div class="critic">
+      <p><strong>5. Four stale lesson cards in <code>design-docs/learning-guide.html</code>.</strong> Thrust wear still mentioned a "fixed share" instead of <code>0.2 kN/s</code>, Static fire described deterministic misses, Wind claimed a 3-day header forecast, and Pad and bay said clean fires sent the vehicle home for refurb.</p>
+      <p><strong>Fix:</strong> Updated all four lesson cards to match <code>0.21.1-fixes</code>.</p>
+    </div>
+
+    <h2>3b. Critic Builder Audit Findings (Fixed in Build)</h2>
+    <ul>
+      <li><strong>Reload soft-lock on Shop Refurb (<code>oldPart</code>):</strong> Reloading while a Mid Bay Shop Refurb (<code>shop:tank</code>, etc.) was active wiped <code>v.refurbPart</code> to <code>null</code>, leaving the SN permanently stuck in <code>refurb</code>. Fixed regex in <code>oldPart()</code> to accept both <code>check:</code> and <code>shop:</code> prefixes.</li>
+      <li><strong>Raptor 2 upgrade text leaked exact thrust after Bay Check:</strong> <code>renderRocketSheet()</code> printed <code>engineNowKn(v)</code> whenever <code>sysRead(v, "thrust")</code> was true, even if only a wide Check band was known. Switched to <code>spanText("thrust", knownNow(v, "thrust"))</code>.</li>
+      <li><strong>0% hop odds explanation on Pad L1:</strong> Added <code>padOver</code> flag to <code>hopChance()</code> and a clear reason line in <code>hopGateLines()</code> when thrust exceeds the mount limit.</li>
+      <li><strong>Shop Refurb row highlight:</strong> Included <code>shop:&lt;key&gt;</code> in <code>partRowHtml()</code> and <code>rocketCutaway()</code> active highlights.</li>
+    </ul>
+
+    <h2>4. Documentation &amp; Repository Sync</h2>
+    <ul>
+      <li><code>VERSION</code>, <code>README.md</code>, <code>FUTURE_FEATURES.md</code>, and <code>AGENTS.md</code> updated to <code>0.21.1-fixes</code>.</li>
+      <li><code>design-docs/program-roadmap-design.html</code> brought up to date (marking <code>0.20.3-tidy</code>, <code>0.21.0-shop</code>, and <code>0.21.1-fixes</code> shipped, removing the dropped bridge note, and aligning <em>How a result is decided</em> with Option B).</li>
+      <li><code>design-docs/site-objects-design.html</code> rebuilt from live <code>PLOTS</code>, <code>BUILDING_DEFS</code>, and <code>TUNING</code> (3 plots at 40/50/40 steel, footprints 4×3 / 4×3 / 3×3, Mid Bay 1 to 4 berths, 20 money / 3-day checks, and Shop Refurbs).</li>
+      <li><code>IMPLEMENTATION_LOG.md</code> reordered so the 7 historical docs-only notes sit chronologically under the version that was live at the time without altering their text, and appended the new <code>0.21.1-fixes</code> section.</li>
+    </ul>
+  </div>
+</body>
+</html>

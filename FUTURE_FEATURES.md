@@ -2,7 +2,7 @@
 
 The master version table is `design-docs/program-roadmap-design.html`. This file holds the open backlog and design notes behind those rows. When a row ships or is dropped, remove it from the backlog and record the ship in `IMPLEMENTATION_LOG.md`.
 
-**Last shipped:** `0.21.0-shop` (Wider Mid Bay bands, priced Shop Refurb, shrinking build spread via manufacturing data, non-linear S-curve odds on pad tests and hops, zero-leak intervals, and Wiki rewrite).  
+**Last shipped:** `0.21.1-fixes` (Terrain patch ellipse fix, zero-leak static fire preview, honest 0% pad-limit odds, `__sb.startBuild` shape override, root `countries.js` path, and full roadmap/docs sync).  
 **Next play row:** `0.22.0-nose`.
 
 ## Program arc

@@ -33,3 +33,4 @@
 | index-0.20.1-iterate.html | 0.20.1-iterate | Playable site before a rocket keeps the load it took, Vent dumps that load, a check takes 3 days and 20 money, and the second soft tank landing pays 80. |
 | index-0.20.2-load.html | 0.20.2-load | Playable site before the bridge, the SN record, and styles inside the file. |
 | index-0.20.3-tidy.html | 0.20.3-tidy | Playable site before the hop chance on the card, the wider bay range, and refurb for manufacturing data. |
+| index-0.21.0-shop.html | 0.21.0-shop | Playable site before the High Bay, the three-Raptor nose article and its 10 km flight, the Flight Planner, the GO Call, and the fixes from 0.21.1. |

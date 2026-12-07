@@ -56,11 +56,10 @@
       <div class="meta-row"><span class="tag">Live and planned</span><span class="tag muted">Parts are not in the game yet</span></div>
       <aside class="role">
         <b>What this page is</b>
-        Site objects is the record of the buildings. It lists Starfactory, Mid Bay, and the orbital pad, and the parts that should arrive with each one. The game does not build from this list yet. When a part is added, dropped, or locked, update this page in the same pass.
-        The game you play is <code>index.html</code>, at <code>0.2.1-field</code>. Pull request 4 is merged. It holds the gulf shore, the copper owned line, and the land column. This page is not in that pull request.
+        Site objects is the single source of truth for buildings and their parts in <code>index.html</code> (live at <code>0.21.1-fixes</code>). The top section matches live <code>PLOTS</code>, <code>BUILDING_DEFS</code>, and <code>TUNING</code> in the game; the sections below record the sub-parts planned for each main building. Whenever a building or part is added, dropped, renamed, or locked, update this page in the same pass.
       </aside>
       <h1>Site objects</h1>
-      <p class="lede">This page changes as we lock a part. <a href="field-and-control.html">Field and control</a> is fixed research and stays as written. The map you zoom is <a href="field-lab.html">field-lab.html</a>. Tries are logged in <a href="field-iterations.html">field-iterations.html</a>. A quiet part has no effect on the fire yet.</p>
+      <p class="lede">Live buildings sit on fixed plots along the Texas coast. Planned sub-parts arrive with their parent building when their roadmap row ships; quiet parts can be inspected early but do not affect tests until their row activates them. See <a href="program-roadmap-design.html">Program roadmap</a> for version order.</p>
     </header>
     <div class="doc-grid">
       <nav class="toc">
@@ -79,34 +78,35 @@
       </nav>
       <article>
         <h2 id="now">On the map now</h2>
-        <p>These objects are in <code>index.html</code> at <code>0.2.1-field</code>. Each one is a single thing. It has no hall, crane, berth, trench, or tank of its own. The parts further down this page are the plan. The game does not create them yet.</p>
+        <p>These objects are live in <code>index.html</code> at <code>0.21.1-fixes</code>. Each main building is bought on its own fixed plot inside the red dashed coastal tract limit (<code>limit</code>). Sub-parts listed further down this page remain planned and arrive with their roadmap rows.</p>
 
-        <h3>Land</h3>
-        <p>You buy a parcel before you place a building on it. An owned parcel is a copper line, <code>#8a3e24</code>, with a pale stake at each corner. The parcel still for sale is a dashed copper line.</p>
+        <h3>Plots</h3>
+        <p>You buy steel with money (1:1 in packs of 10 or 50) and spend steel on each plot. Buying a plot places its building immediately on its fixed grid seat.</p>
         <table class="doc">
-          <thead><tr><th>Parcel</th><th>Cost</th><th>What it holds</th></tr></thead>
+          <thead><tr><th>Plot</th><th>Cost</th><th>Plot box (grid)</th><th>Building seat</th></tr></thead>
           <tbody>
-            <tr><td>Build site</td><td>90 steel</td><td>Starfactory and Mid Bay, on the seats the parcel already names.</td></tr>
-            <tr><td>Pad site</td><td>50 steel</td><td>The Orbital Pad, on the seat the parcel already names.</td></tr>
+            <tr><td>Starfactory</td><td>40 steel</td><td>10 by 12 at (0, 2)</td><td>Starfactory at (2, 6)</td></tr>
+            <tr><td>Mid Bay</td><td>50 steel</td><td>10 by 12 at (12, 2)</td><td>Mid Bay at (15, 6)</td></tr>
+            <tr><td>Orbital Pad</td><td>40 steel</td><td>10 by 9 at (29, 3)</td><td>Orbital Pad at (35, 6)</td></tr>
           </tbody>
         </table>
 
         <h3>The road</h3>
-        <p>The road is not a thing you buy, and it is not a part of one building. Once two of the three buildings are placed, the map strokes one sand road from the east edge of one to the west edge of the next, bowing north. The pale stroke is 16 m wide. The darker stroke inside it is 9 m wide. A branch that ends at each hall is the later road, in the list below. It is not this stroke.</p>
+        <p>The yard road is drawn automatically once at least two buildings are owned. It connects the east edge of each building to the west edge of the next, bowing north, with a 16 m sand shoulder and a 9 m inner track. Rollouts follow this road in game days (0.5 to 1.0 day) plus 0.5 day to raise or lower on the pad mount.</p>
 
-        <h3>The three buildings</h3>
-        <p>You place one of each. The box is the whole object. Level starts at 1.</p>
+        <h3>The three live buildings</h3>
+        <p>One of each building can be owned. All three start at level 1.</p>
         <table class="doc">
-          <thead><tr><th>Building</th><th>Cost</th><th>Footprint</th><th>What it does</th></tr></thead>
+          <thead><tr><th>Building</th><th>Cost</th><th>Footprint</th><th>What it does in <code>0.21.1-fixes</code></th></tr></thead>
           <tbody>
-            <tr><td>Starfactory</td><td>40 steel</td><td>4 by 3</td><td>Builds one test article and holds it until the bay takes it. Raise Raptor thrust on that article takes it from Raptor 1 to Raptor 2.</td></tr>
-            <tr><td>Mid Bay</td><td>50 steel</td><td>5 by 3</td><td>Houses the hopper and the tank shape, checks and repairs a rocket, and retires one or tests it to burst.</td></tr>
-            <tr><td>Orbital Pad</td><td>40 steel</td><td>3 by 4</td><td>Holds the cryo proof, the tanking run, the static fire, and the hop. Level 2 costs 40 steel. It widens the trench and raises the mount, accepts 2600 kN and 28 knots, and cuts one day off a clean refurb. Level 1 accepts 2000 kN and 20 knots. A landing mark sits about 100 m east of the mount, on land. It is not a buy.</td></tr>
+            <tr><td>Starfactory</td><td>40 steel</td><td>4 by 3</td><td>Builds one SN at a time (28 steel, 8 to 12 days) and holds 1 finished vehicle until it rolls to Mid Bay. Shows the factory card, current build spread, and manufacturing data per system. Also runs the Raptor 2 upgrade (36 steel, 3 to 5 days).</td></tr>
+            <tr><td>Mid Bay</td><td>50 steel</td><td>4 by 3</td><td>Houses hoppers and tank SNs. Starts at 1 berth and upgrades up to 4 berths (+30 steel per slot). Runs one bay job at a time: Check (20 money, 3 days, up to 2 checks per system), one-time Shop Refurb on weak builds (10 to 18 money, 2 to 4 days, +3 manufacturing data), damage repairs, Retire (returns 7 steel), or Test to burst (1 day, scraps SN).</td></tr>
+            <tr><td>Orbital Pad</td><td>40 steel</td><td>3 by 3</td><td>Holds 1 vehicle on the mount for cryo proof (20 money, 1 day), tanking (1 day), static fire, and hops (25 m, 50 m, 150 m). Level 1 holds 2000 kN and 20 knots; Level 2 (40 steel) widens the trench, raises the mount, holds 2600 kN and 28 knots, and cuts Raptor refurb to 1 day. Ground CH4 and LOX tanks start at L1 (1218 / 4386 kg) and upgrade separately to L2 (4029 / 14502 kg, 24 steel each); filling either tank costs 6 money. A landing mark sits roughly 100 m east of the mount on land.</td></tr>
           </tbody>
         </table>
 
         <h3>The vehicle</h3>
-        <p>The test article is its own object. It costs 28 steel. It is built at the factory, housed in the bay, rolled along the road, and fired on the pad. A hopper flies 25 m and 50 m. The tank shape flies 150 m only. Each height needs its permit. The landing mark sits about 100 m east of the mount. Falcon 9, Falcon Heavy, and Starship stay locked names. They are not on the map. The rocket sheet lists the tank, the plumbing, the Raptor, and the landing legs, top to bottom. Each row reads as a sentence: the number now, the best a repair reaches, and the gate for the picked hop. A part no test has read says not tested. A bay check reads a band, and only a test writes an exact number. Each part has its own repair: a weld repair, a seal repair, a Raptor refurb, and a leg repair. Mid Bay can also retire a rocket for 7 steel or test its tank to burst. A flight to sea still does not cut stage life until <code>1.0.0-recovery</code>.</p>
+        <p>Each SN costs 28 steel and tracks four hardware systems in real units: tank burst pressure (bar), plumbing methane leak (kg/min), Raptor thrust (kN) with 180 seconds of engine life, and landing legs (m/s). Hoppers fly 25 m and 50 m hops; once the 50 m permit is held and the factory card clears all four targets (6.8 bar, 0.40 kg/min, 1564 kN, 2.7 m/s), Starfactory builds full-width tank SNs for 150 m hops. All pad tests and hop buttons display honest S-curve probability intervals derived solely from player-known readings, while weather and tank scrubs stay deterministic and damage-free.</p>
 
         <h2 id="rule">The rule</h2>
         <p>A main building is one object you buy. A part is also one object. It has its own id, its own place on that main, and its own job. It is not a caption painted near the building.</p>
@@ -163,9 +163,9 @@
         <table class="doc">
           <thead><tr><th>Part</th><th>Job now</th><th>Later</th></tr></thead>
           <tbody>
-            <tr><td>Hall</td><td>The body. One berth inside.</td><td>More berths if a later row adds them.</td></tr>
-            <tr><td>Berth</td><td>Holds the vehicle that is home, in a bay check, or in a repair.</td><td>Stays the slot.</td></tr>
-            <tr><td>Service crane</td><td>Quiet. Spans the berth. A check of any of the four systems is a one-day bay job and spends no money.</td><td>Marks the check, the repair, and the test to burst.</td></tr>
+            <tr><td>Hall</td><td>The body. Starts with 1 berth, expandable to 4 berths (+30 steel each).</td><td>Stays the hall for hoppers and tank SNs.</td></tr>
+            <tr><td>Berth</td><td>Holds each parked vehicle (1 to 4 slots). Only 1 bay job runs at a time across the hall.</td><td>Stays the slot.</td></tr>
+            <tr><td>Service crane</td><td>Quiet. Spans the berths. Supports Checks (20 money, 3 days), Shop Refurbs (10 to 18 money, 2 to 4 days), damage repairs, Retire, and Test to burst.</td><td>Visual animation for bay work in later art passes.</td></tr>
           </tbody>
         </table>
 

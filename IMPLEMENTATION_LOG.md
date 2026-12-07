@@ -5,95 +5,6 @@ History of what **shipped**, keyed by **version**.
 
 ---
 
-## 2026-12-03 — phase 0 open rows reset (docs only, no version bump)
-
-**Version:** stays `0.20.1-iterate` · docs only
-
-- Tiago asked for the live roadmap and the reports in Gmail and Drive. The reports are the 30 November Gmail notes from Tiago Miguel Duarte Vieira and from Pooja R, and the Drive brief Starbase Builder, What Is Next. The brief treats `0.20.1-iterate` as the live build. The two mail notes were written against older copies and did not read this file.
-- The next play row is `0.20.2-load`. The design page `design-docs/0.20.2-load-design.html` already locks one fuel home, a fueled rocket that stays on the pad, the days until the bay is free, and Fly one tank SN twice at 80. The check price is still a pick on that page. `0.20.3-tidy` adds the priced bridge, the short SN record, styles inside the file, and the removal of code no path can reach.
-- `0.22.0-nose` keeps the High Bay, the nose, the flaps, three Raptors, and the 10 km flight. The flight writes a header-tank pressure and a relight. The wind forecast is on the card, and Hold waits. A lost article closes the range for a visible number of days. In real life, SN8 was lost on 9 December 2020 when the methane header tank lost pressure. SpaceX said SN9 failed to relight one Raptor on 2 February 2021. Source: NASASpaceflight, 7 February 2021, quoting the SpaceX post-flight note.
-- `0.23.0-stages` teaches each stage in the four units. The booster static fire lights more engines at each step. The sheet can spend dry mass to raise a rating. The old thrust, fuel-line, and Structure-floor line on that row is retired.
-- `0.24.0-stack` wakes the deluge plate and the pumps. A heavy fire with the plate down damages the pad. In real life, the first full stack on 20 April 2023 tore the concrete under the mount. A water-cooled steel plate was not ready. Source: The Verge, 26 April 2023.
-- `0.25.0-suborbital` names the hot-staging ring. A short ring fails the separation. The first contract asks for a clean record. In real life, the ring flew on the second full stack, on 18 November 2023. Source: Ars Technica, 18 November 2023.
-- The 30 November brief had put the nose at `0.21.0-nose` and left a chance off the map. Tiago already had that chance at `0.21` and the nose at `0.22.0-nose`. The shop takes the `0.21` slot. See the next section.
-
----
-
-## 2026-12-03 — shop row on the hop card (docs only, no version bump)
-
-**Version:** stays `0.20.1-iterate` · docs only
-
-- Tiago asked for a hop chance in the phase 0 structure. `0.21.0-shop` takes the odds slot. The nose stays `0.22.0-nose`. The November map on main still had the nose at `0.21.0-nose` and stages at `0.22.0-stages`, so stages and the rows after it take the next numbers. Stages is `0.23.0-stages`. Orbit is `0.26.0-orbit`. The final motion pass is `0.29.0-motion-final`.
-- Mid Bay still shows a range, and the shop makes it wider than the live bands. The check asks whether this build came out well enough. The new width waits for the design page. A range that is good enough goes to the pad. A range that is not good enough stays for a refurb. That refurb fixes the rocket and writes manufacturing data for the next build. The factory card shows that record beside the card from `0.20.1-iterate`. A hop no longer fails for certain because a part sits under a gate. A low reading lowers the chance.
-- The cryo proof, the tanking run, and the static fire write a number, or a tighter range. They feed the hop chance. They do not roll a miss of their own. The hop card shows the chance for that height before you commit. One clean campaign does not print 100%. Repeated data can raise 25 m to 100% while 50 m is still lower. You choose another flight at that height, or the next height once it is open.
-- A soft landing writes some factory data. A failed hop writes more. The debrief names the short part. The draw uses the save seed. A scrub does not spend the chance. The formula waits for the design page. The 10 km flight and the later flights use the same chance. A failed stage test writes more factory data than a clean fire, with the same weights.
-- The realism line in `AGENTS.md` now allows that percent on the hop card. A hidden chance stays out. No game rule changed in `index.html`. `VERSION` did not change. One comment now names `0.22.0-nose` for the dormant 10 km watch.
-
----
-
-## 2026-11-27 — prototype campaign before the tower (docs only, no version bump)
-
-**Version:** stays `0.19.0-high-hop` · docs only
-
-- Tiago asked the rest of phase 0 to follow the real prototype order. The same rocket does not climb every height. A soft landing writes one reading on the sheet and on the factory card. The next height stays off until that reading is there. The rocket that flew stays as it is. A bay fix repairs that rocket only. The factory moves only after a clean hop. Each landing closes half the gap to that hop's cap. A 25 m landing moves thrust toward 1600 kN. A 50 m landing moves fuel lines toward 20 seconds. A 150 m landing moves thrust toward 1814 kN, fuel lines toward 40 seconds, and the Structure floor toward 60. These caps are game numbers. A new shape starts again at 1400 kN, 0 seconds, and a Structure floor of 20. A miss does not move the numbers.
-- A 25 m landing writes that the engine landed, and that lets you try 150 m. A 150 m hopper landing opens the tank SN at `0.20.0-tank`. A 150 m tank landing opens the nose article at `0.21.0-nose`. A 10 km landing opens the booster and the ship at `0.22.0-stages`. Pass a booster and Pass a ship each write a reading, and the tower waits for both. The 50 m hop stays off until the 25 m reading is there. It does not open a vehicle.
-- A line can say In real life. That is what SpaceX flew. Your serial is the rocket you built.
-- The live hall is called Mega Bay. `0.20.0-tank` renames it Mid Bay. The hopper and the tank SN use it. The bay check stays a window, and the cryo proof writes the real Structure. A bigger hall is a buy. The hopper and the tank SN fit the Mid Bay. `0.21.0-nose` lets you buy the High Bay, and the nose article will not start without it. The ship fits the High Bay. `0.22.0-stages` lets you buy Mega Bay, and the booster will not start without it. `1.4.0-halls` is another buy. None of these halls appear when a goal is done. SN5 and SN6 rolled out of the Mid Bay while the High Bay was still going up. Mega Bay came later for the boosters. Source: NASASpaceflight Boca Chica clips, August and September 2020.
-- The tower moves to `0.23.0-stack`. The suborbital test moves to `0.24.0-suborbital`. Orbit moves to `0.25.0-orbit`. Tracking, the building pictures, and the final motion pass move to `0.26.0-tracking`, `0.27.0-picture`, and `0.28.0-motion-final`. Tiago dropped `0.19.1-split`.
-- The real order is Starhopper's short hop on 25 July 2019 and its 150 m hop on 27 August 2019, then retirement. SN5 hopped 150 m on 4 August 2020. SN6 hopped 150 m on 3 September 2020. SN8 flew 12.5 km on 9 December 2020 with three Raptors and was lost when the methane header tank lost pressure. Later ships in that series flew 10 km. The game keeps one high hop at 10 km. BN1 was scrapped and never flew. Ship 20 sat on Booster 4 for a fit check on 6 August 2021, and that pair did not fly. Sources: NASASpaceflight, 27 August 2019, 4 August 2020, and 28 August 2021; Wikipedia, List of Starship upper stage flight tests, and List of Super Heavy boosters. Vehicle heights in meters are not locked. The design page for `0.20.0-tank` draws the shapes.
-- The 2026-11-12 log keeps the old later names. No game code changed. `index.html` and `VERSION` did not change.
-
----
-
-## 2026-11-27 — pipeline merged into the high hop (docs only, no version bump)
-
-**Version:** stays `0.18.0-hop` · docs only
-
-- Tiago asked to merge `0.18.1-pipeline` into `0.19.0-high-hop`. The pipeline row leaves the table. The high hop keeps the name.
-- A new build is named SN 1 and adds a 10 km hop. The factory may start the next article once the first has left the hold. The header shows the pad's fire count.
-- The design page is `design-docs/0.19.0-high-hop-design.html`. No game code changed. `index.html` and `VERSION` did not change.
-
----
-
-## 2026-11-09 — roadmap restructure (docs only, no version bump)
-
-**Version:** stays `0.11.0-screen` · docs only
-
-- Tiago approved a new roadmap on 2026-11-09. Phase 0 is now Starship development at Starbase in Texas, up to orbit. Starbase is the real Starship site. Falcon never started there.
-- The shipped slices `0.1.0` through `0.11.0` keep their names. They were built on a Falcon 1 stand-in. The yard, map, Land, Inspector, purse, tanks, motion, and part sheet carry over.
-- The new phase 0 rows are `0.12.0-raptor`, `0.13.0-proof`, `0.14.0-defects`, `0.15.0-hop`, `0.16.0-high-hop`, `0.17.0-stack`, `0.18.0-suborbital`, and `0.19.0-orbit`. Then come `0.20.0-tracking`, `0.21.0-picture`, and `0.22.0-motion-final`. The first paying contract arrives at `0.18.0-suborbital`. This list is the map from that day. The 2026-11-12 section moves the later names.
-- Phase 1 is recovery and catch. Phases 2, 3, and 4 are a branch the player chooses: Starlink, the Moon and Mars, or the Falcon story. Phases 5 through 9 are compute, the yard, longer flights, picture and record, and the fleet desk.
-- The Falcon story uses the real site order: California factory, Falcon 1 at Kwajalein, Falcon 9 at SLC-40, Vandenberg, then 39A. The invented Louisiana and Florida Starbases are dropped.
-- Updated `design-docs/program-roadmap-design.html`, `FUTURE_FEATURES.md`, `AGENTS.md` (phase list only), `README.md`, `design-docs/learning-guide.html`, and `design-docs/site-objects-design.html`. Shipped design pages got one short note. No game code changed. `index.html` and `VERSION` did not change.
-
----
-
-## 2026-11-12 — three rows before the hop (docs only, no version bump)
-
-**Version:** stays `0.14.0-defects` · docs only
-
-- Tiago locked three phase 0 rows on 2026-11-12. They sit after `0.14.2-seed` and before the hop.
-- `0.15.0-sheet` shows the weak part in the rocket window, and why the fix is there. The pad checks stay the checks.
-- `0.16.0-bay` lets you check a part in Mega Bay. That check reads the part, then the fix can start. The cryo proof, the tanking run, and the static fire stay on the pad.
-- `0.17.0-roll` lets a new rocket leave with a weak number you can see. It is not always Structure 60, fuel lines at 0 seconds, or thrust at 1400 kN. The exact range waits for that row's design. The 2026-11-17 section merges this row and replaces that line.
-- The hop is now `0.18.0-hop`. The pipeline is `0.18.1-pipeline`. The high hop is `0.19.0-high-hop`. The inline CSS is `0.19.1-split`. The stack is `0.20.0-stack`. The suborbital test is `0.21.0-suborbital`. Orbit is `0.22.0-orbit`. Tracking is `0.23.0-tracking`. The building pictures are `0.24.0-picture`. The final motion pass is `0.25.0-motion-final`.
-- In `0.14.1-teeth`, the Mega Bay fix for a part stays off until the pad has checked that part. A skip leaves it off. A static fire that lights counts as the check. No game code changed in this pass.
-
----
-
-## 2026-11-17 — 0.16.0-bay design (docs only, no version bump)
-
-**Version:** stays `0.15.0-sheet` · docs only
-
-- Tiago locked `0.16.0-bay` on 2026-11-17. It absorbs `0.17.0-roll`. The hop stays `0.18.0-hop`. Nothing else is renumbered.
-- Structure is rolled at build end from the seed, salted by article count and part, and stored on the vehicle. The player measures that number. A bay check costs one day and no money. The first reading is about 30 wide. The second is about 10 wide. Only the pad writes the exact number. The first slice is Structure only.
-- Each found and fixed Structure fault raises the factory floor by 8. It rises once per article, and only when the number stored at build was under 70. Seven such fixes reach a floor of 76. That takes about 31 articles if every miss is found and fixed. A normal path to the hop does not get there.
-- The look is the band on the Structure row, next to the fix from `0.15.0-sheet`. The bench ticket is turned down.
-- Save stays version 1. A missing `structFloor` loads as 20. A missing `structChecks` loads as 0. The sheet says not tested only when `structTested` is false. When `structTested` is true, the sheet still shows the stored number and the fix stays on.
-- Design page: `design-docs/0.16.0-bay-design.html`. Updated `FUTURE_FEATURES.md` and `design-docs/program-roadmap-design.html`. No game code changed.
-
----
-
 ## `0.0.1-bootstrap` — 2026-08-06
 
 **Version:** `0.0.1-bootstrap` · docs only
@@ -328,6 +239,18 @@ History of what **shipped**, keyed by **version**.
 - The rocket drawing reads top to bottom. The structure holds the liquid oxygen tank over the RP-1 tank. Red fuel lines run from both tanks to the turbopump in the thrust section. The Merlin bell sits under it. Each part fills with its percent. The big number is the lowest part.
 - The previous live file is `archive/index-0.10.0-parts.html`.
 
+---
+## 2026-11-09 — roadmap restructure (docs only, no version bump)
+
+**Version:** stays `0.11.0-screen` · docs only
+
+- Tiago approved a new roadmap on 2026-11-09. Phase 0 is now Starship development at Starbase in Texas, up to orbit. Starbase is the real Starship site. Falcon never started there.
+- The shipped slices `0.1.0` through `0.11.0` keep their names. They were built on a Falcon 1 stand-in. The yard, map, Land, Inspector, purse, tanks, motion, and part sheet carry over.
+- The new phase 0 rows are `0.12.0-raptor`, `0.13.0-proof`, `0.14.0-defects`, `0.15.0-hop`, `0.16.0-high-hop`, `0.17.0-stack`, `0.18.0-suborbital`, and `0.19.0-orbit`. Then come `0.20.0-tracking`, `0.21.0-picture`, and `0.22.0-motion-final`. The first paying contract arrives at `0.18.0-suborbital`. This list is the map from that day. The 2026-11-12 section moves the later names.
+- Phase 1 is recovery and catch. Phases 2, 3, and 4 are a branch the player chooses: Starlink, the Moon and Mars, or the Falcon story. Phases 5 through 9 are compute, the yard, longer flights, picture and record, and the fleet desk.
+- The Falcon story uses the real site order: California factory, Falcon 1 at Kwajalein, Falcon 9 at SLC-40, Vandenberg, then 39A. The invented Louisiana and Florida Starbases are dropped.
+- Updated `design-docs/program-roadmap-design.html`, `FUTURE_FEATURES.md`, `AGENTS.md` (phase list only), `README.md`, `design-docs/learning-guide.html`, and `design-docs/site-objects-design.html`. Shipped design pages got one short note. No game code changed. `index.html` and `VERSION` did not change.
+---
 ## `0.12.0-raptor` — 2026-11-09
 
 **Version:** `0.12.0-raptor`
@@ -380,6 +303,18 @@ History of what **shipped**, keyed by **version**.
 - A lit miss takes 40 off Structure. An engine miss also sets engine seconds to 0. A pad miss spends 5 seconds. Structure 60 becomes 20, which stays, because scrap is under 20. The next cryo fails until the bay refurbs Structure. Raise Raptor thrust sets the stored thrust to 2256 kN with the tier.
 - `index.html?test` adds skipCryoProof, skipTankingRun, and the new snap fields. The start is still 150 money, 0 steel, empty tanks, and an empty yard. A day is half a second. The previous live file is `archive/index-0.13.1-fixes.html`.
 
+---
+## 2026-11-12 — three rows before the hop (docs only, no version bump)
+
+**Version:** stays `0.14.0-defects` · docs only
+
+- Tiago locked three phase 0 rows on 2026-11-12. They sit after `0.14.2-seed` and before the hop.
+- `0.15.0-sheet` shows the weak part in the rocket window, and why the fix is there. The pad checks stay the checks.
+- `0.16.0-bay` lets you check a part in Mega Bay. That check reads the part, then the fix can start. The cryo proof, the tanking run, and the static fire stay on the pad.
+- `0.17.0-roll` lets a new rocket leave with a weak number you can see. It is not always Structure 60, fuel lines at 0 seconds, or thrust at 1400 kN. The exact range waits for that row's design. The 2026-11-17 section merges this row and replaces that line.
+- The hop is now `0.18.0-hop`. The pipeline is `0.18.1-pipeline`. The high hop is `0.19.0-high-hop`. The inline CSS is `0.19.1-split`. The stack is `0.20.0-stack`. The suborbital test is `0.21.0-suborbital`. Orbit is `0.22.0-orbit`. Tracking is `0.23.0-tracking`. The building pictures are `0.24.0-picture`. The final motion pass is `0.25.0-motion-final`.
+- In `0.14.1-teeth`, the Mega Bay fix for a part stays off until the pad has checked that part. A skip leaves it off. A static fire that lights counts as the check. No game code changed in this pass.
+---
 ## `0.14.1-teeth` — 2026-11-12
 
 **Version:** `0.14.1-teeth`
@@ -410,6 +345,18 @@ History of what **shipped**, keyed by **version**.
 - This row adds no new test, no new price, and no new weak number. The cryo proof, the tanking run, and the static fire stay on the pad.
 - The save stays version 1. The label on the next write is `0.15.0-sheet`. The save still stores the seed and the speed. An older save still loads. The previous live file is `archive/index-0.14.2-seed.html`. The design page is `design-docs/0.15.0-sheet-design.html`.
 
+---
+## 2026-11-17 — 0.16.0-bay design (docs only, no version bump)
+
+**Version:** stays `0.15.0-sheet` · docs only
+
+- Tiago locked `0.16.0-bay` on 2026-11-17. It absorbs `0.17.0-roll`. The hop stays `0.18.0-hop`. Nothing else is renumbered.
+- Structure is rolled at build end from the seed, salted by article count and part, and stored on the vehicle. The player measures that number. A bay check costs one day and no money. The first reading is about 30 wide. The second is about 10 wide. Only the pad writes the exact number. The first slice is Structure only.
+- Each found and fixed Structure fault raises the factory floor by 8. It rises once per article, and only when the number stored at build was under 70. Seven such fixes reach a floor of 76. That takes about 31 articles if every miss is found and fixed. A normal path to the hop does not get there.
+- The look is the band on the Structure row, next to the fix from `0.15.0-sheet`. The bench ticket is turned down.
+- Save stays version 1. A missing `structFloor` loads as 20. A missing `structChecks` loads as 0. The sheet says not tested only when `structTested` is false. When `structTested` is true, the sheet still shows the stored number and the fix stays on.
+- Design page: `design-docs/0.16.0-bay-design.html`. Updated `FUTURE_FEATURES.md` and `design-docs/program-roadmap-design.html`. No game code changed.
+---
 ## `0.16.0-bay` — 2026-11-17
 
 **Version:** `0.16.0-bay`
@@ -451,6 +398,15 @@ History of what **shipped**, keyed by **version**.
 - Every 30 days the review pays 12 money for each clean test in the window. Land a hop. pays 60 money once.
 - Save stays version 1. The label is `0.18.0-hop`. A missing hops count loads as 0. A missing review day loads as 0. A missing hop goal stays open. The previous live file is `archive/index-0.17.0-tidy.html`. The design page is `design-docs/0.18.0-hop-design.html`.
 
+---
+## 2026-11-27 — pipeline merged into the high hop (docs only, no version bump)
+
+**Version:** stays `0.18.0-hop` · docs only
+
+- Tiago asked to merge `0.18.1-pipeline` into `0.19.0-high-hop`. The pipeline row leaves the table. The high hop keeps the name.
+- A new build is named SN 1 and adds a 10 km hop. The factory may start the next article once the first has left the hold. The header shows the pad's fire count.
+- The design page is `design-docs/0.19.0-high-hop-design.html`. No game code changed. `index.html` and `VERSION` did not change.
+---
 ## `0.19.0-high-hop` — 2026-11-27
 
 **Version:** `0.19.0-high-hop`
@@ -464,6 +420,19 @@ History of what **shipped**, keyed by **version**.
 - The header shows Fires. The number matches the pad row for the last 30 days. A static fire that lights joins it. A hop does not.
 - `setLines(name, seconds)` stores fuel-line seconds. `selectHop` and `startHop` accept 10000 for an SN and return false for a Starhopper. Save stays version 1. The label is `0.19.0-high-hop`. A hop in the middle of the watch does not resume on reload. The previous live file is `archive/index-0.18.0-hop.html`. The design page is `design-docs/0.19.0-high-hop-design.html`.
 
+---
+## 2026-11-27 — prototype campaign before the tower (docs only, no version bump)
+
+**Version:** stays `0.19.0-high-hop` · docs only
+
+- Tiago asked the rest of phase 0 to follow the real prototype order. The same rocket does not climb every height. A soft landing writes one reading on the sheet and on the factory card. The next height stays off until that reading is there. The rocket that flew stays as it is. A bay fix repairs that rocket only. The factory moves only after a clean hop. Each landing closes half the gap to that hop's cap. A 25 m landing moves thrust toward 1600 kN. A 50 m landing moves fuel lines toward 20 seconds. A 150 m landing moves thrust toward 1814 kN, fuel lines toward 40 seconds, and the Structure floor toward 60. These caps are game numbers. A new shape starts again at 1400 kN, 0 seconds, and a Structure floor of 20. A miss does not move the numbers.
+- A 25 m landing writes that the engine landed, and that lets you try 150 m. A 150 m hopper landing opens the tank SN at `0.20.0-tank`. A 150 m tank landing opens the nose article at `0.21.0-nose`. A 10 km landing opens the booster and the ship at `0.22.0-stages`. Pass a booster and Pass a ship each write a reading, and the tower waits for both. The 50 m hop stays off until the 25 m reading is there. It does not open a vehicle.
+- A line can say In real life. That is what SpaceX flew. Your serial is the rocket you built.
+- The live hall is called Mega Bay. `0.20.0-tank` renames it Mid Bay. The hopper and the tank SN use it. The bay check stays a window, and the cryo proof writes the real Structure. A bigger hall is a buy. The hopper and the tank SN fit the Mid Bay. `0.21.0-nose` lets you buy the High Bay, and the nose article will not start without it. The ship fits the High Bay. `0.22.0-stages` lets you buy Mega Bay, and the booster will not start without it. `1.4.0-halls` is another buy. None of these halls appear when a goal is done. SN5 and SN6 rolled out of the Mid Bay while the High Bay was still going up. Mega Bay came later for the boosters. Source: NASASpaceflight Boca Chica clips, August and September 2020.
+- The tower moves to `0.23.0-stack`. The suborbital test moves to `0.24.0-suborbital`. Orbit moves to `0.25.0-orbit`. Tracking, the building pictures, and the final motion pass move to `0.26.0-tracking`, `0.27.0-picture`, and `0.28.0-motion-final`. Tiago dropped `0.19.1-split`.
+- The real order is Starhopper's short hop on 25 July 2019 and its 150 m hop on 27 August 2019, then retirement. SN5 hopped 150 m on 4 August 2020. SN6 hopped 150 m on 3 September 2020. SN8 flew 12.5 km on 9 December 2020 with three Raptors and was lost when the methane header tank lost pressure. Later ships in that series flew 10 km. The game keeps one high hop at 10 km. BN1 was scrapped and never flew. Ship 20 sat on Booster 4 for a fit check on 6 August 2021, and that pair did not fly. Sources: NASASpaceflight, 27 August 2019, 4 August 2020, and 28 August 2021; Wikipedia, List of Starship upper stage flight tests, and List of Super Heavy boosters. Vehicle heights in meters are not locked. The design page for `0.20.0-tank` draws the shapes.
+- The 2026-11-12 log keeps the old later names. No game code changed. `index.html` and `VERSION` did not change.
+---
 ## `0.20.0-tank` — 2026-11-27
 
 **Version:** `0.20.0-tank`
@@ -503,6 +472,31 @@ History of what **shipped**, keyed by **version**.
 - An old save maps Structure to bar, the fuel lines to a leak, and the engine to the Raptor. A Starhopper becomes SN1 Starhopper. A name clash moves to the next free number. The log says so once. Save stays version 1.
 - The previous live file is `archive/index-0.20.0-tank.html`. The design page is `design-docs/0.20.1-iterate-design.html`.
 
+---
+## 2026-12-03 — phase 0 open rows reset (docs only, no version bump)
+
+**Version:** stays `0.20.1-iterate` · docs only
+
+- Tiago asked for the live roadmap and the reports in Gmail and Drive. The reports are the 30 November Gmail notes from Tiago Miguel Duarte Vieira and from Pooja R, and the Drive brief Starbase Builder, What Is Next. The brief treats `0.20.1-iterate` as the live build. The two mail notes were written against older copies and did not read this file.
+- The next play row is `0.20.2-load`. The design page `design-docs/0.20.2-load-design.html` already locks one fuel home, a fueled rocket that stays on the pad, the days until the bay is free, and Fly one tank SN twice at 80. The check price is still a pick on that page. `0.20.3-tidy` adds the priced bridge, the short SN record, styles inside the file, and the removal of code no path can reach.
+- `0.22.0-nose` keeps the High Bay, the nose, the flaps, three Raptors, and the 10 km flight. The flight writes a header-tank pressure and a relight. The wind forecast is on the card, and Hold waits. A lost article closes the range for a visible number of days. In real life, SN8 was lost on 9 December 2020 when the methane header tank lost pressure. SpaceX said SN9 failed to relight one Raptor on 2 February 2021. Source: NASASpaceflight, 7 February 2021, quoting the SpaceX post-flight note.
+- `0.23.0-stages` teaches each stage in the four units. The booster static fire lights more engines at each step. The sheet can spend dry mass to raise a rating. The old thrust, fuel-line, and Structure-floor line on that row is retired.
+- `0.24.0-stack` wakes the deluge plate and the pumps. A heavy fire with the plate down damages the pad. In real life, the first full stack on 20 April 2023 tore the concrete under the mount. A water-cooled steel plate was not ready. Source: The Verge, 26 April 2023.
+- `0.25.0-suborbital` names the hot-staging ring. A short ring fails the separation. The first contract asks for a clean record. In real life, the ring flew on the second full stack, on 18 November 2023. Source: Ars Technica, 18 November 2023.
+- The 30 November brief had put the nose at `0.21.0-nose` and left a chance off the map. Tiago already had that chance at `0.21` and the nose at `0.22.0-nose`. The shop takes the `0.21` slot. See the next section.
+
+---
+
+## 2026-12-03 — shop row on the hop card (docs only, no version bump)
+
+**Version:** stays `0.20.1-iterate` · docs only
+
+- Tiago asked for a hop chance in the phase 0 structure. `0.21.0-shop` takes the odds slot. The nose stays `0.22.0-nose`. The November map on main still had the nose at `0.21.0-nose` and stages at `0.22.0-stages`, so stages and the rows after it take the next numbers. Stages is `0.23.0-stages`. Orbit is `0.26.0-orbit`. The final motion pass is `0.29.0-motion-final`.
+- Mid Bay still shows a range, and the shop makes it wider than the live bands. The check asks whether this build came out well enough. The new width waits for the design page. A range that is good enough goes to the pad. A range that is not good enough stays for a refurb. That refurb fixes the rocket and writes manufacturing data for the next build. The factory card shows that record beside the card from `0.20.1-iterate`. A hop no longer fails for certain because a part sits under a gate. A low reading lowers the chance.
+- The cryo proof, the tanking run, and the static fire write a number, or a tighter range. They feed the hop chance. They do not roll a miss of their own. The hop card shows the chance for that height before you commit. One clean campaign does not print 100%. Repeated data can raise 25 m to 100% while 50 m is still lower. You choose another flight at that height, or the next height once it is open.
+- A soft landing writes some factory data. A failed hop writes more. The debrief names the short part. The draw uses the save seed. A scrub does not spend the chance. The formula waits for the design page. The 10 km flight and the later flights use the same chance. A failed stage test writes more factory data than a clean fire, with the same weights.
+- The realism line in `AGENTS.md` now allows that percent on the hop card. A hidden chance stays out. No game rule changed in `index.html`. `VERSION` did not change. One comment now names `0.22.0-nose` for the dormant 10 km watch.
+---
 ## `0.20.2-load` — 2026-12-03
 
 **Version:** `0.20.2-load`
@@ -538,3 +532,19 @@ History of what **shipped**, keyed by **version**.
 - UI follows the locked composition: Starfactory Option A (compact 2-line per system card with Spread and Data), Mid Bay / Rocket Sheet Option A (priced Shop Refurb button with inline note), and Orbital Pad Option C (live odds inside the altitude buttons with exception-only lines underneath).
 - Rewrote all 16 Wiki articles in natural, direct prose aligned with `0.21.0-shop`. Save stays version 1 with clean migration defaults for `0.20.3-tidy` saves.
 - The previous live file is `archive/index-0.20.3-tidy.html`. The design page is `design-docs/0.21.0-shop-design.html`.
+
+## `0.21.1-fixes` — 2026-12-07
+
+**Version:** `0.21.1-fixes`
+
+- Fixed `drawFlatLand` in `index.html`, where an extra `0` argument in `ctx.ellipse` stopped all 70 sand and scrub terrain patches from drawing.
+- Fixed static fire preview zero-leak: `renderInspector` and `renderWeather` now call a pure `firePreview` helper that flags scrubs honestly and only flags short thrust or pad-limit warnings when the player already knows them, without mutating `lastFireShorts` during redraws.
+- Fixed pad-limit odds honesty: `padTestChance(v, "fire")` and `hopChance(v, meters)` now report `0%` whenever known thrust exceeds the pad mount limit (such as Raptor 2 on Pad level 1), and `chancePct` returns `0` for zero probability instead of clamping up to 5%. Updated the Orbital Pad Wiki page to note this rule.
+- Fixed `__sb.startBuild(shape)` in `?test` so passing `"hopper"` or `"tank"` forces that shape for tests while calling it with no argument still follows `nextShape()`. Added `__sb.firePreview()` to `window.__sb`.
+- Moved the live game script reference for country borders from `design-docs/countries.js` to root `countries.js` (and updated `design-docs/field-lab.html` to `../countries.js`) so `design-docs/` stays HTML-only. Documented `geo-land.js` and `countries.js` as optional local map data in `AGENTS.md` and `README.md`.
+- Locked Option B for pad tests across `AGENTS.md` and `design-docs/program-roadmap-design.html`: cryo proof, tanking, static fire, and hops all resolve on the visible S-curve using the save seed while scrubs stay deterministic and damage-free.
+- Updated `design-docs/program-roadmap-design.html` to `0.21.1-fixes` (marking `0.20.3-tidy`, `0.21.0-shop`, and `0.21.1-fixes` shipped and removing the dropped bridge note), rebuilt `design-docs/site-objects-design.html` from live `PLOTS`, `BUILDING_DEFS`, and `TUNING`, aligned 4 stale cards in `design-docs/learning-guide.html`, and reordered the 7 historical docs-only notes in `IMPLEMENTATION_LOG.md` chronologically under the versions they belonged to.
+- Fixed a reload soft-lock from `0.21.0-shop` where `oldPart()` dropped `shop:<system>` refurb jobs on save load, leaving vehicles stuck in `refurb`.
+- Fixed a thrust band leak in the Rocket Sheet's Raptor 2 upgrade text (`spanText` now prints the known band instead of the secret thrust), added the pad-limit reason line to `hopGateLines` when Raptor 2 sits on Pad level 1 at 0% odds, and highlighted active Shop Refurb rows.
+- Save stays version 1 with full compatibility for `0.21.0-shop` saves.
+- The previous live file is `archive/index-0.21.0-shop.html`. The design page is `design-docs/0.21.1-fixes-design.html`.

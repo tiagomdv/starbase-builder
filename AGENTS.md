@@ -25,7 +25,7 @@ A closed range or a short ground tank cannot light a burn. The attempt may run, 
 
 A burn that actually lights can fail. A short engine or a short pad can damage the vehicle and send it back to Mid Bay. A flight that leaves the pad can be lost; a scrub cannot.
 
-Do not invent hidden rolls or arbitrary punishments. Starting in `0.21.0-shop`, a hop card will show a visible success chance before you commit, derived from the bay range, pad readings, and factory manufacturing record. A scrub is never a chance roll. Every other number on screen is a real physical quantity: pressure, leak rate, thrust, mass, wind, days, or engine life.
+Do not invent hidden rolls or arbitrary punishments. Since `0.21.0-shop`, pad tests (cryo proof, tanking, static fire) and hop altitude buttons all show a visible success chance (or an honest interval when hardware is still unproven) before you commit, derived strictly from player-known readings and factory manufacturing data. A scrub is never a chance roll, never spends odds, and never damages hardware. Firing an engine above the pad thrust limit shows 0% odds and always misses on the pad. Every other number on screen is a real physical quantity: pressure, leak rate, thrust, mass, wind, days, or engine life.
 
 Explain changes by what the player actually sees on screen (the number on the panel, the rocket on the pad, the days the bay is busy). Code comments should be one plain sentence explaining why.
 
@@ -47,8 +47,9 @@ Approved repo structure:
 - `VERSION`: one-line live release label
 - `README.md`, `AGENTS.md`, `FUTURE_FEATURES.md`, `IMPLEMENTATION_LOG.md`
 - `index.html`: single-file live game (with inline CSS)
+- `geo-land.js`, `countries.js`: optional local coastline and border data loaded by `index.html` (the game still runs cleanly if either file is absent)
 - `archive/` and `archive/MANIFEST.md`: frozen snapshots (never edit archived HTML files in place)
-- `design-docs/`: HTML-only design artifacts (never `.md`)
+- `design-docs/`: HTML-only design artifacts (never `.md` and no live game scripts)
 
 Keep personal or real financial data out of the repository.
 
@@ -76,7 +77,7 @@ Keep them visual and concise. Show the options side by side, state what is locke
 
 Starbase Builder is a compact, finishable space-program game where depth comes from honest hardware and testing loops: build, inspect, test on the pad, fly, learn from failure, and build the next vehicle better.
 
-Phase 0 covers Starship development at Starbase in Texas up to orbit. Shipped slices `0.1.0` through `0.11.0` used a Falcon 1 stand-in; from `0.12.0-raptor` onward, Phase 0 follows Starship prototypes. On 2026-12-03, the open Phase 0 rows were set to `0.20.3-tidy`, `0.21.0-shop`, and `0.22.0-nose`.
+Phase 0 covers Starship development at Starbase in Texas up to orbit. Shipped slices `0.1.0` through `0.11.0` used a Falcon 1 stand-in; from `0.12.0-raptor` onward, Phase 0 follows Starship prototypes. The live release is `0.21.1-fixes`, and the next open Phase 0 row is `0.22.0-nose`.
 
 | Phase | Name | Focus |
 |-------|------|-------|

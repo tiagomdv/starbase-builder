@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0.22.0-nose · merged design — starbase-builder</title>
+  <style>
+    :root {
+      --bg: #07080a; --panel: #101216; --panel2: #171a20; --border: #2c313b;
+      --text: #eef0f4; --muted: #98a1b0; --accent: #c4a15a; --good: #3dd68c; --bad: #e10600;
+      --blue: #5ea0d6; --mono: ui-monospace, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Segoe UI, sans-serif; line-height: 1.55; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 1.4rem 1.25rem 4rem; }
+    .hero { background: linear-gradient(180deg, #14171d, #0d0f13); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem 1.4rem; margin-bottom: 1.3rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 0.55rem; }
+    .tag { font: 600 11px var(--mono); padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--accent); background: #1a1710; }
+    .tag.good { color: var(--good); border-color: #295941; background: #0f2119; }
+    .tag.blue { color: #9bc8f0; border-color: #2a4a66; background: #0e1924; }
+    .tag.bad { color: #ff9c98; border-color: #6b2422; background: #220e0e; }
+    h1 { margin: 0.15rem 0 0.45rem; font-size: 1.6rem; font-weight: 650; letter-spacing: -0.01em; }
+    .lede { margin: 0; color: var(--muted); font-size: 0.94rem; max-width: 64rem; }
+    .toc { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.9rem; margin-bottom: 1.1rem; font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+    .toc a { color: var(--accent); text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+    h2 { font-size: 1.15rem; margin: 1.9rem 0 0.7rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); color: #fff; scroll-margin-top: 12px; }
+    h3 { font-size: 0.96rem; margin: 1.1rem 0 0.4rem; color: var(--accent); }
+    p, li { font-size: 0.92rem; }
+    p { margin: 0.45rem 0 0.7rem; }
+    ul, ol { padding-left: 1.3rem; margin: 0.35rem 0 0.85rem; }
+    li { margin: 0.28rem 0; }
+    code { font-family: var(--mono); font-size: 0.86em; color: #d8e6a8; }
+    table { width: 100%; border-collapse: collapse; margin: 0.55rem 0 1rem; font-size: 0.86rem; }
+    th, td { border: 1px solid var(--border); padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; }
+    th { background: var(--panel2); color: var(--muted); font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: 0.04em; }
+    td { background: var(--panel); }
+    .num { font-family: var(--mono); font-weight: 600; white-space: nowrap; }
+    .good { color: var(--good); }
+    .bad { color: var(--bad); }
+    .gold { color: var(--accent); }
+    .muted { color: var(--muted); }
+    .badge { display: inline-block; font: 600 10px var(--mono); padding: 1px 6px; border-radius: 4px; text-transform: uppercase; }
+    .badge.lock { background: #10261b; color: var(--good); border: 1px solid #2b6447; }
+    .badge.prop { background: #211a0e; color: var(--accent); border: 1px solid #665229; }
+    .badge.fix { background: #12202d; color: #9bc8f0; border: 1px solid #2e5375; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin: 0.75rem 0 1rem; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.1rem; }
+    .card h4 { margin: 0 0 0.45rem; font-size: 0.95rem; color: #fff; }
+    .callout { background: #12171d; border: 1px solid #2c4359; border-left: 4px solid var(--blue); border-radius: 8px; padding: 0.85rem 1rem; margin: 0.8rem 0 1rem; font-size: 0.9rem; }
+    .phase-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 0.7rem 0 1rem; }
+    @media (max-width: 820px) { .phase-strip { grid-template-columns: 1fr 1fr; } }
+    .phase-box { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 0.65rem 0.75rem; }
+    .phase-box.lit { border-color: #d07030; background: #17110d; }
+    .phase-box.check { border-color: var(--accent); }
+    .phase-box .p-title { font: 650 13px var(--mono); color: #fff; }
+    .phase-box .p-dur { font: 600 11px var(--mono); color: var(--accent); margin-top: 2px; }
+    .phase-box .p-desc { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
+
+    /* Interactive sandboxes */
+    .sim { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin: 0.9rem 0 1.2rem; }
+    .sim-controls { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; padding-bottom: 0.85rem; border-bottom: 1px solid var(--border); }
+    .sim-ctrl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    .sim-ctrl strong { color: #fff; font-family: var(--mono); }
+    .sim-ctrl select, .sim-ctrl input[type=range] { accent-color: var(--accent); }
+    .sim-ctrl select { background: #08090a; color: #fff; border: 1px solid #444; padding: 4px 8px; font: 12px var(--mono); }
+    .sim-summary { display: flex; flex-wrap: wrap; gap: 18px; align-items: baseline; margin: 0.85rem 0 0.7rem; }
+    .sim-big { font: 700 26px var(--mono); color: var(--good); }
+    .sim-big.mid { color: var(--accent); }
+    .sim-big.low { color: var(--bad); }
+
+    /* 3 UI options */
+    .opt-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0.8rem 0 1rem; }
+    .opt-tab { background: #0c0d10; border: 1px solid #444; color: #ddd; padding: 7px 14px; font: 600 13px system-ui, sans-serif; cursor: pointer; border-radius: 6px; }
+    .opt-tab:hover { border-color: #fff; color: #fff; }
+    .opt-tab.active { border-color: var(--accent); background: #1a160f; color: #fff; box-shadow: inset 0 -2px 0 var(--accent); }
+    .opt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+    .opt-grid.single { grid-template-columns: 1fr; max-width: 820px; }
+    @media (max-width: 1060px) { .opt-grid { grid-template-columns: 1fr; } }
+    .opt-card { background: #0a0a0a; border: 1px solid #333; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+    .opt-head { padding: 0.85rem 1rem; background: #121418; border-bottom: 1px solid #2a2a2a; }
+    .opt-head .k { font: 600 11px var(--mono); color: var(--accent); text-transform: uppercase; }
+    .opt-head h3 { margin: 2px 0 4px; font-size: 1rem; color: #fff; }
+    .opt-head p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .opt-body { padding: 0.85rem 0.9rem 1rem; display: flex; flex-direction: column; gap: 10px; }
+
+    /* Game-faithful UI mock atoms */
+    .g-label { font: 600 11px var(--mono); color: var(--accent); border-bottom: 1px solid #2e2e2e; padding-bottom: 3px; margin: 0 0 6px; }
+    .g-box { background: #080808; border: 1px solid #303030; padding: 8px 9px; font-size: 12px; }
+    .g-cal { display: grid; grid-template-columns: 44px repeat(5, 1fr); font-size: 10px; border: 1px solid #303030; font-family: var(--mono); }
+    .g-cal div { padding: 3px 4px; border-right: 1px solid #1e1e1e; border-bottom: 1px solid #1e1e1e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .g-cal .h { color: var(--accent); background: #121212; font-weight: 600; }
+    .g-cal .job { background: #1d1a10; color: #e8d9a0; }
+    .g-cal .slip { background: #291313; color: #f4b6b6; }
+    .g-cal .pick { background: #10281a; color: #9ff0c0; }
+    .g-cal .bad { color: #ff8e88; }
+    .g-cal .shut { background: #191919; color: #777; }
+    .g-go { border: 1px solid #444; background: #0d0d0d; padding: 7px 8px; }
+    .g-go-row { display: flex; justify-content: space-between; font-size: 11px; padding: 2px 0; border-bottom: 1px solid #1c1c1c; }
+    .g-go-big { display: flex; gap: 12px; margin: 6px 0; font-family: var(--mono); }
+    .g-go-big b { font-size: 18px; display: block; line-height: 1.1; }
+    .g-go-big small { font-size: 10px; color: #9a9a9a; font-family: system-ui, sans-serif; }
+    .g-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 6px; }
+    .g-btn { border: 1px solid #777; background: #111; color: #f2f2f2; font-size: 11px; font-weight: 650; padding: 5px 7px; text-align: center; }
+    .g-btn.hi { border-color: #e07030; background: #1a100a; color: #fff; }
+    .g-tbl { width: 100%; border-collapse: collapse; font-size: 11px; margin: 0; }
+    .g-tbl th { background: transparent; border: 0; border-bottom: 1px solid #333; padding: 2px 4px; color: #888; font-size: 10px; }
+    .g-tbl td { background: transparent; border: 0; border-bottom: 1px solid #1f1f1f; padding: 3px 4px; color: #e2e2e2; }
+    .g-tbl tr.div td { background: #13110c; color: var(--accent); font: 600 10px var(--mono); border-bottom: 1px solid #3a301d; }
+    .g-pill { display: inline-block; font: 600 9px var(--mono); padding: 1px 4px; border: 1px solid #5c4a26; color: var(--accent); margin-left: 3px; }
+    .g-tabs { display: flex; gap: 4px; margin-bottom: 6px; }
+    .g-tab { flex: 1; text-align: center; font: 600 11px var(--mono); padding: 4px; border: 1px solid #333; background: #0e0e0e; color: #9a9a9a; }
+    .g-tab.on { border-color: var(--accent); color: #fff; background: #18140d; }
+    .g-fdeck { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .g-fcard { background: #11100c; border: 1px solid #4c3e20; padding: 5px 7px; font-size: 11px; }
+    .g-fcard .t { font-weight: 650; color: #fff; display: flex; justify-content: space-between; }
+    .g-fcard .v { font-family: var(--mono); color: var(--accent); margin-top: 2px; }
+    .g-fcard .m { font-size: 10px; color: #9a9a9a; margin-top: 2px; }
+
+    .real-box { background: #130b0b; border: 1px solid #442222; border-left: 4px solid var(--bad); border-radius: 8px; padding: 0.9rem 1.1rem; margin: 1rem 0; }
+    .real-box h3 { margin: 0 0 0.35rem; color: #fff; }
+    .pick-box { background: #101613; border: 1px solid #2b4a38; border-radius: 8px; padding: 1rem 1.15rem; margin-top: 1.2rem; }
+    .pick-box h3 { margin: 0 0 0.4rem; color: var(--good); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="tags">
+        <span class="tag good">Locked for Build · Option A · Full Slice</span>
+        <span class="tag">Target: 0.22.0-nose</span>
+        <span class="tag good">Closes all 4 blockers from draft 2</span>
+        <span class="tag">Save moves to version 2 (v1 auto-migrates)</span>
+      </div>
+      <h1>0.22.0-nose — High Bay, 3-Raptor 10 km Nose Article, Flight Planner &amp; GO Call</h1>
+      <p class="lede">
+        Merges your 2026-12-07 picks (Flight Planner across all flights, shrinking wind forecast error bands, manual GO/Scrub call, three individual Raptors with 2-of-3 relight, 60-steel High Bay, 40-steel nose SN, 5-day range stand-down) with concrete resolutions for all four blockers flagged by the previous design critic (nose factory card, header &amp; relight ratings/formulas, 3-engine propellant/mass, and High Bay plot/bay rules).
+      </p>
+    </header>
+
+    <nav class="toc">
+      <a href="#blockers">1. Four Blockers Closed</a>
+      <a href="#numbers">2. Complete Numbers &amp; Nose Card</a>
+      <a href="#flight">3. 10 km Watch &amp; 2-of-3 Relight</a>
+      <a href="#planner">4. Flight Planner &amp; GO Call</a>
+      <a href="#sandboxes">5. Interactive Sandboxes</a>
+      <a href="#ui">6. Three UI Options (1280×800)</a>
+      <a href="#save">7. Save v2 &amp; Migration</a>
+      <a href="#picks">8. Locked Decisions</a>
+      <a href="#critic">9. Critic Design</a>
+    </nav>
+
+    <div class="callout">
+      <strong>Scope note (from draft 2 Critic):</strong> Adding the <strong>Flight Planner + Forecast Error + GO Call</strong> touches every flight (25 m, 50 m, 150 m, and 10 km), making this slice roughly twice the size of a normal row. Before we move to Critic Design, choose in Section 8 whether to ship everything together as <code>0.22.0-nose</code> or split the Planner + GO Call into <code>0.21.2-plan</code> first and layer the Nose Article + High Bay on top as <code>0.22.0-nose</code>.
+    </div>
+
+    <h2 id="blockers">1. How This Merged Design Closes All 4 Blockers from Draft 2</h2>
+    <table>
+      <thead>
+        <tr><th>Blocker in Draft 2</th><th>Resolution in This Merged Spec</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. No nose factory card</strong><br>Tank card capped at 2.7 m/s landing vs. 3.0 m/s nose gate; 0.4 kg/min plumbing had zero margin.</td>
+          <td>When a tank SN lands softly at 150 m, Starfactory unlocks the <strong>Nose card</strong>: inherits the 4 core ratings from the tank card and raises their targets above every 10 km gate (Tank <code>7.1 bar</code>, Plumbing <code>0.30 kg/min</code>, Thrust <code>1590 kN/engine</code>, Landing <code>3.3 m/s</code>), plus fresh starts for Header tank (<code>2.6 → 3.6 bar</code>) and Relight (<code>1.35 → 0.85 s</code>).</td>
+          <td><span class="badge fix">Solved</span></td>
+        </tr>
+        <tr>
+          <td><strong>2. Header tank &amp; Relight had no rating or formula</strong><br>Risked hidden rolls forbidden by <code>AGENTS.md</code>.</td>
+          <td>Both are real physical built ratings rolled at build end from the save seed with shrinking build spread, High Bay Checks, Shop Refurbs, and <code>mfgData</code>. <strong>Header tank</strong> is pressure in bar (gate <code>≥ 3.0 bar</code>). <strong>Relight</strong> is spin-start response in seconds (gate <code>&lt; 1.10 s</code>), evaluated independently for each of the 3 Raptors so the 2-of-3 probability is exact: <code>P(≥2 of 3) = p²(3 − 2p)</code>.</td>
+          <td><span class="badge fix">Solved</span></td>
+        </tr>
+        <tr>
+          <td><strong>3. Missing 3-engine propellant, mass &amp; pad load</strong><br>"Full ground tanks" was undefined and dormant 10 km used 1 Raptor.</td>
+          <td>Nose dry mass <code>120,000 kg</code>, onboard tanks <code>3,600 kg CH4 / 12,960 kg LOX</code>. 3-Raptor static fire loads <code>1,827 kg CH4 / 6,579 kg LOX</code> (3× single Raptor, needs L2 ground tanks &amp; Pad L2 <code>2,600 kN</code> at <code>1.5×</code> throttled mount load). 10 km flight loads <code>3,200 kg CH4 / 11,520 kg LOX</code> (liftoff mass <code>134,720 kg</code>, <code>18 s</code> lit per engine).</td>
+          <td><span class="badge fix">Solved</span></td>
+        </tr>
+        <tr>
+          <td><strong>4. High Bay plot, footprint, road &amp; bay economy missing</strong></td>
+          <td>Fixed plot at grid <code>(21, 2)</code> (7×12), building seat <code>(23, 6)</code> (4×3) between Mid Bay <code>(15, 6)</code> and Orbital Pad <code>(35, 6)</code>, linked automatically by the yard road. Starts at <code>1 berth</code> (expandable to <code>2</code> for <code>40 steel</code>), exclusive to nose SNs, independent bay job queue. Checks (<code>20 money / 3 d</code>) &amp; Shop Refurbs match Mid Bay; Retire returns <code>10 steel</code> (25% of 40 steel).</td>
+          <td><span class="badge fix">Solved</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="numbers">2. Complete Numbers, High Bay &amp; Nose Factory Card</h2>
+    <div class="two-col">
+      <div class="card">
+        <h4>High Bay &amp; Nose SN Build</h4>
+        <ul>
+          <li><strong>Unlock:</strong> Soft 150 m landing on a tank SN opens High Bay in <code>Free plots</code>. <span class="badge lock">Locked</span></li>
+          <li><strong>High Bay plot:</strong> <span class="num">60 steel</span> <span class="badge lock">Locked</span> · 4×3 at <code>(23, 6)</code>, 1 berth (+1 berth for <span class="num">40 steel</span> <span class="badge prop">Proposed</span>).</li>
+          <li><strong>Nose SN build:</strong> <span class="num">40 steel · 12–16 days</span> <span class="badge lock">Locked</span> (requires High Bay owned).</li>
+          <li><strong>Retire nose SN:</strong> returns <span class="num">10 steel</span> (quarter of 40 steel) <span class="badge prop">Proposed</span>.</li>
+          <li><strong>Per-Raptor damage refurb:</strong> <span class="num">10 steel · 2 days</span> (1 day at Pad L2) per engine, restoring 180 s life and 3 burns on that engine <span class="badge prop">Proposed</span>.</li>
+          <li><strong>Goal: Land a 10 km flight:</strong> pays <span class="num good">120 money</span> once <span class="badge lock">Locked</span> and opens <code>0.23.0-stages</code>.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>3-Raptor Mass, Tanks &amp; Pad Requirements</h4>
+        <ul>
+          <li><strong>Dry mass (with 3 Raptors):</strong> <span class="num">120,000 kg</span> <span class="badge prop">Proposed</span></li>
+          <li><strong>Onboard nose tanks:</strong> <span class="num">3,600 kg CH4 / 12,960 kg LOX</span> <span class="badge prop">Proposed</span></li>
+          <li><strong>3-Raptor static fire load:</strong> <span class="num">1,827 kg CH4 / 6,579 kg LOX</span> (3× single-Raptor load; requires L2 ground tanks) <span class="badge prop">Proposed</span></li>
+          <li><strong>3-Raptor mount load:</strong> <code>1.5 × avgThrust</code> (~2,340 kN throttled) → <strong>requires Pad L2 (2,600 kN)</strong>; Pad L1 shows <span class="num bad">0%</span> <span class="badge prop">Proposed</span></li>
+          <li><strong>10 km flight load:</strong> <span class="num">3,200 kg CH4 / 11,520 kg LOX</span> (liftoff mass <span class="num">134,720 kg</span>; requires L2 ground tanks) <span class="badge prop">Proposed</span></li>
+          <li><strong>Range stand-down:</strong> <span class="num">5 days</span> after any lost article (starting day after loss) <span class="badge prop">Proposed</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Nose Factory Card &amp; 10 km Gates</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>System</th>
+          <th>Unit</th>
+          <th>Card Start</th>
+          <th>10 km Gate</th>
+          <th>Card Target</th>
+          <th>Spread (Init → Min)</th>
+          <th>Bay Check (1st / 2nd)</th>
+          <th>Shop Refurb</th>
+          <th>Measured By</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Tank</strong></td>
+          <td>bar ↑</td>
+          <td class="num">from tank card (≥6.8)</td>
+          <td class="num">6.5 bar <span class="badge lock">L</span></td>
+          <td class="num">7.1 bar</td>
+          <td class="num">±0.6 → ±0.1</td>
+          <td class="num">2.0 / 0.8</td>
+          <td class="num">16 money · 4 d</td>
+          <td>Cryo proof (6.5 bar)</td>
+        </tr>
+        <tr>
+          <td><strong>Plumbing</strong></td>
+          <td>kg/min ↓</td>
+          <td class="num">from tank card (≤0.40)</td>
+          <td class="num">&lt; 0.40 <span class="badge lock">L</span></td>
+          <td class="num">0.30</td>
+          <td class="num">±0.30 → ±0.05</td>
+          <td class="num">1.20 / 0.45</td>
+          <td class="num">10 money · 2 d</td>
+          <td>Tanking run</td>
+        </tr>
+        <tr>
+          <td><strong>Raptor 1, 2, 3</strong></td>
+          <td>kN ↑ · 180 s</td>
+          <td class="num">from tank card (≥1564)</td>
+          <td class="num">≥ 1555 each <span class="badge lock">L</span></td>
+          <td class="num">1590 kN</td>
+          <td class="num">±24 → ±4</td>
+          <td class="num">140 / 50</td>
+          <td class="num">18 money · 2 d (1 d L2)</td>
+          <td>3-Raptor static fire (writes all 3)</td>
+        </tr>
+        <tr>
+          <td><strong>Landing legs</strong></td>
+          <td>m/s ↑</td>
+          <td class="num">from tank card (≥2.7)</td>
+          <td class="num">3.0 m/s <span class="badge lock">L</span></td>
+          <td class="num">3.3 m/s</td>
+          <td class="num">±0.6 → ±0.1</td>
+          <td class="num">2.4 / 1.0</td>
+          <td class="num">12 money · 3 d</td>
+          <td>10 km landing</td>
+        </tr>
+        <tr>
+          <td><strong>Header tank</strong> <span class="g-pill">FLIGHT</span></td>
+          <td>bar ↑</td>
+          <td class="num">2.6 bar</td>
+          <td class="num">≥ 3.0 bar <span class="badge lock">L</span></td>
+          <td class="num">3.6 bar</td>
+          <td class="num">±0.5 → ±0.1</td>
+          <td class="num">1.6 / 0.6</td>
+          <td class="num">16 money · 3 d (+3 data)</td>
+          <td><strong>10 km landing burn only</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Relight</strong> <span class="g-pill">FLIGHT</span></td>
+          <td>s ↓ (2 of 3)</td>
+          <td class="num">1.35 s</td>
+          <td class="num">&lt; 1.10 s (2/3)</td>
+          <td class="num">0.85 s</td>
+          <td class="num">±0.35 → ±0.05</td>
+          <td class="num">1.00 / 0.40</td>
+          <td class="num">18 money · 2 d (+3 data)</td>
+          <td><strong>10 km flip/relight only</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="muted" style="font-size:12px;"><strong>Failure learning rule <span class="badge prop">Proposed</span>:</strong> A lost 10 km flight writes <code>mfgData</code> (+12 on culprit, +6 on others) to shrink spread on future builds, and writes exact readings for every phase reached, while <strong>never moving the factory card backward</strong> (and optionally teaching forward only on soft landings vs. on all measured readings — confirm in Section 8).</p>
+
+    <h2 id="flight">3. The 10 km Watch &amp; Independent 3-Raptor Relight</h2>
+    <div class="phase-strip">
+      <div class="phase-box">
+        <div class="p-title">1. T-10 Count</div>
+        <div class="p-dur">10 s · 800 m frame</div>
+        <div class="p-desc">After GO call clears real wind at T-0. Day holds during the watch.</div>
+      </div>
+      <div class="phase-box lit">
+        <div class="p-title">2. Climb (3 Raptors)</div>
+        <div class="p-dur">12 s lit · 0 → 10 km</div>
+        <div class="p-desc">Checks all 3 Raptors (≥1555 kN each), Plumbing (&lt;0.40), and Tank (6.5 bar). Engines shut down sequentially near apogee.</div>
+      </div>
+      <div class="phase-box">
+        <div class="p-title">3. Belly Flop</div>
+        <div class="p-dur">8 s unlit · 10 km</div>
+        <div class="p-desc">Flaps hold horizontal descent; main tanks shut off and header tanks ready.</div>
+      </div>
+      <div class="phase-box check">
+        <div class="p-title">4. Flip &amp; Relight</div>
+        <div class="p-dur">3 s · 2-of-3 Relight</div>
+        <div class="p-desc">Each Raptor rolls relight independently and spends <strong>1 Burn</strong>. Needs <strong>2 of 3</strong> relit (each ≥1555 kN). 1 relit → hard landing (repairable) or loss if severely short (SN9); 0 relit → lost.</div>
+      </div>
+      <div class="phase-box lit">
+        <div class="p-title">5. Landing Burn</div>
+        <div class="p-dur">6 s lit · Header &amp; Legs</div>
+        <div class="p-desc">Measures <strong>Header tank</strong> (≥3.0 bar) then <strong>Landing legs</strong> (3.0 m/s). Short header starves engines → lost on impact (SN8) + 5-day stand-down.</div>
+      </div>
+    </div>
+
+    <h2 id="planner">4. Flight Planner, Forecast Error &amp; Manual GO Call</h2>
+    <div class="two-col">
+      <div class="card">
+        <h4>Flight Planner (All Flights)</h4>
+        <ul>
+          <li><strong>Scope:</strong> Covers 25 m, 50 m, 150 m, and 10 km flights. Opens from the Orbital Pad card and the top bar.</li>
+          <li><strong>Rows:</strong> <code>Wind</code>, <code>Bay</code> (Mid + High), <code>Pad</code>, <code>Range</code>, <code>Flight</code>, one column per day (Today through Day +6).</li>
+          <li><strong>Work &amp; Slips:</strong> Builds, checks, refurbs, cryo, tanking, and static fires occupy their real days (length locked from the seed once started). If a job finishes on or after the planned day, the flight slips to the next open day and logs the culprit job. No overlapping bay-berth or pad jobs.</li>
+          <li><strong>No auto-launch:</strong> On the planned day, time pauses at the <strong>GO call</strong>. Flying directly from the pad card counts as a flight planned for today.</li>
+          <li><strong>Skip replaces Hold:</strong> <code>Hold</code> is dropped. Header <code>Skip</code> lands on the next planner event (job finish, planned flight day, or stand-down end).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Shrinking Wind Forecast &amp; GO Call</h4>
+        <ul>
+          <li><strong>Deterministic wind + seeded forecast error:</strong> Real wind still comes from <code>weatherOn(day)</code>. Forecast adds a seeded offset that shrinks as flight day nears (nothing extra saved):
+            <code>D+3: ±6 kn</code> · <code>D+2: ±4 kn</code> · <code>D+1: ±3 kn</code> · <code>Morning: ±2 kn</code> · <code>T-0: real wind</code>.</li>
+          <li><strong>9-in-10 coverage:</strong> Real wind lands inside the displayed band 90% of the time and outside 10% of the time.</li>
+          <li><strong>Wind S-curve chance:</strong> Shown on the GO call alongside hardware flight odds. Input is <code>(padWindLimit − forecastMorning) / 2</code> (50% right on the limit, ~95% at 1 full band below). Wind never lowers hardware flight odds; it only decides GO vs. T-0 scrub.</li>
+          <li><strong>Call costs:</strong>
+            <ul>
+              <li><strong>GO + wind under limit:</strong> launches normally.</li>
+              <li><strong>GO + wind over limit:</strong> T-0 scrub. Zero damage and hardware odds untouched, <strong>but loaded propellant is vented</strong> and flight slips to next open day.</li>
+              <li><strong>Scrub:</strong> nothing loaded/lost; slips to next open day and logs what the real wind turned out to be.</li>
+            </ul>
+          </li>
+          <li><strong>Early-game pacing guard <span class="badge prop">Proposed</span>:</strong> Keep 25 m wind readings exact (no surprise T-0 scrub on your very first hop); turn on forecast error bands from 50 m onward.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 id="sandboxes">5. Interactive Sandboxes (Hardware Odds &amp; GO Call Wind Odds)</h2>
+    <div class="two-col">
+      <div class="sim" style="margin:0;">
+        <h3 style="margin-top:0;">A. 10 km Hardware Odds (3 Raptors · 2-of-3 Relight)</h3>
+        <div class="sim-controls">
+          <label class="sim-ctrl">State
+            <select id="sim-know">
+              <option value="fresh">Fresh nose SN (untested)</option>
+              <option value="pad">Pad tests done (Header/Relight untested)</option>
+              <option value="check1">Pad done + High Bay Check 1</option>
+              <option value="check2">Pad done + High Bay Check 2</option>
+              <option value="mature">Matured SN (Refurbed + data)</option>
+            </select>
+          </label>
+          <label class="sim-ctrl">Pad
+            <select id="sim-pad">
+              <option value="2">Pad L2 (2600 kN)</option>
+              <option value="1">Pad L1 (2000 kN)</option>
+            </select>
+          </label>
+          <label class="sim-ctrl">Flight mfgData: <strong id="sim-fd-v">0</strong>
+            <input type="range" id="sim-fd" min="0" max="60" step="3" value="0" />
+          </label>
+        </div>
+        <div class="sim-summary">
+          <div><span class="muted">10 km hardware odds:</span> <span id="sim-hw-tot" class="sim-big">—</span></div>
+          <div id="sim-relight-note" class="muted" style="font-size:12px;"></div>
+        </div>
+        <table id="sim-hw-tbl" style="margin:0;">
+          <thead><tr><th>System</th><th>Known</th><th>Gate</th><th>Odds</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="sim" style="margin:0;">
+        <h3 style="margin-top:0;">B. GO Call Wind S-Curve (Morning Reading ±2 kn)</h3>
+        <div class="sim-controls">
+          <label class="sim-ctrl">Pad Wind Limit
+            <select id="w-lim">
+              <option value="28">Pad L2 (28 kn)</option>
+              <option value="20">Pad L1 (20 kn)</option>
+            </select>
+          </label>
+          <label class="sim-ctrl">Morning Forecast: <strong id="w-read-v">24 kn ±2</strong>
+            <input type="range" id="w-read" min="10" max="34" step="1" value="24" />
+          </label>
+        </div>
+        <div class="sim-summary">
+          <div><span class="muted">Wind under limit at T-0:</span> <span id="w-prob" class="sim-big">—</span></div>
+          <div id="w-advice" class="muted" style="font-size:12px;"></div>
+        </div>
+        <div class="g-box" style="margin-top:8px;">
+          <div class="g-go-row"><span>Morning reading</span><b id="w-m1" class="num">24 kn ±2</b></div>
+          <div class="g-go-row"><span>Gap below limit</span><b id="w-m2" class="num">+4 kn (2.0 bands)</b></div>
+          <div class="g-go-row"><span>Wrong GO penalty</span><span class="bad">Vent loaded CH4/LOX + slip 1 day</span></div>
+          <div class="g-go-row" style="border:0;"><span>Wrong Scrub penalty</span><span class="gold">Lose 1 open day (0 fuel lost)</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h2 id="ui">6. Three Distinct UI Compositions (1280×800)</h2>
+    <p>All three options use the exact same Flight Planner, GO Call, 3-Raptor, and 5-day Stand-Down rules. Pick the composition that feels clearest and fastest to play:</p>
+    <div class="opt-tabs">
+      <button type="button" class="opt-tab active" data-view="all">Compare all 3 side by side</button>
+      <button type="button" class="opt-tab" data-view="A">Focus Option A</button>
+      <button type="button" class="opt-tab" data-view="B">Focus Option B</button>
+      <button type="button" class="opt-tab" data-view="C">Focus Option C</button>
+    </div>
+
+    <div class="opt-grid" id="opt-grid">
+      <!-- OPTION A -->
+      <section class="opt-card" data-opt="A">
+        <div class="opt-head">
+          <div class="k">Option A · Modal Desk (Draft 2 style)</div>
+          <h3>Planner Modal + GO Call Modal + Unified Table</h3>
+          <p>Flight Planner opens as a clean modal from header/pad; planned flight day pauses into a focused GO Call modal; Rocket Sheet uses one compact table with 3 Raptor sub-rows.</p>
+        </div>
+        <div class="opt-body">
+          <div class="g-box">
+            <div class="g-label">Flight Planner Modal (Header / Pad button)</div>
+            <div class="g-cal">
+              <div class="h"></div><div class="h">D1</div><div class="h">D2</div><div class="h">D3</div><div class="h">D4</div><div class="h">D5</div>
+              <div class="h">Wind</div><div>10±2</div><div>14±3</div><div class="bad">26±4</div><div>12±6</div><div class="shut">—</div>
+              <div class="h">Bay</div><div class="job">Chk</div><div class="job">Chk</div><div class="job">Chk</div><div></div><div></div>
+              <div class="h">Pad</div><div></div><div></div><div></div><div class="job">SF</div><div></div>
+              <div class="h">Flight</div><div></div><div></div><div></div><div class="slip">slip</div><div class="pick">10km</div>
+            </div>
+          </div>
+          <div class="g-go">
+            <div class="g-label">GO Call Modal (Day 5 Morning · SN6)</div>
+            <div class="g-go-big">
+              <div><b class="good">95%</b><small>Wind &lt; 28 kn</small></div>
+              <div><b class="gold">58–74%</b><small>10 km land soft</small></div>
+            </div>
+            <div class="g-duo">
+              <div class="g-btn hi">GO · Load &amp; Count</div>
+              <div class="g-btn">Scrub · Next Open</div>
+            </div>
+          </div>
+          <div class="g-box">
+            <div class="g-label">Rocket Sheet · Single Table (Nose SN)</div>
+            <table class="g-tbl">
+              <tbody>
+                <tr><td>Tank</td><td class="num">≥ 6.5</td><td>6.5 bar</td></tr>
+                <tr><td>Plumbing</td><td class="num">0.36</td><td>&lt; 0.40</td></tr>
+                <tr><td>Raptor 1/2/3</td><td class="num">1578/1590/1562</td><td>≥ 1555</td></tr>
+                <tr><td>Landing</td><td class="num">3.1 m/s</td><td>3.0 m/s</td></tr>
+                <tr class="div"><td colspan="3">Flight-only readings</td></tr>
+                <tr><td>Header</td><td class="num gold">2.5–4.1</td><td>≥ 3.0 bar</td></tr>
+                <tr><td>Relight</td><td class="num muted">Not tested</td><td>2 of 3</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted" style="font-size:12px;margin:0;"><strong>Best for:</strong> Zero clutter on the main map screen; Planner and GO Call get generous space when needed.</p>
+        </div>
+      </section>
+
+      <!-- OPTION B -->
+      <section class="opt-card" data-opt="B">
+        <div class="opt-head">
+          <div class="k">Option B · Docked Timeline + Split Deck</div>
+          <h3>Bottom Planner Bar + Inline Pad GO Call + Split Sheet</h3>
+          <p>A collapsible 7-day timeline strip docks above the log (live while watching rolls); GO Call sits right inside Orbital Pad actions; Rocket Sheet separates Pad vs. 10 km Flight Deck.</p>
+        </div>
+        <div class="opt-body">
+          <div class="g-box">
+            <div class="g-label">Docked Timeline Strip (Toggle above Log)</div>
+            <div class="g-cal">
+              <div class="h">Plan</div><div class="h">Today</div><div class="h">+1</div><div class="h">+2</div><div class="h">+3</div><div class="h">+4</div>
+              <div class="h">Sky</div><div>10±2</div><div>14±3</div><div class="bad">26±4</div><div>12±6</div><div class="shut">—</div>
+              <div class="h">Ops</div><div class="job">HB:Chk</div><div class="job">HB:Chk</div><div class="job">Pad:SF</div><div class="pick">GO:10k</div><div></div>
+            </div>
+          </div>
+          <div class="g-go">
+            <div class="g-label">Orbital Pad · Inline GO Call (Day 4)</div>
+            <div class="g-go-row"><span>Wind (morning)</span><b class="num good">24 ±2 kn (95% go)</b></div>
+            <div class="g-go-row"><span>10 km odds</span><b class="num gold">58–74% soft</b></div>
+            <div class="g-duo">
+              <div class="g-btn hi">GO · 10 km</div>
+              <div class="g-btn">Scrub</div>
+            </div>
+          </div>
+          <div class="g-box">
+            <div class="g-label">Rocket Sheet · 4 Core + 10 km Flight Deck</div>
+            <div class="g-go-row"><span>Tank · Plumbing · Landing</span><b class="num">6.5 · 0.36 · 3.1</b></div>
+            <div class="g-go-row"><span>R1 / R2 / R3 (kN · burns)</span><b class="num">1578·3 / 1590·3 / 1562·3</b></div>
+            <div class="g-fdeck">
+              <div class="g-fcard">
+                <div class="t"><span>Header tank</span><span class="gold">≥ 3.0</span></div>
+                <div class="v">2.5 to 4.1 bar</div>
+                <div class="m">Flight-only · Check 1/2</div>
+              </div>
+              <div class="g-fcard">
+                <div class="t"><span>Relight (2/3)</span><span class="gold">&lt; 1.10 s</span></div>
+                <div class="v">Not tested</div>
+                <div class="m">Flight-only · 3 burns</div>
+              </div>
+            </div>
+          </div>
+          <p class="muted" style="font-size:12px;margin:0;"><strong>Best for:</strong> Seeing your schedule live beside the map without modal switching, and cleanly separating flight-only hardware.</p>
+        </div>
+      </section>
+
+      <!-- OPTION C -->
+      <section class="opt-card" data-opt="C">
+        <div class="opt-head">
+          <div class="k">Option C · Pad Drawer + Tabbed Sheet</div>
+          <h3>Slide-Out Pad Planner + Modal GO Call + 2-Tab Sheet</h3>
+          <p>Planner slides out left of the Orbital Pad Inspector; Rocket Sheet splits into <code>Pad Systems</code> and <code>10 km &amp; Engines</code> tabs so 3 Raptors + 2 flight systems never scroll at 1280×800.</p>
+        </div>
+        <div class="opt-body">
+          <div class="g-box">
+            <div class="g-label">Orbital Pad Drawer · 7-Day Window</div>
+            <div class="g-go-row"><span>Next planned flight</span><b class="num good">SN6 · Day 5 (10 km)</b></div>
+            <div class="g-go-row"><span>Range status</span><b class="num bad">Stand-down · opens D8</b></div>
+            <div class="g-cal" style="margin-top:5px;">
+              <div class="h">Day</div><div class="h">D4</div><div class="h">D5</div><div class="h">D6</div><div class="h">D7</div><div class="h">D8</div>
+              <div class="h">Rng</div><div class="shut">SD</div><div class="shut">SD</div><div class="shut">SD</div><div class="shut">SD</div><div class="pick">Open</div>
+            </div>
+          </div>
+          <div class="g-box">
+            <div class="g-label">Rocket Sheet · Tabbed (Zero Scroll at 1280×800)</div>
+            <div class="g-tabs">
+              <div class="g-tab">Pad Systems (4)</div>
+              <div class="g-tab on">10 km &amp; 3 Raptors</div>
+            </div>
+            <table class="g-tbl">
+              <tbody>
+                <tr><td>Raptor 1</td><td class="num">1578 kN · 180s</td><td>3 burns</td></tr>
+                <tr><td>Raptor 2</td><td class="num">1590 kN · 180s</td><td>3 burns</td></tr>
+                <tr><td>Raptor 3</td><td class="num">1562 kN · 180s</td><td>3 burns</td></tr>
+                <tr><td>Header tank</td><td class="num gold">2.5–4.1 bar</td><td>≥ 3.0 bar</td></tr>
+                <tr><td>Relight (2/3)</td><td class="num muted">Not tested</td><td>&lt; 1.10 s</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted" style="font-size:12px;margin:0;"><strong>Best for:</strong> Strict 1280×800 fit with full per-Raptor detail (individual Refurb/Check buttons per engine) without cramping rows.</p>
+        </div>
+      </section>
+    </div>
+
+    <h2 id="save">7. Save Version 2 &amp; Backwards Compatibility</h2>
+    <p>Save moves explicitly from <code>version: 1</code> to <strong><code>version: 2</code></strong> to store per-engine arrays (<code>engines: [r1, r2, r3]</code> with individual thrust, fatigue, damage, life, and burns), <code>header</code> and <code>relight</code> systems, <code>standDownUntil</code>, <code>high_bay</code> plot/building, <code>noseCard</code>, and each vehicle's <code>plannedDay</code>. Forecasts remain purely derived from <code>G.seed</code> and are never saved.</p>
+    <ul>
+      <li>Any existing <code>version: 1</code> save (<code>0.21.0-shop</code> / <code>0.21.1-fixes</code>) auto-migrates cleanly on load: existing hoppers and tank SNs keep 1 engine, High Bay starts unbought (and unlocks immediately if a tank SN already landed 150 m), stand-down is 0, and planned flights start empty.</li>
+    </ul>
+
+    <h2 id="critic">9. Critic Design Audit (Locked Corrections)</h2>
+    <p>Audited against live <code>index.html</code> (<code>0.21.1-fixes</code>), <code>AGENTS.md</code>, and 1280×800 viewport rules. All eight findings below were approved and locked before implementation:</p>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Finding</th><th>Locked Correction</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="num">1</td>
+          <td><strong>Header leaked real wind before GO Call.</strong> Showing exact <code>weatherOn(G.day)</code> in the top bar broke the forecast-error mechanic.</td>
+          <td>Once <code>G.permit &gt;= 50</code>, the header displays the morning forecast with band (<code>±2 kn</code>) and a 3-state lamp (green / amber marginal / red) until GO or Scrub reveals today's real wind.</td>
+        </tr>
+        <tr>
+          <td class="num">2</td>
+          <td><strong>Pad L2 (28 kn) had no dry-wind decisions.</strong> Existing <code>skyRows()</code> peaked at 26 kn on non-storm days.</td>
+          <td>Adjusted <code>Wind</code> entries to <code>[22, 26, 29]</code> with seeded ±1 kn variation per 10-day cycle so Pad L2 sees real 27–30 kn borderline days.</td>
+        </tr>
+        <tr>
+          <td class="num">3</td>
+          <td><strong><code>spanDays()</code> used <code>Math.random()</code>.</strong> Job lengths were not deterministic across reloads.</td>
+          <td>Replaced with <code>seededSpan(min, max, salt)</code> driven by <code>G.seed</code> + saved <code>G.jobSeq</code>. Forecast error is pure hash of <code>(G.seed, targetDay, lead)</code>.</td>
+        </tr>
+        <tr>
+          <td class="num">4</td>
+          <td><strong>10 km economy dead-yard risk.</strong> Starting 150 + existing 620 goal money left little buffer if SN1/SN2 nose articles were lost.</td>
+          <td>Added milestone goal <strong>Static fire a nose SN (3 Raptors)</strong> paying <strong>60 money</strong> once (alongside <strong>Land a 10 km flight</strong> paying <strong>120 money</strong>).</td>
+        </tr>
+        <tr>
+          <td class="num">5</td>
+          <td><strong>Raptor 2 upgrade self-sabotaged nose SNs.</strong> Three Raptor 2s (3,384 kN mount load) exceeded Pad L2 (2,600 kN) permanently.</td>
+          <td>Hid <em>Raise Raptor thrust</em> on <code>shape === "nose"</code> with a plain note; kept intact for hoppers and tank SNs.</td>
+        </tr>
+        <tr>
+          <td class="num">6</td>
+          <td><strong>Option A 8-row Rocket Sheet height at 1280×800.</strong> 3 Raptors + 3 core + 2 flight rows + footer actions exceeded 768 px.</td>
+          <td>Compact row padding (<code>5px 6px</code>) on nose sheets, engine life &amp; burns inline in <code>Now</code>, and <code>Retire</code> + <code>Test to burst</code> side-by-side in a 2-column footer.</td>
+        </tr>
+        <tr>
+          <td class="num">7</td>
+          <td><strong>High Bay plot overlap &amp; hardcoded Mid Bay lookups.</strong> Grid <code>21..28</code> overlapped Mid Bay's <code>12..22</code>.</td>
+          <td>Placed High Bay plot at <code>(22, 2)</code> (7×12), building 4×3 at <code>(24, 6)</code>, and centralized routing in <code>bayTypeFor(v)</code> / <code>bayFor(v)</code> with independent job queues.</td>
+        </tr>
+        <tr>
+          <td class="num">8</td>
+          <td><strong>Save v2 mid-10km reload, GO Call loop &amp; failure learning.</strong></td>
+          <td>Mid-10km reload snapshots all 3 engines' life &amp; burns; <code>goCalledDay</code> prevents GO Call loops; failed 10 km flights write <code>mfgData</code> (+12 culprit / +6 others) and teach the nose card forward on every measured phase (never backward).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="critic-builder">10. Critic Builder Audit (Fixed in Build)</h2>
+    <ul>
+      <li><strong>Dynamic bay &amp; flight-system copy (<code>openWords</code>, <code>noRepairWords</code>, <code>shortResult</code>, <code>fireCardLine</code>):</strong> Fixed four helpers that still hardcoded "Mid Bay" or fell through to landing-leg messages for <code>header</code>, <code>relight</code>, and <code>e0..e2</code> on nose SNs.</li>
+      <li><strong>Immediate planner slip on pad tests:</strong> Wired <code>checkPlannerSlips()</code> into <code>cryoProof()</code> and <code>tankingRun()</code> so starting pad work immediately pushes any clashing planned flight day and logs the culprit.</li>
+      <li><strong>Pause guard during GO Call:</strong> Blocked unpausing via the top-bar Pause button while the GO Call modal is open so the day clock cannot advance past flight morning before the player calls GO or Scrub.</li>
+      <li><strong>Lexical &amp; structural check:</strong> Zero duplicate declarations across 475 functions, 100% balanced JS syntax, zero external CDN dependencies, and Save v2 with automatic Save v1 migration.</li>
+    </ul>
+
+    <div class="real-box">
+      <h3>In real life</h3>
+      <p style="margin:0;">Starship SN8 flew to 12.5 km on 9 December 2020 with three Raptors, executed the belly flop and flip, and lost methane header-tank pressure during the landing burn. SN9 flew to 10 km on 2 February 2021 and was lost when one Raptor failed to relight during the landing flip. SN5 and SN6 rolled out of Mid Bay while High Bay was still being completed. Later prototypes in the campaign flew 10 km; the game keeps 10 km.</p>
+    </div>
+
+    <div class="pick-box">
+      <h3>Locked Decisions (Confirmed)</h3>
+      <ol style="margin:0.4rem 0 0;padding-left:1.25rem;">
+        <li><strong>Scope split or single slice?</strong> Do you want <strong>all of it in <code>0.22.0-nose</code></strong>, or split cleanly into <strong><code>0.21.2-plan</code> (Flight Planner + Forecast Error + GO Call)</strong> first, then <strong><code>0.22.0-nose</code> (High Bay + 3-Raptor Nose + 10 km + Header/Relight + Stand-down)</strong>?</li>
+        <li><strong>UI composition:</strong> Pick <strong>Option A</strong> (Modal Planner + Modal GO Call + Unified Table), <strong>Option B</strong> (Docked Bottom Timeline + Inline GO Call + Split Flight Deck), <strong>Option C</strong> (Pad Drawer + 2-Tab Sheet), or a specific mix.</li>
+        <li><strong>Confirm the newly proposed numbers:</strong> Nose factory card targets (<code>7.1 bar / 0.30 / 1590 kN / 3.3 m/s / Header 3.6 bar / Relight 0.85 s</code>), 3-engine loads (static fire <code>1,827/6,579 kg</code> on Pad L2; flight <code>3,200/11,520 kg</code>), per-Raptor refurb (<code>10 steel, 2 d / 1 d L2</code>), High Bay 2nd berth (<code>40 steel</code>), and keeping 25 m wind exact so forecast error starts at 50 m+.</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    // Sandbox A: 10 km 6-system odds with 2-of-3 Raptor relight
+    const HW = {
+      tank:    { name: "Tank",          unit: "bar",    gate: 6.5,  scale: 0.45, low: false },
+      leak:    { name: "Plumbing",      unit: "kg/min", gate: 0.40, scale: 0.25, low: true  },
+      thrust:  { name: "3× Raptors",    unit: "kN",     gate: 1555, scale: 22,   low: false, three: true },
+      land:    { name: "Landing legs",  unit: "m/s",    gate: 3.0,  scale: 0.45, low: false },
+      header:  { name: "Header tank",   unit: "bar",    gate: 3.0,  scale: 0.40, low: false, flight: true },
+      relight: { name: "Relight (2/3)", unit: "s",      gate: 1.10, scale: 0.25, low: true,  flight: true, twoOfThree: true }
+    };
+
+    function sProb(key, val, mfg) {
+      const s = HW[key];
+      const margin = s.low ? (s.gate - val) : (val - s.gate);
+      const z = margin / s.scale;
+      const raw = 1 / (1 + Math.exp(-(1.5 + 2.2 * z)));
+      const ceil = Math.min(1, 0.78 + mfg * 0.003);
+      let p = raw * ceil;
+      if (ceil >= 0.995 && margin >= s.scale * 0.6) p = 1;
+      return Math.max(0.05, Math.min(1, p));
+    }
+
+    function pctStr(lo, hi) {
+      const a = Math.round(lo * 100), b = Math.round(hi * 100);
+      return Math.abs(b - a) <= 1 ? `${b}%` : `${a}–${b}%`;
+    }
+
+    function runHwSim() {
+      const know = document.getElementById("sim-know").value;
+      const padL = Number(document.getElementById("sim-pad").value);
+      const fd = Number(document.getElementById("sim-fd").value);
+      document.getElementById("sim-fd-v").textContent = fd;
+      const coreData = 36;
+      const spH = 0.5 - 0.4 * Math.min(1, fd / 60);
+      const spR = 0.35 - 0.30 * Math.min(1, fd / 60);
+
+      const sets = {
+        fresh:  { tank:[6.5,7.1], leak:[0.50,0.30], thrust:[1550,1580], land:[2.5,3.1], header:[2.6-spH,2.6+spH], relight:[1.35+spR,Math.max(0.5,1.35-spR)] },
+        pad:    { tank:[6.8,7.1], leak:[0.36,0.36], thrust:[1575,1575], land:[2.7,3.1], header:[2.6-spH,2.6+spH], relight:[1.35+spR,Math.max(0.5,1.35-spR)] },
+        check1: { tank:[6.8,7.1], leak:[0.36,0.36], thrust:[1575,1575], land:[2.8,3.2], header:[2.4,4.0], relight:[1.70,0.70] },
+        check2: { tank:[6.8,7.1], leak:[0.36,0.36], thrust:[1575,1575], land:[2.9,3.2], header:[2.9,3.5], relight:[1.25,0.85] },
+        mature: { tank:[7.1,7.1], leak:[0.30,0.30], thrust:[1595,1595], land:[3.3,3.3], header:[3.6,3.6], relight:[0.85,0.85] }
+      }[know];
+
+      const tb = document.querySelector("#sim-hw-tbl tbody");
+      tb.innerHTML = "";
+      let totLo = 1, totHi = 1, relNote = "";
+      for (const k of Object.keys(HW)) {
+        const s = HW[k];
+        const mfg = s.flight ? fd : coreData;
+        const [w, b] = sets[k];
+        let pLo = sProb(k, w, mfg), pHi = sProb(k, b, mfg);
+        if (s.three) { pLo = Math.pow(pLo, 1.5); pHi = Math.pow(pHi, 1.5); }
+        if (s.twoOfThree) {
+          const eLo = Math.min(pLo, pHi), eHi = Math.max(pLo, pHi);
+          relNote = `Per-Raptor relight: ${pctStr(eLo, eHi)} → 2-of-3 binomial: ${pctStr(eLo*eLo*(3-2*eLo), eHi*eHi*(3-2*eHi))}`;
+          pLo = eLo * eLo * (3 - 2 * eLo);
+          pHi = eHi * eHi * (3 - 2 * eHi);
+        }
+        if (k === "thrust" && padL < 2) { pLo = 0; pHi = 0; }
+        totLo *= Math.min(pLo, pHi);
+        totHi *= Math.max(pLo, pHi);
+        const dig = s.unit === "kN" ? 0 : 2;
+        const rTxt = Math.abs(w - b) < 1e-4 ? `${w.toFixed(dig)} ${s.unit}` : `${Math.min(w,b).toFixed(dig)}–${Math.max(w,b).toFixed(dig)} ${s.unit}`;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><strong>${s.name}</strong></td><td class="num">${rTxt}</td><td class="num">${s.low ? "&lt; " : "≥ "}${s.gate}</td><td class="num ${pLo < 0.6 ? "bad" : pLo < 0.85 ? "gold" : "good"}">${pLo === 0 && pHi === 0 ? "0% (Pad L1)" : pctStr(pLo, pHi)}</td>`;
+        tb.appendChild(tr);
+      }
+      const totEl = document.getElementById("sim-hw-tot");
+      if (padL < 2) {
+        totEl.textContent = "0%"; totEl.className = "sim-big low";
+        document.getElementById("sim-relight-note").textContent = "3 Raptors exceed Pad L1 (2000 kN). Upgrade to Pad L2.";
+      } else {
+        const loC = Math.max(0.05, totLo), hiC = Math.max(0.05, totHi);
+        totEl.textContent = pctStr(loC, hiC);
+        totEl.className = "sim-big " + (loC < 0.5 ? "low" : loC < 0.75 ? "mid" : "");
+        document.getElementById("sim-relight-note").textContent = relNote;
+      }
+    }
+
+    // Sandbox B: Wind GO Call S-curve (50% right on limit, ~95% at 1 full band = 2 kn below limit)
+    function runWindSim() {
+      const lim = Number(document.getElementById("w-lim").value);
+      const read = Number(document.getElementById("w-read").value);
+      const band = 2;
+      const gap = lim - read;
+      // Logistic S-curve: p = 1 / (1 + exp(-2.944 * gap / band)) -> 0.50 at gap=0, ~0.95 at gap=+band
+      const p = 1 / (1 + Math.exp(-2.944 * (gap / band)));
+      const pct = Math.round(Math.max(0.01, Math.min(0.99, p)) * 100);
+      document.getElementById("w-read-v").textContent = `${read} kn ±${band}`;
+      const pEl = document.getElementById("w-prob");
+      pEl.textContent = `${pct}%`;
+      pEl.className = "sim-big " + (pct < 60 ? "low" : pct < 85 ? "mid" : "");
+      document.getElementById("w-m1").textContent = `${read} kn ±${band}`;
+      document.getElementById("w-m2").textContent = `${gap >= 0 ? "+" : ""}${gap} kn (${(gap / band).toFixed(1)} bands)`;
+      document.getElementById("w-advice").textContent = pct >= 85
+        ? "Clean GO window — low T-0 scrub risk."
+        : pct >= 55 ? "Borderline wind: GO risks venting loaded propellant at T-0."
+        : "High scrub risk: calling Scrub saves fuel and reveals real wind in the log.";
+    }
+
+    ["sim-know", "sim-pad", "sim-fd"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", runHwSim);
+      document.getElementById(id).addEventListener("change", runHwSim);
+    });
+    ["w-lim", "w-read"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", runWindSim);
+      document.getElementById(id).addEventListener("change", runWindSim);
+    });
+    runHwSim();
+    runWindSim();
+
+    document.querySelectorAll(".opt-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".opt-tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const v = btn.dataset.view;
+        const grid = document.getElementById("opt-grid");
+        grid.classList.toggle("single", v !== "all");
+        document.querySelectorAll(".opt-card").forEach((c) => {
+          c.style.display = (v === "all" || c.dataset.opt === v) ? "flex" : "none";
+        });
+      });
+    });
+  </script>
+</body>
+</html>
