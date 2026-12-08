@@ -148,6 +148,7 @@
       <a href="#save">7. Save v2 &amp; Migration</a>
       <a href="#picks">8. Locked Decisions</a>
       <a href="#critic">9. Critic Design</a>
+      <a href="#critic-builder">10. Critic Builder</a>
     </nav>
 
     <div class="callout">
@@ -613,12 +614,126 @@
     </table>
 
     <h2 id="critic-builder">10. Critic Builder Audit (Fixed in Build)</h2>
+    <p>Two audit passes were run against live <code>index.html</code> (<code>0.22.0-nose</code>), this design spec, and <code>AGENTS.md</code>. All findings below are patched and verified in the current build:</p>
+
+    <h3>Pass 1 · Initial Build Verification</h3>
     <ul>
       <li><strong>Dynamic bay &amp; flight-system copy (<code>openWords</code>, <code>noRepairWords</code>, <code>shortResult</code>, <code>fireCardLine</code>):</strong> Fixed four helpers that still hardcoded "Mid Bay" or fell through to landing-leg messages for <code>header</code>, <code>relight</code>, and <code>e0..e2</code> on nose SNs.</li>
       <li><strong>Immediate planner slip on pad tests:</strong> Wired <code>checkPlannerSlips()</code> into <code>cryoProof()</code> and <code>tankingRun()</code> so starting pad work immediately pushes any clashing planned flight day and logs the culprit.</li>
       <li><strong>Pause guard during GO Call:</strong> Blocked unpausing via the top-bar Pause button while the GO Call modal is open so the day clock cannot advance past flight morning before the player calls GO or Scrub.</li>
-      <li><strong>Lexical &amp; structural check:</strong> Zero duplicate declarations across 475 functions, 100% balanced JS syntax, zero external CDN dependencies, and Save v2 with automatic Save v1 migration.</li>
     </ul>
+
+    <h3>Pass 2 · Full Builder Critic Audit (17 Fixes Applied)</h3>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Severity</th><th>Finding</th><th>Fix Applied in <code>index.html</code></th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="num">1</td>
+          <td><span class="badge" style="background:#3a1414;color:#ff8e88;">High</span></td>
+          <td><strong>GO Call broke when opened while paused.</strong> <code>resolveGoCall(true)</code> restored <code>prevPaused</code>, cleared <code>plannedDay</code>, and revealed real wind before <code>executeHop()</code> rejected the flight as paused.</td>
+          <td>Check ground and rocket tanks before revealing wind or clearing the plan, and explicitly unpause (<code>G.paused = false</code>) when the player commits <strong>GO</strong>.</td>
+        </tr>
+        <tr>
+          <td class="num">2</td>
+          <td><span class="badge" style="background:#3a1414;color:#ff8e88;">High</span></td>
+          <td><strong>Real-wind leak on Orbital Pad Inspector.</strong> <code>renderInspector()</code> called raw <code>rangeClosed()</code> for cryo proof and tanking notes, exposing real wind on marginal amber days before GO Call.</td>
+          <td>Switched <code>renderInspector()</code> to player-safe <code>rangeHeaderState().lamp === "closed"</code>; zero UI callers remain on <code>rangeClosed()</code>.</td>
+        </tr>
+        <tr>
+          <td class="num">3</td>
+          <td><span class="badge" style="background:#3a1414;color:#ff8e88;">High</span></td>
+          <td><strong>10 km relight eligibility ignored the 12 s climb burn.</strong> <code>hopChance()</code> and <code>noseOutcome()</code> checked <code>lifeS &gt;= 6 s</code> (<code>load.land</code>) at liftoff instead of full <code>18 s</code> burn life.</td>
+          <td>Both functions now require <code>(e.lifeS || 0) &gt;= load.burn</code> (<code>18 s</code>) so an engine running dry on climb cannot relight at the flip.</td>
+        </tr>
+        <tr>
+          <td class="num">4</td>
+          <td><span class="badge" style="background:#3a1414;color:#ff8e88;">High</span></td>
+          <td><strong>3-Raptor &amp; single-Raptor static fire S-curve tail miss wording and post-fatigue cutoff.</strong> Fatigue was applied before comparing against <code>1555 kN</code>, and tail misses above target printed "The Raptor is short".</td>
+          <td>Compare pre-fatigue <code>reads[i]</code> for engine cutoff and log <code>"Raptor anomaly on the stand"</code> when an S-curve tail miss occurs above the thrust gate.</td>
+        </tr>
+        <tr>
+          <td class="num">5</td>
+          <td><span class="badge" style="background:#3a1414;color:#ff8e88;">High</span></td>
+          <td><strong>10 km failure math &amp; mount-abort edge cases.</strong> <code>relight_lost</code> charged 18 s fatigue instead of 12 s climb; <code>relight_hard</code> skipped landing-leg crush checks; mount aborts left fuel aboard without a vent prompt.</td>
+          <td>Set <code>burnS = load.climb</code> on <code>relight_lost</code>, evaluate landing legs at <code>+1.5 m/s</code> during <code>relight_hard</code> so severe leg crush still triggers, and append a vent reminder to mount-abort logs.</td>
+        </tr>
+        <tr>
+          <td class="num">6</td>
+          <td><span class="badge" style="background:#3a1414;color:#ff8e88;">High</span></td>
+          <td><strong>Shop Refurb locked out on Raptors after a static fire.</strong> <code>shopRefurbAllowed()</code> required <code>lifeS === 180</code>, forcing a steel refurb after a 5 s static fire revealed a weak build.</td>
+          <td>Added <code>needsHeavyRefurb()</code> and updated <code>shopRefurbAllowed()</code> so undamaged Raptors with remaining life and burns stay eligible for priced Shop Refurb.</td>
+        </tr>
+        <tr>
+          <td class="num">7</td>
+          <td><span class="badge" style="background:#3a1414;color:#ff8e88;">High</span></td>
+          <td><strong>Nose Rocket Sheet suppressed all diagnostic notes.</strong> <code>compact = true</code> hid short-gate warnings, open-band notices, retire verdicts, and Shop Refurb tags on nose and Raptor rows.</td>
+          <td>Added concise single-line warnings on short, open, low-life (&lt;18 s), 0-burn, unrepairable, and Shop Refurb rows while preserving compact 1280×800 spacing.</td>
+        </tr>
+        <tr>
+          <td class="num">8</td>
+          <td><span class="badge" style="background:#3a1414;color:#ff8e88;">High</span></td>
+          <td><strong>Storm GO trap &amp; reload pause leak.</strong> GO Call allowed committing GO at 0% wind odds during a Storm, Planner enabled "Open GO call today" during stand-down, and reload saved modal pause as permanent.</td>
+          <td>Disabled <strong>GO</strong> on Storm/0% wind with a clear warning, disabled "Open GO call today" when closed or in stand-down, and saved <code>G.goCall.prevPaused</code> in <code>savePayload()</code>.</td>
+        </tr>
+        <tr>
+          <td class="num">9</td>
+          <td><span class="badge prop">Med</span></td>
+          <td><strong><code>skipToEvent()</code> could tick 1 extra day past a GO Call.</strong> <code>finishTrips()</code> could open <code>G.goCall</code>, then <code>skipToEvent()</code> entered its skip loop without checking.</td>
+          <td>Return immediately after <code>finishTrips()</code> whenever <code>G.goCall</code> is open.</td>
+        </tr>
+        <tr>
+          <td class="num">10</td>
+          <td><span class="badge prop">Med</span></td>
+          <td><strong>GO Call Hold left a stale <code>plannedDay</code> &amp; lacked Escape handling.</strong> Holding a GO call caused it to re-pop on Day+1.</td>
+          <td>Added <code>holdGoCall()</code> (clears stale today plan, marks <code>goCalledDay</code>, logs plain status) and wired it to both <strong>Hold</strong> and <code>Escape</code>.</td>
+        </tr>
+        <tr>
+          <td class="num">11</td>
+          <td><span class="badge prop">Med</span></td>
+          <td><strong>10 km watch altitude froze at 10 km through Belly Flop and Flip.</strong></td>
+          <td>Updated <code>highHopAlt()</code> to descend realistically: Climb <code>0 → 10 km</code>, Belly Flop <code>10 km → 1.2 km</code>, Flip <code>1.2 km → 0.5 km</code>, Landing Burn <code>0.5 km → 0 m</code>.</td>
+        </tr>
+        <tr>
+          <td class="num">12</td>
+          <td><span class="badge prop">Med</span></td>
+          <td><strong>Planner grid truncated bay jobs and hid Starfactory jobs behind the Pad row.</strong></td>
+          <td>Formatted bay labels as <code>HB/MB SNx Chk/Shop/Fix/Burst</code>, added a dedicated <code>Factory</code> row when Starfactory is busy, and included active rollout time in <code>vehicleBusyUntil()</code>.</td>
+        </tr>
+        <tr>
+          <td class="num">13</td>
+          <td><span class="badge prop">Med</span></td>
+          <td><strong>T-0 scrub log printed <code>±0 kn</code> on exact forecasts; 3 logs used exclamation marks</strong> (banned by <code>AGENTS.md</code>).</td>
+          <td>Formatted exact forecasts without <code>±0</code> and removed all exclamation marks across <code>log()</code> calls.</td>
+        </tr>
+        <tr>
+          <td class="num">14</td>
+          <td><span class="badge lock">Polish</span></td>
+          <td><strong>Top bar crowding during stand-down at 1280×800.</strong></td>
+          <td>Shortened stand-down header title from <code>Range closed · opens Day N</code> to <code>Stand-down · Day N</code>.</td>
+        </tr>
+        <tr>
+          <td class="num">15</td>
+          <td><span class="badge lock">Polish</span></td>
+          <td><strong>Per-Raptor &amp; single-Raptor refurb buttons disabled silently when short on steel.</strong></td>
+          <td>Updated button text to <code>Need 10 steel</code> (nose per-Raptor) and <code>Need 24 steel</code> (single Raptor) when steel is short.</td>
+        </tr>
+        <tr>
+          <td class="num">16</td>
+          <td><span class="badge lock">Polish</span></td>
+          <td><strong><code>drawHopper()</code> drew 1 nozzle bell and 1 flame on nose SNs.</strong></td>
+          <td>Rendered 3 nozzle bells on nose SNs with 3 climb plumes and actual <code>relitFlags</code> plumes during the landing burn.</td>
+        </tr>
+        <tr>
+          <td class="num">17</td>
+          <td><span class="badge lock">Polish</span></td>
+          <td><strong>Wiki pages still described only the 4-system single-Raptor loop.</strong></td>
+          <td>Synced <code>wikiLaunch</code>, <code>wikiPropellant</code>, <code>wikiNumbers</code>, <code>wikiEngines</code>, and <code>wikiStarfactory</code> with nose builds, 3-Raptor loads, High Bay, burns, and 6-system checks/refurbs.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="muted" style="font-size:12px;"><strong>Verification:</strong> 477 named functions, 0 duplicate declarations, 100% balanced JS syntax, 0 exclamation marks in <code>log()</code>, 0 external CDN dependencies, 0 UI callers on raw <code>rangeClosed()</code>, and Save v2 with automatic Save v1 migration.</p>
 
     <div class="real-box">
       <h3>In real life</h3>

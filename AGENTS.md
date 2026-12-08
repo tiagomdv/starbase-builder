@@ -25,7 +25,7 @@ A closed range or a short ground tank cannot light a burn. The attempt may run, 
 
 A burn that actually lights can fail. A short engine or a short pad can damage the vehicle and send it back to Mid Bay. A flight that leaves the pad can be lost; a scrub cannot.
 
-Do not invent hidden rolls or arbitrary punishments. Since `0.21.0-shop`, pad tests (cryo proof, tanking, static fire) and hop altitude buttons all show a visible success chance (or an honest interval when hardware is still unproven) before you commit, derived strictly from player-known readings and factory manufacturing data. A scrub is never a chance roll, never spends odds, and never damages hardware. Firing an engine above the pad thrust limit shows 0% odds and always misses on the pad. Every other number on screen is a real physical quantity: pressure, leak rate, thrust, mass, wind, days, or engine life.
+Do not invent hidden rolls or arbitrary punishments. Since `0.21.0-shop`, pad tests (cryo proof, tanking, static fire) and hop altitude buttons all show a visible success chance (or an honest interval when hardware is still unproven) before you commit, derived strictly from player-known readings and factory manufacturing data. A scrub is never a chance roll, never spends odds, and never damages hardware. Firing an engine above the pad thrust limit shows 0% odds and always misses on the pad. Since `0.22.0-nose`, wind forecasts from 50 m onward carry a shrinking seeded error band (±6 to ±2 kn) without leaking real wind before the manual GO/Scrub call, and lost vehicles trigger a visible 5-day range stand-down. Since `0.23.0-stages`, a soft 10 km landing splits Starfactory into separate Ship (High Bay) and Super Heavy Booster (Mega Bay) lines with progressive multi-engine static fires and reversible dry-mass kits. Every other number on screen is a real physical quantity: pressure, leak rate, thrust, mass, wind, days, burns, or engine life.
 
 Explain changes by what the player actually sees on screen (the number on the panel, the rocket on the pad, the days the bay is busy). Code comments should be one plain sentence explaining why.
 
@@ -77,7 +77,7 @@ Keep them visual and concise. Show the options side by side, state what is locke
 
 Starbase Builder is a compact, finishable space-program game where depth comes from honest hardware and testing loops: build, inspect, test on the pad, fly, learn from failure, and build the next vehicle better.
 
-Phase 0 covers Starship development at Starbase in Texas up to orbit. Shipped slices `0.1.0` through `0.11.0` used a Falcon 1 stand-in; from `0.12.0-raptor` onward, Phase 0 follows Starship prototypes. The live release is `0.22.0-nose`, and the next open Phase 0 row is `0.23.0-stages`.
+Phase 0 covers Starship development at Starbase in Texas up to orbit. Shipped slices `0.1.0` through `0.11.0` used a Falcon 1 stand-in; from `0.12.0-raptor` onward, Phase 0 follows Starship prototypes. The live release is `0.23.0-stages`, and the next open Phase 0 row is `0.24.0-stack`.
 
 | Phase | Name | Focus |
 |-------|------|-------|

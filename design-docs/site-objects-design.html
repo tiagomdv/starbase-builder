@@ -56,7 +56,7 @@
       <div class="meta-row"><span class="tag">Live and planned</span><span class="tag muted">Parts are not in the game yet</span></div>
       <aside class="role">
         <b>What this page is</b>
-        Site objects is the single source of truth for buildings and their parts in <code>index.html</code> (live at <code>0.21.1-fixes</code>). The top section matches live <code>PLOTS</code>, <code>BUILDING_DEFS</code>, and <code>TUNING</code> in the game; the sections below record the sub-parts planned for each main building. Whenever a building or part is added, dropped, renamed, or locked, update this page in the same pass.
+        Site objects is the single source of truth for buildings and their parts in <code>index.html</code> (live at <code>0.23.0-stages</code>). The top section matches live <code>PLOTS</code>, <code>BUILDING_DEFS</code>, and <code>TUNING</code> in the game; the sections below record the sub-parts planned for each main building. Whenever a building or part is added, dropped, renamed, or locked, update this page in the same pass.
       </aside>
       <h1>Site objects</h1>
       <p class="lede">Live buildings sit on fixed plots along the Texas coast. Planned sub-parts arrive with their parent building when their roadmap row ships; quiet parts can be inspected early but do not affect tests until their row activates them. See <a href="program-roadmap-design.html">Program roadmap</a> for version order.</p>
@@ -78,7 +78,7 @@
       </nav>
       <article>
         <h2 id="now">On the map now</h2>
-        <p>These objects are live in <code>index.html</code> at <code>0.21.1-fixes</code>. Each main building is bought on its own fixed plot inside the red dashed coastal tract limit (<code>limit</code>). Sub-parts listed further down this page remain planned and arrive with their roadmap rows.</p>
+        <p>These objects are live in <code>index.html</code> at <code>0.23.0-stages</code>. Each main building is bought on its own fixed plot inside the red dashed coastal tract limit (<code>limit</code>). Sub-parts listed further down this page remain planned and arrive with their roadmap rows.</p>
 
         <h3>Plots</h3>
         <p>You buy steel with money (1:1 in packs of 10 or 50) and spend steel on each plot. Buying a plot places its building immediately on its fixed grid seat.</p>
@@ -87,26 +87,30 @@
           <tbody>
             <tr><td>Starfactory</td><td>40 steel</td><td>10 by 12 at (0, 2)</td><td>Starfactory at (2, 6)</td></tr>
             <tr><td>Mid Bay</td><td>50 steel</td><td>10 by 12 at (12, 2)</td><td>Mid Bay at (15, 6)</td></tr>
+            <tr><td>High Bay</td><td>60 steel (after 150 m tank landing)</td><td>7 by 12 at (22, 2)</td><td>High Bay at (24, 6)</td></tr>
+            <tr><td>Mega Bay</td><td>90 steel (after 10 km nose landing)</td><td>9 by 8 at (14, 14)</td><td>Mega Bay at (16, 16)</td></tr>
             <tr><td>Orbital Pad</td><td>40 steel</td><td>10 by 9 at (29, 3)</td><td>Orbital Pad at (35, 6)</td></tr>
           </tbody>
         </table>
 
         <h3>The road</h3>
-        <p>The yard road is drawn automatically once at least two buildings are owned. It connects the east edge of each building to the west edge of the next, bowing north, with a 16 m sand shoulder and a 9 m inner track. Rollouts follow this road in game days (0.5 to 1.0 day) plus 0.5 day to raise or lower on the pad mount.</p>
+        <p>The yard road is drawn automatically once at least two buildings are owned. It connects the east edge of each building along the main spine to the west edge of the next, bowing north, and joins Mega Bay via a north spur along corridor <code>y = 13.5</code> into spine junction <code>(21.5, 7.0)</code>, with a 16 m sand shoulder and a 9 m inner track. Rollouts follow this road in game days (0.5 to 1.0 day) plus 0.5 day to raise or lower on the pad mount.</p>
 
-        <h3>The three live buildings</h3>
-        <p>One of each building can be owned. All three start at level 1.</p>
+        <h3>The five live buildings</h3>
+        <p>One of each building can be owned. All five start at level 1.</p>
         <table class="doc">
-          <thead><tr><th>Building</th><th>Cost</th><th>Footprint</th><th>What it does in <code>0.21.1-fixes</code></th></tr></thead>
+          <thead><tr><th>Building</th><th>Cost</th><th>Footprint</th><th>What it does in <code>0.23.0-stages</code></th></tr></thead>
           <tbody>
-            <tr><td>Starfactory</td><td>40 steel</td><td>4 by 3</td><td>Builds one SN at a time (28 steel, 8 to 12 days) and holds 1 finished vehicle until it rolls to Mid Bay. Shows the factory card, current build spread, and manufacturing data per system. Also runs the Raptor 2 upgrade (36 steel, 3 to 5 days).</td></tr>
+            <tr><td>Starfactory</td><td>40 steel</td><td>4 by 3</td><td>Builds one vehicle at a time: 28 steel (8 to 12 days) for hoppers and tank SNs, 40 steel (12 to 16 days) for 3-Raptor 10 km nose SNs once High Bay is owned, and after a soft 10 km landing switches to a 2-tab line for Ship (50 steel, 14 to 18 days) and Super Heavy Booster (75 steel, 16 to 22 days, requires Mega Bay). Holds 1 finished vehicle until it rolls to its bay. Shows the active factory card, build spread, and manufacturing data.</td></tr>
             <tr><td>Mid Bay</td><td>50 steel</td><td>4 by 3</td><td>Houses hoppers and tank SNs. Starts at 1 berth and upgrades up to 4 berths (+30 steel per slot). Runs one bay job at a time: Check (20 money, 3 days, up to 2 checks per system), one-time Shop Refurb on weak builds (10 to 18 money, 2 to 4 days, +3 manufacturing data), damage repairs, Retire (returns 7 steel), or Test to burst (1 day, scraps SN).</td></tr>
-            <tr><td>Orbital Pad</td><td>40 steel</td><td>3 by 3</td><td>Holds 1 vehicle on the mount for cryo proof (20 money, 1 day), tanking (1 day), static fire, and hops (25 m, 50 m, 150 m). Level 1 holds 2000 kN and 20 knots; Level 2 (40 steel) widens the trench, raises the mount, holds 2600 kN and 28 knots, and cuts Raptor refurb to 1 day. Ground CH4 and LOX tanks start at L1 (1218 / 4386 kg) and upgrade separately to L2 (4029 / 14502 kg, 24 steel each); filling either tank costs 6 money. A landing mark sits roughly 100 m east of the mount on land.</td></tr>
+            <tr><td>High Bay</td><td>60 steel</td><td>4 by 3</td><td>Unlocks after a soft 150 m tank SN landing. Houses 10 km nose SNs and 6-Raptor upper-stage Ships. Starts at 1 berth and upgrades to 2 berths (+40 steel). Runs its own bay job queue independent of Mid Bay and Mega Bay: Checks (20 money, 3 days), Shop Refurbs (10 to 20 money, +3 data), per-Raptor refurbs on nose SNs (10 steel, 2 days or 1 day at Pad L2), reversible dry-mass kits on Ships, Retire (10 steel nose SN, 13 steel Ship), or Test to burst (1 day).</td></tr>
+            <tr><td>Mega Bay</td><td>90 steel</td><td>5 by 4</td><td>Unlocks after a soft 10 km nose SN landing on plot (14, 14). Houses 33-Raptor Super Heavy boosters exclusively. Starts at 1 berth and upgrades to 2 berths (+60 steel). Runs its own bay job queue: Checks (20 money, 3 days), Shop Refurbs (14 to 22 money, +3 data), damage repairs, reversible dry-mass kits, Retire (returns 19 steel), or Test to burst (1 day, +10 tank data).</td></tr>
+            <tr><td>Orbital Pad</td><td>40 steel</td><td>3 by 3</td><td>Holds 1 vehicle on the mount for cryo proof (20 money, 1 day), tanking (1 day), static fire (1 Raptor, 3 Raptors, Ship 3/6 engines, or Booster 3/7/14/33 progressive rungs), and flights (25 m, 50 m, 150 m, 10 km) via the Flight Planner and manual GO/Scrub call. Level 1 holds 2000 kN and 20 knots; Level 2 (40 steel) widens the trench, raises the mount, holds 2600 kN and 28 knots (required for multi-engine fires), and cuts Raptor refurb to 1 day. Ground CH4 and LOX tanks start at L1 (1218 / 4386 kg) and upgrade separately to L2 (4029 / 14502 kg, 24 steel each); filling either tank costs 6 money. Any lost vehicle triggers a 5-day range stand-down.</td></tr>
           </tbody>
         </table>
 
         <h3>The vehicle</h3>
-        <p>Each SN costs 28 steel and tracks four hardware systems in real units: tank burst pressure (bar), plumbing methane leak (kg/min), Raptor thrust (kN) with 180 seconds of engine life, and landing legs (m/s). Hoppers fly 25 m and 50 m hops; once the 50 m permit is held and the factory card clears all four targets (6.8 bar, 0.40 kg/min, 1564 kN, 2.7 m/s), Starfactory builds full-width tank SNs for 150 m hops. All pad tests and hop buttons display honest S-curve probability intervals derived solely from player-known readings, while weather and tank scrubs stay deterministic and damage-free.</p>
+        <p>Early SNs cost 28 steel and track four hardware systems in real units: tank burst pressure (bar), plumbing methane leak (kg/min), Raptor thrust (kN) with 180 seconds of engine life, and landing legs (m/s). Hoppers fly 25 m and 50 m hops; once the 50 m permit is held and the factory card clears all four targets (6.8 bar, 0.40 kg/min, 1564 kN, 2.7 m/s), Starfactory builds full-width tank SNs for 150 m hops. After a soft 150 m tank landing and buying High Bay, Starfactory builds 3-Raptor 10 km nose SNs (40 steel, 120,000 kg dry, 3,600 / 12,960 kg onboard tanks) tracking six systems: tank, plumbing, three individual Raptors (180 s life and 3 burns each), landing legs, plus flight-only header-tank pressure (bar) and 2-of-3 Raptor relight (s). After a soft 10 km landing, Starfactory builds non-hopping Ships (<code>Ship 1</code>, 50 steel, 6 Raptors, 100,000 kg dry, 4,000 / 14,400 kg tanks) and Super Heavy Boosters (<code>SH 1</code>, 75 steel, 33 Raptors, 220,000 kg dry, 4,029 / 14,502 kg tanks), each with its own 4-system card, progressive static fires, and reversible dry-mass kits.</p>
 
         <h2 id="rule">The rule</h2>
         <p>A main building is one object you buy. A part is also one object. It has its own id, its own place on that main, and its own job. It is not a caption painted near the building.</p>
@@ -126,6 +130,8 @@
           <tbody>
             <tr><td>Starfactory</td><td>Hall, crane, stack stand, a power plant, and a road to the hall.</td></tr>
             <tr><td>Mid Bay</td><td>Hall, berth, service crane, and a road to the hall.</td></tr>
+            <tr><td>High Bay</td><td>Tall hall, 1 to 2 berths, overhead gantry crane, and a road to the hall.</td></tr>
+            <tr><td>Mega Bay</td><td>Wide hall, 1 to 2 berths, heavy crane, and a north road spur into the main spine.</td></tr>
             <tr><td>Orbital pad</td><td>Mount, flame trench, deluge plate, deluge pumps, water tank, and a road to the pad.</td></tr>
           </tbody>
         </table>
@@ -155,7 +161,7 @@
         </table>
 
         <h2 id="bay">Mid Bay</h2>
-        <p>You buy one bay. The game calls it Mid Bay. The rename spent nothing. The High Bay is a later buy, at <code>0.22.0-nose</code>, and the nose article will not start without it. Mega Bay is a later buy, at <code>0.23.0-stages</code>, and the booster will not start without it. Another hall is a buy at <code>1.4.0-halls</code>. A finished goal does not place the hall.</p>
+        <p>You buy one bay. The game calls it Mid Bay. The rename spent nothing. High Bay (<code>0.22.0-nose</code>) sits on plot <code>(22, 2)</code> for 10 km nose articles and Ships, and Mega Bay (<code>0.23.0-stages</code>) sits on plot <code>(14, 14)</code> for Super Heavy boosters. Another hall is a buy at <code>1.4.0-halls</code>. A finished goal does not place the hall.</p>
         <figure>
           <img src="images/object-bay.jpg?v=2" alt="Top view of the mid bay, the berth, and the service crane." />
           <figcaption>Bay. Hall, berth, and service crane.</figcaption>
@@ -219,7 +225,7 @@
         <h2 id="later">Later mains</h2>
         <ul>
           <li><strong>Pad 2.</strong> Its own mount, tower, and tanks. Same part list as the first pad. Not a part of pad 1.</li>
-          <li><strong>High bay, second mega bay, Sanchez.</strong> Each is its own hall on the build site. Not rooms inside Starfactory.</li>
+          <li><strong>Second Mega Bay (<code>1.4.0-halls</code>), Sanchez.</strong> Each is its own hall on the build site. Not rooms inside Starfactory.</li>
           <li><strong>Massey’s.</strong> Its own site inland. Parts: ship cryo stand, booster cryo stand, static-fire stand, methane farm. None of those ride along with the factory.</li>
         </ul>
         <p class="footer-note">This page replaces the old split between site objects and building parts. The game file stays as it is until you say to build this.</p>

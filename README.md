@@ -16,15 +16,17 @@ Each serial number (SN) tracks four hardware ratings in real units:
 - **Raptor:** sea-level thrust in kN, plus 180 seconds of engine life.
 - **Landing:** maximum touchdown speed the legs can survive in m/s.
 
-Damage from hard landings or missed fires can be repaired in Mid Bay, while fatigue stays for the life of the vehicle. Every test teaches the Starfactory card so the next SN leaves the hall stronger. Hoppers fly 25 m and 50 m hops. Once the 50 m permit is open and the factory card clears all four targets, Starfactory builds the full-width tank shape for 150 m hops.
+Damage from hard landings or missed fires can be repaired in Mid Bay, while fatigue stays for the life of the vehicle. Every test teaches the Starfactory card so the next SN leaves the hall stronger. Hoppers fly 25 m and 50 m hops. Once the 50 m permit is open and the factory card clears all four targets, Starfactory builds the full-width tank shape for 150 m hops. A soft 150 m tank landing unlocks High Bay and the 3-Raptor 10 km nose article, adding flight-only header-tank pressure and 2-of-3 Raptor relight ratings. Landing a 10 km nose article softly unlocks Mega Bay and splits Starfactory into full-scale Ship (6 Raptors) and Super Heavy Booster (33 Raptors) lines with progressive static fires and reversible dry-mass kits.
 
 Goals, Wiki, and Fleet are always one click away. The Wiki reads live numbers straight from the game, with **In real life** notes wherever the game simplifies real hardware to keep a session quick.
 
 ## Status
 
-**Live release:** `0.22.0-nose` (next up: `0.23.0-stages`).
+**Live release:** `0.23.0-stages` (next up: `0.24.0-stack`).
 
-- **High Bay and the nose article (`0.22.0-nose`):** A soft 150 m tank landing opens the High Bay. The nose SN has three Raptors and flies once, to 10 km, where the header tank and a 2-of-3 relight decide the landing. Every flight now goes through the Flight Planner and a manual GO call, with a wind forecast that tightens as the day gets close. A lost article closes the range for 5 days.
+- **Separate Ship & Booster stages, Mega Bay, progressive fires & dry-mass kits (`0.23.0-stages`):** Landing a 10 km nose SN softly unlocks Mega Bay (`90 steel`, plot `(14, 14)`, 1–2 berths) and switches Starfactory to a 2-tab line for Ship (`Ship 1`, 6 Raptors, `50 steel`, `14–18 days`, High Bay) and Super Heavy Booster (`SH 1`, 33 Raptors, `75 steel`, `16–22 days`, Mega Bay). Neither stage hops. Boosters step through progressive `3 → 7 → 14 → 33` engine static fires on Pad level 2 (paying `60 money` at 14 engines and `180 money` to pass at 33 engines), while Ships qualify on a 6-engine fire (`120 money`, with an optional 3-engine warmup). Inside High Bay or Mega Bay, reversible dry-mass kits (`+0.4 bar` Tank, `−0.10 kg/min` Plumbing, `+40 kN` Thrust, `+0.4 m/s` Structure) trade LEO payload reserve for margin on that stage.
+
+- **High Bay, 3-Raptor 10 km nose SN, Flight Planner & GO Call (`0.22.0-nose`):** Landing a tank SN softly at 150 m unlocks High Bay (60 steel, 1–2 berths) and 3-Raptor nose articles (40 steel, 12–16 days, 120,000 kg dry) for 10 km belly-flop, flip, and landing-burn flights. Adds two flight-only readings (header-tank pressure and independent 2-of-3 Raptor relight), a 7-day Flight Planner across all flights with shrinking wind forecast error bands (`±6` down to `±2 kn` from 50 m onward) and a manual GO/Scrub call, a 5-day range stand-down on lost vehicles, Save v2 with automatic v1 migration, and a 17-item Builder Critic hardening pass.
 
 - **Fixes and repo sync (`0.21.1-fixes`):** Restored the sand and scrub terrain patches on the Gulf coast map, fixed the static fire preview so untested thrust is never leaked before a burn, made pad-limit overrides (such as Raptor 2 on Pad level 1) display 0% odds honestly, fixed `?test` shape overrides in `__sb.startBuild`, moved `countries.js` out of `design-docs/` to the repo root, and synced the roadmap, `AGENTS.md`, `site-objects-design.html`, and `learning-guide.html` with live rules.
 
