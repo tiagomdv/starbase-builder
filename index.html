@@ -668,6 +668,22 @@
     table.parts tr.div td { padding: 5px 6px; background: #14110a; color: #c4a15a; font: 600 11px ui-monospace, Menlo, monospace; border-bottom: 1px solid #3d311a; }
     .up-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; padding-top: 6px; border-top: 1px solid #333; }
     .up-pair .up { margin-top: 0; padding-top: 0; border-top: 0; }
+    /* 0.23.0-stages: Starfactory 2-tab switcher, 4-chip Pad rung picker, and dry-mass kit controls. */
+    .stage-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 6px 0 8px; }
+    .stage-tab { background: #0e0e0e; border: 1px solid #444; color: #b8b8b8; padding: 5px 6px; font: 600 12px ui-monospace, Menlo, monospace; cursor: pointer; text-align: center; }
+    .stage-tab.on { border-color: #c4a15a; background: #1a150b; color: #f2f2f2; }
+    .stage-tab:hover:not(.on) { border-color: #888; color: #f2f2f2; }
+    .rung-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 4px; }
+    .rung-chips.two { grid-template-columns: 1fr 1fr; }
+    .rung-chip { background: #0e0e0e; border: 1px solid #444; color: #f2f2f2; padding: 4px 4px; cursor: pointer; text-align: center; font: 600 11px/1.25 ui-monospace, Menlo, monospace; }
+    .rung-chip.done { border-color: #2b6447; background: #0e1d14; color: #3dd68c; }
+    .rung-chip.on { border-color: #e07030; background: #1a100a; color: #fff; }
+    .rung-chip small { display: block; font-size: 10px; color: #c4a15a; font-weight: 500; }
+    .rung-chip.done small { color: #3dd68c; }
+    .mass-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding: 5px 8px; margin-bottom: 8px; border: 1px solid #444; background: #100e09; font-size: 12px; color: #c8c8c8; }
+    .mass-row b { font-family: ui-monospace, Menlo, monospace; color: #f2f2f2; }
+    .mass-row .pass-tag { color: #3dd68c; font: 650 11px ui-monospace, Menlo, monospace; border: 1px solid #2b6447; padding: 1px 6px; background: #0e1d14; }
+    .sbtn.kit-on { border-color: #c4a15a; background: #1a150b; color: #e8d49c; }
   </style>
 </head>
 <body class="app-shell">
@@ -689,7 +705,7 @@
         <span class="ctr">Fleet <b id="res-fleet" class="tabular-nums">0</b></span>
         <span class="ctr">Fires <b id="res-fires" class="tabular-nums">0</b></span>
       </div>
-      <div id="ver-label">0.22.0-nose</div>
+      <div id="ver-label">0.23.0-stages</div>
     </div>
     <div class="bar-right">
       <span class="ctr"><span id="day-run">Day</span> <b id="day-label" class="tabular-nums">1</b></span>
@@ -781,7 +797,7 @@
 (() => {
   "use strict";
 
-  const VERSION = "0.22.0-nose";
+  const VERSION = "0.23.0-stages";
   const CELL = 32, MAP_W = 40, MAP_H = 30;
   // ?test is a normal open with a short day. The purse, the tanks, and the yard start the same.
   const TEST = new URLSearchParams(location.search).has("test");
@@ -813,6 +829,9 @@
       hop_tank: 80,
       nose_fire: 60,
       hop_10km: 120,
+      booster_14: 60,
+      pass_ship: 120,
+      pass_booster: 180,
     },
     // A clean first stage reaches these. A short tank or a closed range falls short.
     LAUNCH_OK_KM: 89.2,
@@ -917,6 +936,28 @@
     RELIGHT_HOP_FATIGUE: 0.05,
     RELIGHT_HARD_DAMAGE: 0.25,
     STAND_DOWN_DAYS: 5,
+    // 0.23.0-stages: Mega Bay (booster_bay), Ship (6 Raptors), Super Heavy Booster (33 Raptors), and dry-mass ceilings.
+    MEGA_BAY_COST: 90,
+    MEGA_BAY_MAX: 2,
+    MEGA_BAY_SLOT_COST: 60,
+    SHIP_STEEL_COST: 50,
+    SHIP_BUILD_MIN: 14,
+    SHIP_BUILD_MAX: 18,
+    SHIP_DRY_KG: 100000,
+    SHIP_MAX_DRY_KG: 115000,
+    SHIP_RETIRE_STEEL: 13,
+    SHIP_CH4_KG: 4000,
+    SHIP_LOX_KG: 14400,
+    TANK_GATE_SHIP: 7.0,
+    BOOSTER_STEEL_COST: 75,
+    BOOSTER_BUILD_MIN: 16,
+    BOOSTER_BUILD_MAX: 22,
+    BOOSTER_DRY_KG: 220000,
+    BOOSTER_MAX_DRY_KG: 250000,
+    BOOSTER_RETIRE_STEEL: 19,
+    BOOSTER_CH4_KG: 4029,
+    BOOSTER_LOX_KG: 14502,
+    TANK_GATE_BOOSTER: 7.2,
     // Each proof and each soft hop leaves fatigue. A hard landing or a lit miss leaves damage a weld repair can fix.
     TANK_PROOF_FATIGUE: 0.1,
     TANK_HOP_FATIGUE: 0.1,
@@ -1003,6 +1044,39 @@
   const SYS_KEYS = ["tank", "leak", "thrust", "land"];
   const ALL_SYS_KEYS = ["tank", "leak", "thrust", "land", "header", "relight"];
   const FLIGHT_SYS_KEYS = ["header", "relight"];
+  // 0.23.0-stages: Calibrated 4-system cards, progressive static-fire rungs, and reversible dry-mass kits.
+  const STAGE_SPEC = {
+    ship: {
+      tank:   { start: 6.8,  gate: 7.0,  target: 7.5,  spread: 0.5,  spreadMin: 0.1,  scale: 0.45, refurbCost: 18, refurbDays: 4 },
+      leak:   { start: 0.40, gate: 0.35, target: 0.25, spread: 0.25, spreadMin: 0.05, scale: 0.22, refurbCost: 12, refurbDays: 2 },
+      thrust: { start: 1930, gate: 1950, target: 2050, spread: 40,   spreadMin: 6,    scale: 45,   refurbCost: 20, refurbDays: 2 },
+      land:   { start: 3.0,  gate: 3.2,  target: 3.6,  spread: 0.5,  spreadMin: 0.1,  scale: 0.45, refurbCost: 14, refurbDays: 3 },
+    },
+    booster: {
+      tank:   { start: 6.9,  gate: 7.2,  target: 7.8,  spread: 0.5,  spreadMin: 0.1,  scale: 0.45, refurbCost: 20, refurbDays: 4 },
+      leak:   { start: 0.36, gate: 0.30, target: 0.22, spread: 0.25, spreadMin: 0.05, scale: 0.22, refurbCost: 14, refurbDays: 2 },
+      thrust: { start: 1970, gate: 2000, target: 2150, spread: 45,   spreadMin: 8,    scale: 50,   refurbCost: 22, refurbDays: 2 },
+      land:   { start: 2.9,  gate: 3.2,  target: 3.6,  spread: 0.5,  spreadMin: 0.1,  scale: 0.45, refurbCost: 16, refurbDays: 3 },
+    },
+  };
+  const STAGE_RUNGS = {
+    ship: [
+      { step: 1, eng: 3, ch4: 1827, lox: 6579,  basePen: 0.00, dataClean: 4, dataMiss: 8,  checks: ["thrust", "leak"], pass: false },
+      { step: 2, eng: 6, ch4: 3654, lox: 13158, basePen: 0.24, relief: 0.16, dataClean: 6, dataMiss: 10, checks: ["tank", "leak", "thrust", "land"], pass: true },
+    ],
+    booster: [
+      { step: 1, eng: 3,  ch4: 1827, lox: 6579,  basePen: 0.00, dataClean: 4, dataMiss: 8,  checks: ["thrust", "leak"], pass: false },
+      { step: 2, eng: 7,  ch4: 2400, lox: 8640,  basePen: 0.12, dataClean: 5, dataMiss: 8,  checks: ["tank", "leak", "thrust"], pass: false },
+      { step: 3, eng: 14, ch4: 3100, lox: 11160, basePen: 0.24, dataClean: 6, dataMiss: 10, checks: ["tank", "leak", "thrust"], pass: false },
+      { step: 4, eng: 33, ch4: 3950, lox: 14220, basePen: 0.42, dataClean: 6, dataMiss: 10, checks: ["tank", "leak", "thrust", "land"], pass: true },
+    ],
+  };
+  const MASS_KITS = {
+    tank:   { name: "Tank rings",      delta: 0.4,   shipKg: 4000, boosterKg: 8000, steel: 8, days: 2 },
+    leak:   { name: "Heavy flanges",   delta: -0.10, shipKg: 2500, boosterKg: 5000, steel: 6, days: 2 },
+    thrust: { name: "Engine shroud",   delta: 40,    shipKg: 3000, boosterKg: 6000, steel: 8, days: 2 },
+    land:   { name: "Stiffened skirt", delta: 0.4,   shipKg: 3500, boosterKg: 7000, steel: 8, days: 2 },
+  };
 
   // Real Falcon 1 figures for the wiki notes. Article numbers read TUNING and ROCKET_DEFS.
   const REAL_REFS = {
@@ -1243,7 +1317,17 @@
       footprint: { w: 4, h: 3 },
       maxCount: 1,
       zoneHint: "production",
-      blurb: "Houses nose SNs for 10 km flights.",
+      blurb: "Houses nose SNs and Ships.",
+    },
+    booster_bay: {
+      id: "booster_bay",
+      name: "Mega Bay",
+      short: "Mega Bay",
+      cost: 90,
+      footprint: { w: 5, h: 4 },
+      maxCount: 1,
+      zoneHint: "production",
+      blurb: "Houses SH boosters for progressive fires.",
     },
     pad_orbital: {
       id: "pad_orbital",
@@ -1290,10 +1374,17 @@
     builtArticles: 0,
     // The factory card for the next SN, one number per system.
     card: null,
-    // Separate nose-article factory card, unlocked on the first soft 150 m tank landing.
+    // Separate nose, ship, and booster factory cards.
     noseCard: null,
+    shipCard: null,
+    boosterCard: null,
+    shipMfg: null,
+    boosterMfg: null,
     tankLanded: false,
     noseLanded: false,
+    shipPassed: false,
+    boosterPassed: false,
+    buildLine: "ship",
     // Range stand-down opens on this day (0 = none).
     standDownUntil: 0,
     // Day on which real wind was revealed by GO or Scrub (prevents header leak before GO Call).
@@ -1325,7 +1416,7 @@
     wikiPage: "launch",
     cam: { x: 80, y: 40, zoom: 1 },
     lon: -97.178, lat: 26.002, span: 0.12,
-    plots: { starfactory: false, mega_bay: false, high_bay: false, pad_orbital: false },
+    plots: { starfactory: false, mega_bay: false, high_bay: false, booster_bay: false, pad_orbital: false },
     drag: null,
     log: [],
     objectives: {
@@ -1343,6 +1434,9 @@
       hop_tank: false,
       nose_fire: false,
       hop_10km: false,
+      booster_14: false,
+      pass_ship: false,
+      pass_booster: false,
     },
   };
   let hiddenLaunchCalls = 0;
@@ -1447,8 +1541,52 @@
     }
     return G.noseCard;
   }
+  function ensureStageCard(shape) {
+    const prop = shape === "booster" ? "boosterCard" : "shipCard";
+    const spec = STAGE_SPEC[shape];
+    if (!G[prop] || typeof G[prop] !== "object") {
+      G[prop] = { tank: spec.tank.start, leak: spec.leak.start, thrust: spec.thrust.start, land: spec.land.start };
+    }
+    for (const key of SYS_KEYS) {
+      const n = Number(G[prop][key]);
+      G[prop][key] = Number.isFinite(n) ? qv(key, n) : spec[key].start;
+    }
+    return G[prop];
+  }
+  function ensureShipCard() { return ensureStageCard("ship"); }
+  function ensureBoosterCard() { return ensureStageCard("booster"); }
   function cardForShape(shape) {
+    if (shape === "ship") return ensureShipCard();
+    if (shape === "booster") return ensureBoosterCard();
     return shape === "nose" ? ensureNoseCard() : ensureCard();
+  }
+  function ensureStageMfg(shape) {
+    const prop = shape === "booster" ? "boosterMfg" : "shipMfg";
+    if (!G[prop] || typeof G[prop] !== "object") G[prop] = {};
+    for (const key of SYS_KEYS) {
+      const n = Number(G[prop][key]);
+      G[prop][key] = Number.isFinite(n) && n > 0 ? Math.min(100, Math.round(n)) : 0;
+    }
+    return G[prop];
+  }
+  function mfgForShape(shape) {
+    if (shape === "ship") return ensureStageMfg("ship");
+    if (shape === "booster") return ensureStageMfg("booster");
+    return ensureMfgData();
+  }
+  function addMfgForShape(shape, key, pts) {
+    if (!pts || pts <= 0 || !SYS[key]) return 0;
+    const d = mfgForShape(shape);
+    if (d[key] == null) return 0;
+    const before = d[key];
+    d[key] = Math.min(100, before + Math.round(pts));
+    return d[key] - before;
+  }
+  function specFor(shape, key) {
+    if ((shape === "ship" || shape === "booster") && STAGE_SPEC[shape][key]) {
+      return Object.assign({}, SYS[key], STAGE_SPEC[shape][key]);
+    }
+    return SYS[key];
   }
   function ensureLearned() {
     if (!G.learned || typeof G.learned !== "object") G.learned = {};
@@ -1458,26 +1596,85 @@
     }
     return G.learned;
   }
-  function cardMeets(key, n, nose) {
-    const tgt = nose ? SYS[key].noseTarget : SYS[key].target;
+  function cardMeets(key, n, mode) {
+    const tgt = (mode === "ship" || mode === "booster") ? STAGE_SPEC[mode][key].target
+      : (mode === true || mode === "nose") ? SYS[key].noseTarget : SYS[key].target;
     return SYS[key].low ? n <= tgt + 1e-9 : n >= tgt - 1e-9;
   }
-  // The next SN is a nose once a tank SN has landed softly and High Bay is owned; otherwise tank or hopper.
+  // After a soft 10 km landing, Starfactory switches to Ship/Booster lines; before that, Nose / Tank / Hopper.
   function nextShape() {
+    if (G.noseLanded) return G.buildLine === "booster" ? "booster" : "ship";
     if (G.tankLanded && buildingOfType("high_bay")) return "nose";
     const card = ensureCard();
     if (G.permit < 50) return "hopper";
     return SYS_KEYS.every((key) => cardMeets(key, card[key], false)) ? "tank" : "hopper";
   }
   function shapeOf(v) {
-    if (v && v.shape === "nose") return "nose";
-    return v && v.shape === "tank" ? "tank" : "hopper";
+    if (v && (v.shape === "ship" || v.shape === "booster" || v.shape === "nose" || v.shape === "tank")) return v.shape;
+    return "hopper";
   }
   function isNose(v) { return shapeOf(v) === "nose"; }
-  function bayTypeFor(v) { return isNose(v) ? "high_bay" : "mega_bay"; }
+  function isShip(v) { return shapeOf(v) === "ship"; }
+  function isBooster(v) { return shapeOf(v) === "booster"; }
+  function isStage(v) { const sh = shapeOf(v); return sh === "ship" || sh === "booster"; }
+  function bayTypeFor(v) {
+    const sh = shapeOf(v);
+    if (sh === "booster") return "booster_bay";
+    if (sh === "nose" || sh === "ship") return "high_bay";
+    return "mega_bay";
+  }
   function bayFor(v) { return buildingOfType(bayTypeFor(v)); }
-  function bayNameFor(v) { return isNose(v) ? "High Bay" : "Mid Bay"; }
+  function bayNameFor(v) {
+    const t = bayTypeFor(v);
+    return t === "booster_bay" ? "Mega Bay" : t === "high_bay" ? "High Bay" : "Mid Bay";
+  }
   function sysKeysFor(v) { return isNose(v) ? ALL_SYS_KEYS : SYS_KEYS; }
+  function ensureMassKits(v) {
+    if (!isStage(v)) return null;
+    if (!v.massKits || typeof v.massKits !== "object") v.massKits = { tank: false, leak: false, thrust: false, land: false };
+    for (const k of SYS_KEYS) v.massKits[k] = !!v.massKits[k];
+    return v.massKits;
+  }
+  function kitDelta(v, key) {
+    if (!v || !isStage(v) || !MASS_KITS[key]) return 0;
+    const kits = ensureMassKits(v);
+    return kits && kits[key] ? MASS_KITS[key].delta : 0;
+  }
+  function kitMassFor(v, key) {
+    if (!MASS_KITS[key]) return 0;
+    return isBooster(v) ? MASS_KITS[key].boosterKg : MASS_KITS[key].shipKg;
+  }
+  function kitMassKg(v) {
+    if (!v || !isStage(v)) return 0;
+    const kits = ensureMassKits(v);
+    return SYS_KEYS.reduce((s, k) => s + (kits[k] ? kitMassFor(v, k) : 0), 0);
+  }
+  function stageDryMassKg(v) {
+    if (isBooster(v)) return TUNING.BOOSTER_DRY_KG + kitMassKg(v);
+    if (isShip(v)) return TUNING.SHIP_DRY_KG + kitMassKg(v);
+    if (isNose(v)) return TUNING.NOSE_DRY_KG;
+    return 102000;
+  }
+  function stageMaxDryKg(v) {
+    return isBooster(v) ? TUNING.BOOSTER_MAX_DRY_KG : TUNING.SHIP_MAX_DRY_KG;
+  }
+  function canInstallKit(v, key) {
+    if (!v || !isStage(v) || !MASS_KITS[key]) return false;
+    const kits = ensureMassKits(v);
+    if (kits[key]) return false;
+    return stageDryMassKg(v) + kitMassFor(v, key) <= stageMaxDryKg(v);
+  }
+  function estLeoReserveT(v) {
+    if (!v || !isStage(v)) return 0;
+    const addT = kitMassKg(v) / 1000;
+    return Math.max(0, 95 - (isBooster(v) ? addT / 5 : addT));
+  }
+  function applyKitShift(v, key, val) {
+    const d = kitDelta(v, key);
+    if (!d) return val;
+    const next = qv(key, val + d);
+    return SYS[key].low ? Math.max(SYS[key].grid, next) : Math.max(0, next);
+  }
   // The build salt keeps each system on its own roll, clear of the sky and the old salts.
   function ensureMfgData() {
     if (!G.mfgData || typeof G.mfgData !== "object") G.mfgData = {};
@@ -1495,19 +1692,20 @@
     return d[key] - before;
   }
   // Build spread shrinks smoothly as manufacturing data accumulates on that system.
-  function currentSpread(key) {
-    const s = SYS[key];
-    const data = ensureMfgData()[key];
+  function currentSpread(key, shape) {
+    const s = specFor(shape, key);
+    const data = mfgForShape(shape)[key] || 0;
     const frac = Math.min(1, data / 60);
     const raw = s.spread - (s.spread - s.spreadMin) * frac;
     return Math.max(s.spreadMin, qv(key, raw));
   }
-  function buildSpread(articleN, key, extraSalt) {
+  function buildSpread(articleN, key, extraSalt, shape) {
     if (!wholeSeed(G.seed)) return 0;
-    const s = SYS[key];
-    const sp = currentSpread(key);
+    const s = specFor(shape, key);
+    const sp = currentSpread(key, shape);
     const k = Math.max(1, Math.round(sp / s.grid));
-    const salt = 300 + articleN * 11 + ALL_SYS_KEYS.indexOf(key) + (extraSalt || 0);
+    const shapeOff = shape === "ship" ? 210 : shape === "booster" ? 410 : 0;
+    const salt = 300 + shapeOff + articleN * 11 + ALL_SYS_KEYS.indexOf(key) + (extraSalt || 0);
     return ((roll(G.seed, salt) % (2 * k + 1)) - k) * s.grid;
   }
   function freshSys(rating, buildMin, buildMax) {
@@ -1535,11 +1733,11 @@
     const keys = nose ? ALL_SYS_KEYS : SYS_KEYS;
     const out = {};
     for (const key of keys) {
-      const sp = currentSpread(key);
+      const sp = currentSpread(key, shape);
       let bMin = qv(key, card[key] - sp);
       let bMax = qv(key, card[key] + sp);
       if (SYS[key].low) bMin = Math.max(SYS[key].grid, bMin);
-      let n = qv(key, card[key] + buildSpread(articleN, key));
+      let n = qv(key, card[key] + buildSpread(articleN, key, 0, shape));
       if (SYS[key].low) n = Math.max(SYS[key].grid, n);
       out[key] = freshSys(n, bMin, bMax);
     }
@@ -1658,17 +1856,18 @@
   }
   // Player-known [worst, best] interval for a system without leaking the secret rating.
   function playerKnownRange(v, key) {
+    const sh = shapeOf(v);
     const s = sysOf(v, key);
     const wear = sysWear(s);
     const low = !!SYS[key].low;
-    const card = cardForShape(shapeOf(v));
-    const bMin = s.buildMin != null ? s.buildMin : qv(key, card[key] - currentSpread(key));
-    const bMax = s.buildMax != null ? s.buildMax : qv(key, card[key] + currentSpread(key));
+    const card = cardForShape(sh);
+    const bMin = s.buildMin != null ? s.buildMin : qv(key, card[key] - currentSpread(key, sh));
+    const bMax = s.buildMax != null ? s.buildMax : qv(key, card[key] + currentSpread(key, sh));
     let lo = s.lo != null ? s.lo : bMin;
     let hi = s.hi != null ? s.hi : bMax;
     if (lo > hi) { const t = lo; lo = hi; hi = t; }
-    const a = shiftBy(key, lo, wear);
-    const b = shiftBy(key, hi, wear);
+    const a = applyKitShift(v, key, shiftBy(key, lo, wear));
+    const b = applyKitShift(v, key, shiftBy(key, hi, wear));
     return {
       worst: low ? Math.max(a, b) : Math.min(a, b),
       best: low ? Math.min(a, b) : Math.max(a, b),
@@ -1689,8 +1888,9 @@
     if (p < 0.85) return "mid";
     return "";
   }
-  // Mount thrust load: 1x thrust for single-Raptor SNs, 1.5x avg thrust for 3-Raptor throttled nose SNs.
+  // Mount thrust load: 1x for single Raptor, 1.5x avg for 3-Raptor nose, 2400 kN throttled hold-down for Ship/Booster (requires Pad L2).
   function mountLoadKn(v) {
+    if (isStage(v)) return { worst: 2400, best: 2400, actual: 2400 };
     if (!isNose(v)) return { worst: playerKnownRange(v, "thrust").worst, best: playerKnownRange(v, "thrust").best, actual: sysNow(v, "thrust") };
     const engs = ensureEngines(v);
     const rngs = engs.map(engKnownRange);
@@ -1710,8 +1910,86 @@
       actualOver: load.actual > limit,
     };
   }
+  function stageRungsFor(v) {
+    return isStage(v) ? STAGE_RUNGS[shapeOf(v)] : null;
+  }
+  function selectedStageRung(v) {
+    const rungs = stageRungsFor(v);
+    if (!rungs) return null;
+    const want = Number(v.selectedRung) || Math.min(rungs.length, (v.fireStep || 0) + 1);
+    return rungs.find((r) => r.step === want) || rungs[rungs.length - 1];
+  }
+  function stageRungPen(v, rung) {
+    const cleared = v.fireStep || 0;
+    const relief = rung.relief != null ? (cleared >= 1 ? rung.relief : 0) : Math.min(rung.step - 1, cleared) * 0.08;
+    return Math.max(0, rung.basePen - relief);
+  }
+  // Strictly monotonic gate-shift S-curve for Ship and Super Heavy stage tests.
+  function stageSysProb(shape, key, val, mfgPts, stressPen) {
+    const spec = specFor(shape, key);
+    const margin = spec.low ? (spec.gate - val) : (val - spec.gate);
+    const z = (margin / spec.scale) - (stressPen || 0);
+    const raw = 1 / (1 + Math.exp(-(1.5 + 2.2 * z)));
+    const ceil = Math.min(1, 0.94 + (mfgPts || 0) * 0.0025);
+    let p = raw * ceil;
+    if (ceil >= 0.995 && z >= 0.5) p = 1;
+    return clamp(p, 0.05, 1);
+  }
+  function stageStressFactor(key) {
+    if (key === "thrust") return 1.0;
+    if (key === "leak") return 0.8;
+    return 0.4;
+  }
+  function stageFireChance(v, rung) {
+    const sh = shapeOf(v);
+    const r = rung || selectedStageRung(v);
+    if (!v || !r || !isStage(v)) return { lo: 0, hi: 0, actual: 0, drivers: [] };
+    const mfg = mfgForShape(sh);
+    const pen = stageRungPen(v, r);
+    let lo = 1, hi = 1, actual = 1;
+    const drivers = [];
+    const parts = [];
+    for (const key of r.checks) {
+      const kPen = pen * stageStressFactor(key);
+      const rng = playerKnownRange(v, key);
+      const pLo = stageSysProb(sh, key, rng.worst, mfg[key], kPen);
+      const pHi = stageSysProb(sh, key, rng.best, mfg[key], kPen);
+      const pAct = stageSysProb(sh, key, sysNow(v, key), mfg[key], kPen);
+      lo *= Math.min(pLo, pHi);
+      hi *= Math.max(pLo, pHi);
+      actual *= pAct;
+      parts.push({ key, pAct });
+      if (pLo < 0.92 || Math.abs(pHi - pLo) >= 0.05) {
+        drivers.push({ key, pLo: Math.min(pLo, pHi), pHi: Math.max(pLo, pHi), pAct, exact: rng.exact });
+      }
+    }
+    const over = padOverKnown(v, buildingOfType("pad_orbital"));
+    if (over.knownOver) { lo = 0; hi = 0; }
+    else if (over.knownMaybe) { lo = 0; }
+    if (over.actualOver) actual = 0;
+    drivers.sort((a, b) => a.pLo - b.pLo);
+    return {
+      lo: lo <= 0 ? 0 : clamp(lo, 0.05, 1),
+      hi: hi <= 0 ? 0 : clamp(hi, 0.05, 1),
+      actual: actual <= 0 ? 0 : clamp(actual, 0.05, 1),
+      padOver: over.knownOver,
+      drivers,
+      parts,
+    };
+  }
   function padTestChance(v, kind) {
     if (!v) return { lo: 1, hi: 1, actual: 1 };
+    const sh = shapeOf(v);
+    if (isStage(v)) {
+      if (kind === "fire") return stageFireChance(v, selectedStageRung(v));
+      const key = kind === "proof" ? "tank" : "leak";
+      const mfg = mfgForShape(sh);
+      const rng = playerKnownRange(v, key);
+      const lo = stageSysProb(sh, key, rng.worst, mfg[key], 0);
+      const hi = stageSysProb(sh, key, rng.best, mfg[key], 0);
+      const actual = stageSysProb(sh, key, sysNow(v, key), mfg[key], 0);
+      return { lo: Math.min(lo, hi), hi: Math.max(lo, hi), actual };
+    }
     const mfg = ensureMfgData();
     if (kind === "fire" && isNose(v)) {
       const engs = ensureEngines(v);
@@ -1730,7 +2008,7 @@
       return { lo: Math.min(lo, hi), hi: Math.max(lo, hi), actual };
     }
     const key = kind === "proof" ? "tank" : kind === "tanking" ? "leak" : "thrust";
-    const gate = kind === "proof" ? tankGate(v) : kind === "tanking" ? hopLoad(isNose(v) ? 10000 : shapeOf(v) === "tank" ? 150 : 25).leak : sfBarKn(v);
+    const gate = kind === "proof" ? tankGate(v) : kind === "tanking" ? hopLoad(isNose(v) ? 10000 : sh === "tank" ? 150 : 25).leak : sfBarKn(v);
     const rng = playerKnownRange(v, key);
     let lo = sysPassProb(key, rng.worst, gate, mfg[key], "pad");
     let hi = sysPassProb(key, rng.best, gate, mfg[key], "pad");
@@ -1788,7 +2066,7 @@
       const baseRLo = sysPassProb("relight", rRng.worst, rGate, mfg.relight, 10000);
       const baseRHi = sysPassProb("relight", rRng.best, rGate, mfg.relight, 10000);
       const baseRAct = sysPassProb("relight", sysNow(v, "relight"), rGate, mfg.relight, 10000);
-      const canRel = engs.map((e) => (e.burns || 0) > 0 && (e.lifeS || 0) >= load.land);
+      const canRel = engs.map((e) => (e.burns || 0) > 0 && (e.lifeS || 0) >= load.burn);
       const rLo = relightBinomial(canRel[0] ? baseRLo : 0, canRel[1] ? baseRLo : 0, canRel[2] ? baseRLo : 0);
       const rHi = relightBinomial(canRel[0] ? baseRHi : 0, canRel[1] ? baseRHi : 0, canRel[2] ? baseRHi : 0);
       const rAct = relightBinomial(canRel[0] ? baseRAct : 0, canRel[1] ? baseRAct : 0, canRel[2] ? baseRAct : 0);
@@ -1844,7 +2122,7 @@
     const ei = engIdx(key);
     if (ei >= 0 && isNose(v)) {
       const e = ensureEngines(v)[ei];
-      if (!e || e.shopRefurbed || (e.dmg || 0) > 1e-9 || (e.lifeS || 0) < TUNING.ENGINE_FIRE_LIMIT_S) return false;
+      if (!e || e.shopRefurbed || (e.dmg || 0) > 1e-9 || (e.lifeS || 0) <= 0 || (e.burns || 0) <= 0) return false;
       if (!(e.checks > 0) && !engExact(e)) return false;
       const view = engGateView(e, gateFor(v, "thrust", gateMeters(v)));
       return view === "short" || view === "open";
@@ -1854,24 +2132,25 @@
     const s = sysOf(v, key);
     if (s.shopRefurbed) return false;
     if ((s.dmg || 0) > 1e-9) return false;
-    if (key === "thrust" && (v.engineLifeS || 0) < TUNING.ENGINE_FIRE_LIMIT_S) return false;
+    if (key === "thrust" && (v.engineLifeS || 0) <= 0) return false;
     if (!(s.checks > 0) && !sysExact(v, key)) return false;
     const gate = gateFor(v, key, gateMeters(v));
     if (gate == null) return false;
     const view = gateView(v, key, gate);
     return view === "short" || view === "open";
   }
-  function shopRefurbDays(key) {
+  function shopRefurbDays(key, shape) {
     const baseKey = engIdx(key) >= 0 ? "thrust" : key;
+    const spec = specFor(shape, baseKey);
     if (baseKey === "thrust" || baseKey === "relight") {
       const pad = buildingOfType("pad_orbital");
-      return pad && pad.level >= 2 ? 1 : SYS[baseKey].refurbDays;
+      return pad && pad.level >= 2 ? 1 : spec.refurbDays;
     }
-    return SYS[baseKey].refurbDays;
+    return spec.refurbDays;
   }
   function sysOf(v, key) {
     if (!v.sys) v.sys = {};
-    if (!v.sys[key]) v.sys[key] = freshSys(SYS[key].start);
+    if (!v.sys[key]) v.sys[key] = freshSys(specFor(shapeOf(v), key).start);
     return v.sys[key];
   }
   function sysWear(s) {
@@ -1881,9 +2160,13 @@
   function shiftBy(key, n, wear) {
     return qv(key, SYS[key].low ? n + wear : Math.max(0, n - wear));
   }
-  function sysNow(v, key) {
+  // Unboosted built rating minus wear (used for factory card teaching so dry-mass kits never inflate factory learning).
+  function sysBaseNow(v, key) {
     const s = sysOf(v, key);
     return shiftBy(key, s.rating, sysWear(s));
+  }
+  function sysNow(v, key) {
+    return applyKitShift(v, key, sysBaseNow(v, key));
   }
   function sysRead(v, key) {
     const s = sysOf(v, key);
@@ -1893,12 +2176,12 @@
     const s = sysOf(v, key);
     return s.lo != null && s.hi != null && Math.abs(s.hi - s.lo) < SYS[key].grid / 2;
   }
-  // What the player knows of the number now, from the known span of the built rating.
+  // What the player knows of the number now, from the known span of the built rating (plus installed dry-mass kit).
   function knownSpan(v, key, wear) {
     const s = sysOf(v, key);
     return {
-      lo: s.lo == null ? null : shiftBy(key, s.lo, wear),
-      hi: s.hi == null ? null : shiftBy(key, s.hi, wear),
+      lo: s.lo == null ? null : applyKitShift(v, key, shiftBy(key, s.lo, wear)),
+      hi: s.hi == null ? null : applyKitShift(v, key, shiftBy(key, s.hi, wear)),
     };
   }
   function knownNow(v, key) { return knownSpan(v, key, sysWear(sysOf(v, key))); }
@@ -1985,34 +2268,55 @@
   // Health is now against built. A worse leak reads lower, so the leak uses built over now.
   function healthPct(v, key) {
     const s = sysOf(v, key);
-    const now = sysNow(v, key);
+    const now = sysBaseNow(v, key);
     const r = SYS[key].low ? s.rating / Math.max(now, 1e-6) : now / Math.max(s.rating, 1e-6);
     return Math.round(Math.max(0, Math.min(1, r)) * 100);
   }
   function tankGate(v) {
     const sh = shapeOf(v);
+    if (sh === "booster") return TUNING.TANK_GATE_BOOSTER;
+    if (sh === "ship") return TUNING.TANK_GATE_SHIP;
     if (sh === "nose") return TUNING.TANK_GATE_NOSE;
     return sh === "tank" ? TUNING.TANK_GATE_TANK : TUNING.TANK_GATE_HOPPER;
   }
-  // The static fire passes at the thrust floor of the lowest height the shape can fly.
+  // The static fire passes at the thrust floor of the lowest height the shape can fly (or pass gate for stages).
   function sfBarKn(v) {
-    if (isNose(v)) return 1555;
-    return hopLoad(shapeOf(v) === "tank" ? 150 : 25).floor;
+    const sh = shapeOf(v);
+    if (sh === "ship") return STAGE_SPEC.ship.thrust.gate;
+    if (sh === "booster") return STAGE_SPEC.booster.thrust.gate;
+    if (sh === "nose") return 1555;
+    return hopLoad(sh === "tank" ? 150 : 25).floor;
   }
   function gateFor(v, key, meters) {
+    const sh = shapeOf(v);
+    if (sh === "ship" || sh === "booster") return STAGE_SPEC[sh][key] ? STAGE_SPEC[sh][key].gate : null;
     const load = meters ? hopLoad(meters) : null;
     if (key === "tank") return tankGate(v);
     if (key === "leak") return load ? load.leak : null;
-    if (key === "thrust") return isNose(v) ? 1555 : (load ? load.floor : sfBarKn(v));
-    if (key === "header") return isNose(v) ? TUNING.HEADER_GATE : null;
-    if (key === "relight") return isNose(v) ? TUNING.RELIGHT_GATE : null;
+    if (key === "thrust") return sh === "nose" ? 1555 : (load ? load.floor : sfBarKn(v));
+    if (key === "header") return sh === "nose" ? TUNING.HEADER_GATE : null;
+    if (key === "relight") return sh === "nose" ? TUNING.RELIGHT_GATE : null;
     return load ? load.touch : null;
   }
   // The card moves forward by half the shortfall against its target, never backward.
-  function teach(key, measured, hard, forNose) {
+  function teach(key, measured, hard, targetMode) {
     const spec = SYS[key];
     if (!spec) return 0;
-    const useNose = !!(forNose || spec.flightOnly);
+    if (targetMode === "ship" || targetMode === "booster") {
+      if (SYS_KEYS.indexOf(key) < 0) return 0;
+      const card = ensureStageCard(targetMode);
+      const target = STAGE_SPEC[targetMode][key].target;
+      const short = spec.low ? measured - target : target - measured;
+      if (short <= 1e-9) return 0;
+      const cap = key === "thrust" ? 25 : (hard ? spec.capHard : spec.cap);
+      const move = qv(key, clamp(qv(key, short / 2), spec.step, cap));
+      const nextVal = qv(key, spec.low ? card[key] - move : card[key] + move);
+      card[key] = spec.low ? Math.min(card[key], Math.max(target, nextVal)) : Math.max(card[key], Math.min(target, nextVal));
+      const sum = ensureLearned();
+      sum[key] = qv(key, sum[key] + move);
+      return move;
+    }
+    const useNose = !!(targetMode === true || targetMode === "nose" || spec.flightOnly);
     const card = useNose ? ensureNoseCard() : ensureCard();
     const target = useNose ? spec.noseTarget : spec.target;
     const short = spec.low ? measured - target : target - measured;
@@ -2138,6 +2442,31 @@
     if (G.factoryJob && G.factoryJob.vehicleName) top = Math.max(top, snNumber(G.factoryJob.vehicleName));
     return `SN${top + 1}`;
   }
+  function shipNumber(name) {
+    const m = /^Ship\s+(\d+)\b/.exec(String(name || ""));
+    return m ? Number(m[1]) : 0;
+  }
+  function nextShipName() {
+    let top = 0;
+    for (const v of G.fleet) top = Math.max(top, shipNumber(v.name));
+    if (G.factoryJob && G.factoryJob.vehicleName) top = Math.max(top, shipNumber(G.factoryJob.vehicleName));
+    return `Ship ${top + 1}`;
+  }
+  function boosterNumber(name) {
+    const m = /^SH\s+(\d+)\b/.exec(String(name || ""));
+    return m ? Number(m[1]) : 0;
+  }
+  function nextBoosterName() {
+    let top = 0;
+    for (const v of G.fleet) top = Math.max(top, boosterNumber(v.name));
+    if (G.factoryJob && G.factoryJob.vehicleName) top = Math.max(top, boosterNumber(G.factoryJob.vehicleName));
+    return `SH ${top + 1}`;
+  }
+  function nextBuildName(shape) {
+    if (shape === "ship") return nextShipName();
+    if (shape === "booster") return nextBoosterName();
+    return nextSnName();
+  }
   function isHopKind(kind) {
     return kind === "count" || kind === "burn" || kind === "climb" || kind === "belly" || kind === "flip" || kind === "land";
   }
@@ -2149,7 +2478,7 @@
   function bayCapacity(bay) {
     const b = bay || buildingOfType("mega_bay");
     if (!b) return 1;
-    const maxCap = b.type === "high_bay" ? TUNING.HIGH_BAY_MAX : TUNING.BAY_MAX;
+    const maxCap = b.type === "booster_bay" ? TUNING.MEGA_BAY_MAX : b.type === "high_bay" ? TUNING.HIGH_BAY_MAX : TUNING.BAY_MAX;
     return Math.max(1, Math.min(maxCap, b.level || 1));
   }
   function factoryHold() {
@@ -2250,13 +2579,19 @@
     if (pct < 70) return "mid";
     return "";
   }
+  function partLabelFor(v, key) {
+    if (key === "land" && isStage(v)) return "Structure";
+    return partName(key);
+  }
   function heightsFor(v) {
     const sh = shapeOf(v);
+    if (sh === "ship" || sh === "booster") return [];
     if (sh === "nose") return [10000];
     return sh === "tank" ? [150] : [25, 50];
   }
-  // The sheet reads the picked hop. With none picked it reads the highest height the shape may fly.
+  // The sheet reads the picked hop. Stages do not hop (returns 0).
   function gateMeters(v) {
+    if (isStage(v)) return 0;
     const picked = hopSelection(v);
     if (picked) return picked.meters;
     if (isNose(v)) return 10000;
@@ -2306,6 +2641,7 @@
   function fitWord(v) {
     if (v && v.retired) return { text: "Retired", tone: "w" };
     if (!v || v.status === "destroyed") return { text: "Scrap", tone: "low" };
+    if (isStage(v) && v.stagePassed) return { text: "Passed", tone: "" };
     if (v.status === "flying" || (motionFor(v.id) && isHopKind(motionFor(v.id).kind))) return { text: "Flying", tone: "w" };
     if (knownShorts(v, gateMeters(v)).length) return { text: "Short", tone: "low" };
     if (openGates(v, gateMeters(v)).length) return { text: "Unproven", tone: "mid" };
@@ -2318,8 +2654,12 @@
     return { text: "Fit", tone: "" };
   }
   function worstLifeLine(v) {
+    if (isStage(v) && v.stagePassed) return "passed qualification";
     const shorts = knownShorts(v, gateMeters(v));
-    if (shorts.length) return `${shorts[0] === "life" ? "Raptor life" : partName(shorts[0])} is short for ${gateMeters(v)} m`;
+    if (shorts.length) {
+      const lbl = shorts[0] === "life" ? "Raptor life" : partLabelFor(v, shorts[0]);
+      return isStage(v) ? `${lbl} is short of pass gate` : `${lbl} is short for ${gateMeters(v) >= 1000 ? `${gateMeters(v) / 1000} km` : `${gateMeters(v)} m`}`;
+    }
     return fitWord(v).text.toLowerCase();
   }
   function engineRefurbDays() {
@@ -2336,8 +2676,8 @@
     const d = defOf(b.type);
     const baseX = (b.gx + d.footprint.w / 2) * CELL;
     const baseY = (b.gy + d.footprint.h * 0.42) * CELL;
-    if (b.type === "mega_bay" || b.type === "high_bay") {
-      const spread = 22;
+    if (b.type === "mega_bay" || b.type === "high_bay" || b.type === "booster_bay") {
+      const spread = b.type === "booster_bay" ? 30 : 22;
       const n = bayCapacity(b);
       const i = slot % n;
       return { x: baseX + (i - (n - 1) / 2) * spread, y: baseY };
@@ -2367,6 +2707,7 @@
     const plot = PLOTS[id];
     if (!plot || G.plots[id]) return;
     if (plot.requiresTank && !G.tankLanded) { log("High Bay needs a soft 150 m tank landing first.", "bad"); return; }
+    if (plot.requiresNose && !G.noseLanded) { log("Mega Bay needs a soft 10 km nose landing first.", "bad"); return; }
     if (G.steel < plot.cost) { log(`Need ${plot.cost} steel.`, "bad"); return; }
     for (const b of plot.buildings) {
       const check = canPlace(b.type, b.gx, b.gy);
@@ -2462,10 +2803,21 @@
       if (v.status === "inspect" && v.inspectLeft > 0) {
         v.inspectLeft--;
         if (v.inspectLeft <= 0) {
-          v.status = "ready";
+          const kind = v.inspectKind;
           v.inspectLeft = 0;
           v.inspectKind = null;
-          log(`${v.name} is ready on the mount.`, "good");
+          if (isStage(v) && kind === "stage_step") {
+            v.status = "on_pad";
+            const rungs = stageRungsFor(v);
+            v.selectedRung = Math.min(rungs.length, (v.fireStep || 0) + 1);
+            log(`${v.name} cleared data review and is ready for the next static-fire step.`, "good");
+          } else if (isStage(v) && kind === "stage_pass") {
+            v.status = "ready";
+            log(`${v.name} passed qualification on the mount. Return it to ${bayNameFor(v)}.`, "good");
+          } else {
+            v.status = "ready";
+            log(`${v.name} is ready on the mount.`, "good");
+          }
         }
       }
       if ((v.status === "proof" || v.status === "tanking") && v.testLeft > 0) {
@@ -2523,7 +2875,9 @@
   // A proof or a tanking run ends on the mount. Both resolve on the S-curve and write manufacturing data.
   function finishPadTest(v) {
     v.testLeft = 0;
-    const nose = isNose(v);
+    const sh = shapeOf(v);
+    const stage = isStage(v);
+    const teachMode = stage ? sh : isNose(v);
     const bayName = bayNameFor(v);
     if (v.status === "proof") {
       const gate = tankGate(v);
@@ -2533,32 +2887,35 @@
       sysOf(v, "tank").fat = qv("tank", (sysOf(v, "tank").fat || 0) + TUNING.TANK_PROOF_FATIGUE);
       const now = sysNow(v, "tank");
       if (passed) {
-        writeFloor(v, "tank", gate + sysWear(sysOf(v, "tank")));
+        // Store base-rating floor by subtracting any dry-mass kit boost.
+        writeFloor(v, "tank", Math.max(0, gate - kitDelta(v, "tank")) + sysWear(sysOf(v, "tank")));
         v.proofDone = true;
         v.status = "on_pad";
-        addMfgData("tank", 4);
+        addMfgForShape(sh, "tank", 4);
         log(`${v.name} holds the cryo proof (${chancePct(ch.actual)}% odds). The tank held ${fmtSys("tank", gate)} bar and added 4 tank manufacturing data.`, "good");
-        logLesson(v, [["tank", teach("tank", gate, false, nose)]]);
+        logLesson(v, [["tank", teach("tank", gate, false, teachMode)]]);
         G.testDays.push({ day: G.day, kind: "proof", result: "clean" });
       } else if (!meetsGate("tank", now, gate)) {
         writeExact(v, "tank");
-        addMfgData("tank", 8);
+        const pts = stage ? 12 : 8;
+        addMfgForShape(sh, "tank", pts);
         loseVehicle(v);
         v.endNote = `Burst in cryo proof at ${fmtSys("tank", now)} bar.`;
-        log(`${v.name} bursts in the cryo proof at ${fmtSys("tank", now)} bar. The ${shapeOf(v)} shape needs ${fmtSys("tank", gate)} bar. ${v.name} is scrap and added 8 tank manufacturing data.`, "bad");
+        log(`${v.name} bursts in the cryo proof at ${fmtSys("tank", now)} bar. The ${sh} shape needs ${fmtSys("tank", gate)} bar. ${v.name} is scrap and added ${pts} tank manufacturing data.`, "bad");
         triggerStandDown(v, "tank burst in cryo proof");
-        logLesson(v, [["tank", teach("tank", now, true, nose)]]);
+        if (!stage) logLesson(v, [["tank", teach("tank", now, true, teachMode)]]);
         G.testDays.push({ day: G.day, kind: "proof", result: "miss" });
         G.selectedVehicleId = v.id;
         G.rocketSheet = v.id;
       } else {
         writeExact(v, "tank");
         addWear(v, "tank", "dmg", TUNING.TANK_HARD_DAMAGE);
-        addMfgData("tank", 6);
+        const pts = stage ? 8 : 6;
+        addMfgForShape(sh, "tank", pts);
         const pad = buildingOfType("pad_orbital");
         sendHome(v, pad, `Cryo proof weld anomaly at ${fmtSys("tank", now)} bar. Repairable in ${bayName}.`);
-        log(`${v.name} springs a weld leak in the cryo proof (${fmtSys("tank", now)} bar). Damage is repairable in ${bayName}, and the test added 6 tank manufacturing data.`, "bad");
-        logLesson(v, [["tank", teach("tank", now, true, nose)]]);
+        log(`${v.name} springs a weld leak in the cryo proof (${fmtSys("tank", now)} bar). Damage is repairable in ${bayName}, and the test added ${pts} tank manufacturing data.`, "bad");
+        if (!stage) logLesson(v, [["tank", teach("tank", now, true, teachMode)]]);
         G.testDays.push({ day: G.day, kind: "proof", result: "miss" });
       }
       return;
@@ -2567,27 +2924,29 @@
     const u = nextSeeded();
     const passed = u <= ch.actual;
     const leak = sysNow(v, "leak");
+    const baseLeak = sysBaseNow(v, "leak");
     writeExact(v, "leak");
     sysOf(v, "leak").fat = qv("leak", (sysOf(v, "leak").fat || 0) + TUNING.LEAK_RUN_FATIGUE);
     if (passed) {
       v.tankingDone = true;
       v.status = "on_pad";
-      addMfgData("leak", 4);
+      addMfgForShape(sh, "leak", 4);
       log(`${v.name} finishes the tanking run. The leak is ${fmtSys("leak", leak)} kg per minute, and the run added 4 plumbing manufacturing data. ${TUNING.TANKING_CH4_LOSS_KG} kg of methane and ${TUNING.TANKING_LOX_LOSS_KG} kg of liquid oxygen boiled off.`, "good");
-      logLesson(v, [["leak", teach("leak", leak, false, nose)]]);
+      logLesson(v, [["leak", teach("leak", stage ? baseLeak : leak, false, teachMode)]]);
       G.testDays.push({ day: G.day, kind: "tanking", result: "clean" });
     } else {
       addWear(v, "leak", "dmg", TUNING.LEAK_FIRE_DAMAGE);
-      addMfgData("leak", 6);
+      const pts = stage ? 8 : 6;
+      addMfgForShape(sh, "leak", pts);
       const pad = buildingOfType("pad_orbital");
       sendHome(v, pad, `Tanking seal leak at ${fmtSys("leak", leak)} kg/min. Needs seal repair in ${bayName}.`);
-      log(`${v.name} fails the tanking run with a seal leak at ${fmtSys("leak", leak)} kg per minute. Return to ${bayName} for seal repair. Added 6 plumbing manufacturing data.`, "bad");
-      logLesson(v, [["leak", teach("leak", leak, true, nose)]]);
+      log(`${v.name} fails the tanking run with a seal leak at ${fmtSys("leak", leak)} kg per minute. Return to ${bayName} for seal repair. Added ${pts} plumbing manufacturing data.`, "bad");
+      if (!stage) logLesson(v, [["leak", teach("leak", leak, true, teachMode)]]);
       G.testDays.push({ day: G.day, kind: "tanking", result: "miss" });
     }
   }
 
-  function checkName(key) {
+  function checkName(key, v) {
     const ei = engIdx(key);
     if (ei >= 0) return `Raptor ${ei + 1} inspection`;
     if (key === "tank") return "weld inspection";
@@ -2595,6 +2954,7 @@
     if (key === "thrust") return "engine inspection";
     if (key === "header") return "header-tank inspection";
     if (key === "relight") return "relight bench check";
+    if (isStage(v)) return "structure check";
     return "legs load test and guidance simulation";
   }
 
@@ -2605,19 +2965,19 @@
       const e = ensureEngines(v)[ei];
       const wear = sysWear(e);
       const worn = wear > 1e-9 ? `Wear takes ${fmtSys("thrust", wear)} off.` : "It has no wear yet.";
-      log(`${v.name}'s ${checkName(key)} reads Raptor ${ei + 1} built at ${fmtSys("thrust", band.lo)} to ${fmtSys("thrust", band.hi)} kN. ${worn}`, "info");
+      log(`${v.name}'s ${checkName(key, v)} reads Raptor ${ei + 1} built at ${fmtSys("thrust", band.lo)} to ${fmtSys("thrust", band.hi)} kN. ${worn}`, "info");
     } else if (band) {
       const s = sysOf(v, key);
       const wear = sysWear(s);
       const worn = wear > 1e-9 ? `Wear ${SYS[key].low ? "adds" : "takes"} ${fmtSys(key, wear)}${SYS[key].low ? "" : " off"}, so it gives ${healthPct(v, key)} percent of what it was built to.` : "It has no wear yet.";
-      log(`${v.name}'s ${checkName(key)} reads the ${key === "leak" ? "plumbing" : partName(key).toLowerCase()} built at ${fmtSys(key, band.lo)} to ${fmtSys(key, band.hi)} ${sysUnit(key)}. ${worn}`, "info");
+      log(`${v.name}'s ${checkName(key, v)} reads the ${key === "leak" ? "plumbing" : partLabelFor(v, key).toLowerCase()} built at ${fmtSys(key, band.lo)} to ${fmtSys(key, band.hi)} ${sysUnit(key)}. ${worn}`, "info");
     }
     v.refurbPart = null;
     v.refurbLeft = 0;
     v.status = "in_bay";
   }
 
-  function repairName(key) {
+  function repairName(key, v) {
     const ei = engIdx(key);
     if (ei >= 0) return `Raptor ${ei + 1} refurb`;
     if (key === "tank") return "weld repair";
@@ -2625,6 +2985,7 @@
     if (key === "thrust") return "Raptor refurb";
     if (key === "header") return "header-tank repair";
     if (key === "relight") return "relight valve service";
+    if (isStage(v)) return "structural repair";
     return "leg repair";
   }
 
@@ -2636,6 +2997,22 @@
     }
     if (part === "burst") {
       finishBurst(v);
+      return;
+    }
+    if (part && (part.indexOf("kit:") === 0 || part.indexOf("strip:") === 0)) {
+      const strip = part.indexOf("strip:") === 0;
+      const key = part.slice(strip ? 6 : 4);
+      const kits = ensureMassKits(v);
+      if (kits && MASS_KITS[key]) kits[key] = !strip;
+      v.refurbPart = null;
+      v.refurbLeft = 0;
+      v.status = "in_bay";
+      const k = MASS_KITS[key];
+      const massT = (stageDryMassKg(v) / 1000).toFixed(1);
+      log(strip
+        ? `${v.name} stripped ${k.name.toLowerCase()}. Dry mass is now ${massT} t.`
+        : `${v.name} installed ${k.name.toLowerCase()}. Dry mass is now ${massT} t.`, "good");
+      fundGoal("refurb");
       return;
     }
     if (part && part.indexOf("shop:") === 0) {
@@ -2664,11 +3041,11 @@
       s.shopRefurbed = true;
       s.lo = s.lo != null ? (SYS[key].low ? Math.min(s.lo, cardVal) : Math.max(s.lo, cardVal)) : cardVal;
       s.hi = s.hi != null ? (SYS[key].low ? Math.min(s.hi, cardVal) : Math.max(s.hi, cardVal)) : cardVal;
-      addMfgData(key, 3);
+      addMfgForShape(shapeOf(v), key, 3);
       v.refurbPart = null;
       v.refurbLeft = 0;
       v.status = "in_bay";
-      log(`${v.name}'s ${partName(key).toLowerCase()} shop refurb is done. It matched the factory card and added 3 ${partName(key).toLowerCase()} manufacturing data.`, "good");
+      log(`${v.name}'s ${partLabelFor(v, key).toLowerCase()} shop refurb is done. It matched the factory card and added 3 ${partLabelFor(v, key).toLowerCase()} manufacturing data.`, "good");
       fundGoal("refurb");
       return;
     }
@@ -2700,8 +3077,8 @@
     const known = spanText(part, knownNow(v, part));
     const tail = part === "thrust"
       ? ` The Raptor has ${TUNING.ENGINE_FIRE_LIMIT_S} seconds of life again.`
-      : known ? ` The ${partName(part).toLowerCase()} reads ${known} ${sysUnit(part)} now.` : "";
-    log(`${v.name}'s ${repairName(part)} is done.${tail}`, "good");
+      : known ? ` The ${partLabelFor(v, part).toLowerCase()} reads ${known} ${sysUnit(part)} now.` : "";
+    log(`${v.name}'s ${repairName(part, v)} is done.${tail}`, "good");
     fundGoal("refurb");
   }
 
@@ -2713,8 +3090,14 @@
     v.refurbLeft = 0;
     loseVehicle(v);
     v.endNote = `Tested to burst at ${fmtSys("tank", now)} bar.`;
-    log(`${v.name} bursts at ${fmtSys("tank", now)} bar in the test to burst. It was built to ${fmtSys("tank", sysOf(v, "tank").rating)} bar. ${v.name} is scrap.`, "info");
-    logLesson(v, [["tank", teach("tank", now, true, isNose(v))]]);
+    if (isStage(v)) {
+      addMfgForShape(shapeOf(v), "tank", 10);
+      const kitNote = kitDelta(v, "tank") > 0 ? " (with tank rings)" : "";
+      log(`${v.name} bursts at ${fmtSys("tank", now)} bar${kitNote} in the test to burst. Its built base rating was ${fmtSys("tank", sysOf(v, "tank").rating)} bar and the test added 10 tank manufacturing data. ${v.name} is scrap.`, "info");
+    } else {
+      log(`${v.name} bursts at ${fmtSys("tank", now)} bar in the test to burst. It was built to ${fmtSys("tank", sysOf(v, "tank").rating)} bar. ${v.name} is scrap.`, "info");
+      logLesson(v, [["tank", teach("tank", now, true, isNose(v))]]);
+    }
   }
 
   // The factory card plus a seeded spread sets all systems (plus 3 engines on nose SNs).
@@ -2729,6 +3112,12 @@
       syncNoseThrust(v);
     } else {
       v.engines = null;
+    }
+    if (isStage(v)) {
+      v.massKits = { tank: false, leak: false, thrust: false, land: false };
+      v.fireStep = 0;
+      v.selectedRung = 1;
+      v.stagePassed = false;
     }
   }
 
@@ -2763,14 +3152,14 @@
     }
     const r = rocketOf(job.rocketId);
     const a = buildingAnchor(factory);
-    const shape = job.shape === "nose" ? "nose" : job.shape === "tank" ? "tank" : "hopper";
+    const shape = (job.shape === "ship" || job.shape === "booster" || job.shape === "nose" || job.shape === "tank") ? job.shape : "hopper";
     const v = {
       id: G.nextId++,
-      name: job.vehicleName || nextSnName(),
+      name: job.vehicleName || nextBuildName(shape),
       rocketId: r.id,
       buildingId: factory.id,
       status: "at_factory",
-      engineTier: 1,
+      engineTier: (shape === "ship" || shape === "booster") ? 2 : 1,
       structureTier: 1,
       fires: 0,
       needsDetank: false,
@@ -2779,6 +3168,10 @@
       testLeft: 0,
       engineLifeS: TUNING.ENGINE_FIRE_LIMIT_S,
       engines: null,
+      massKits: null,
+      fireStep: 0,
+      selectedRung: 1,
+      stagePassed: false,
       proofSkipped: false,
       tankingSkipped: false,
       refurbPart: null,
@@ -2806,28 +3199,38 @@
     renderChrome();
   }
 
-  // There is one Build button. The tests pick the shape, so the player never does.
   function startBuildRocket(rocketId, forcedShape) {
     const r = rocketOf(rocketId);
     if (!r.unlocked) { log("Not on roadmap yet", "warn"); return; }
-    const buildShape = (TEST && (forcedShape === "hopper" || forcedShape === "tank" || forcedShape === "nose")) ? forcedShape : nextShape();
-    if (buildShape === "nose" && !buildingOfType("high_bay")) {
-      log("Nose SNs need High Bay before Starfactory can start them.", "bad");
+    const validForced = forcedShape === "hopper" || forcedShape === "tank" || forcedShape === "nose" || forcedShape === "ship" || forcedShape === "booster";
+    const buildShape = (TEST && validForced) ? forcedShape : nextShape();
+    if ((buildShape === "nose" || buildShape === "ship") && !buildingOfType("high_bay")) {
+      log(`${buildShape === "ship" ? "Ships" : "Nose SNs"} need High Bay before Starfactory can start them.`, "bad");
+      return;
+    }
+    if (buildShape === "booster" && !buildingOfType("booster_bay")) {
+      log("SH boosters need Mega Bay before Starfactory can start them.", "bad");
       return;
     }
     const factory = buildingById(G.selectedId);
     if (!factory || factory.type !== "starfactory") { log("Select Starfactory", "warn"); return; }
     if (G.factoryJob) { log("Factory already building", "warn"); return; }
     if (factoryHold()) { log(`Move finished vehicle to ${bayNameFor(factoryHold())} first (factory hold is 1)`, "warn"); return; }
-    const cost = buildShape === "nose" ? TUNING.NOSE_STEEL_COST : r.steelCost;
+    const cost = buildShape === "booster" ? TUNING.BOOSTER_STEEL_COST
+      : buildShape === "ship" ? TUNING.SHIP_STEEL_COST
+      : buildShape === "nose" ? TUNING.NOSE_STEEL_COST : r.steelCost;
     if (G.steel < cost) { log(`Need ${cost} steel.`, "bad"); return; }
     G.steel -= cost;
-    const buildDays = buildShape === "nose"
-      ? spanDays(TUNING.NOSE_BUILD_MIN, TUNING.NOSE_BUILD_MAX)
+    const buildDays = buildShape === "booster" ? spanDays(TUNING.BOOSTER_BUILD_MIN, TUNING.BOOSTER_BUILD_MAX)
+      : buildShape === "ship" ? spanDays(TUNING.SHIP_BUILD_MIN, TUNING.SHIP_BUILD_MAX)
+      : buildShape === "nose" ? spanDays(TUNING.NOSE_BUILD_MIN, TUNING.NOSE_BUILD_MAX)
       : spanDays(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX);
-    const vehicleName = nextSnName();
+    const vehicleName = nextBuildName(buildShape);
     G.factoryJob = { kind: "rocket", rocketId: r.id, daysLeft: buildDays, totalDays: buildDays, vehicleName, shape: buildShape };
-    const kind = buildShape === "nose" ? "in the nose shape with three Raptors" : buildShape === "tank" ? "in the tank shape" : "as a hopper";
+    const kind = buildShape === "booster" ? "as a 33-Raptor Super Heavy booster for Mega Bay"
+      : buildShape === "ship" ? "as a 6-Raptor Ship for High Bay"
+      : buildShape === "nose" ? "in the nose shape with three Raptors"
+      : buildShape === "tank" ? "in the tank shape" : "as a hopper";
     log(`Starfactory starts ${vehicleName} ${kind}. It costs ${cost} steel and takes ${dayCount(buildDays)}.`, "good");
     renderChrome();
   }
@@ -3155,7 +3558,7 @@
   function rangeHeaderState() {
     const lim = padLimits(buildingOfType("pad_orbital")).wind;
     if (standDownOn(G.day)) {
-      return { lamp: "closed", title: `Range closed · opens Day ${G.standDownUntil}`, sub: `Stand-down (${dayCount(G.standDownUntil - G.day)} left)` };
+      return { lamp: "closed", title: `Stand-down · Day ${G.standDownUntil}`, sub: `Range closed (${dayCount(G.standDownUntil - G.day)} left)` };
     }
     const fc = forecastFor(G.day, G.day);
     if (fc.storm) {
@@ -3187,6 +3590,12 @@
     if (v.status === "inspect" && v.inspectLeft > 0) {
       const end = G.day + v.inspectLeft;
       if (end > busy) { busy = end; why = v.inspectKind === "hop" ? "post-hop inspection" : "data review"; }
+    }
+    const mov = motionFor(v.id);
+    if (mov && (mov.kind === "roll" || mov.kind === "raise" || mov.kind === "lower")) {
+      const rem = Math.ceil(Math.max(0, (mov.duration || 0) - (mov.t || 0)));
+      const end = G.day + rem;
+      if (end > busy) { busy = end; why = "rollout"; }
     }
     if (G.standDownUntil && G.standDownUntil > busy) {
       busy = G.standDownUntil;
@@ -3220,6 +3629,10 @@
   function planFlight(vehicleId, day) {
     const v = vehicleArg(vehicleId);
     if (!v || v.status === "destroyed") return false;
+    if (isStage(v)) {
+      log(`${v.name} does not hop. Run cryo, tanking, and static fires directly on the Orbital Pad.`, "warn");
+      return false;
+    }
     const d = Math.max(G.day, Math.floor(Number(day) || G.day));
     const b = vehicleBusyUntil(v);
     const finalDay = Math.max(d, b.day);
@@ -3238,7 +3651,7 @@
   function maybeOpenPlannedGoCall() {
     if (G.goCall) return;
     const on = padHold();
-    if (!on || on.status !== "ready" || !on.plannedDay) return;
+    if (!on || on.status !== "ready" || !on.plannedDay || isStage(on)) return;
     if (on.plannedDay > G.day) return;
     if (on.goCalledDay === G.day) return;
     if (standDownOn(G.day)) { checkPlannerSlips("range stand-down"); return; }
@@ -3260,6 +3673,21 @@
     renderChrome();
     return true;
   }
+  function holdGoCall() {
+    const call = G.goCall;
+    if (!call) return false;
+    const v = vehicleById(call.vehicleId);
+    const prevPaused = !!call.prevPaused;
+    G.goCall = null;
+    G.paused = prevPaused;
+    if (v) {
+      v.goCalledDay = G.day;
+      if (v.plannedDay && v.plannedDay <= G.day) v.plannedDay = null;
+      log(`${v.name} GO call held. Re-open from the Orbital Pad or Planner when ready.`, "info");
+    }
+    renderChrome();
+    return true;
+  }
   function resolveGoCall(go) {
     const call = G.goCall;
     if (!call) return false;
@@ -3272,9 +3700,9 @@
     const lim = padLimits(pad).wind;
     const fc = forecastFor(G.day, G.day);
     const real = weatherOn(G.day);
-    G.windRevealedDay = G.day;
-    v.goCalledDay = G.day;
     if (!go) {
+      G.windRevealedDay = G.day;
+      v.goCalledDay = G.day;
       const nextD = nextOpenDayAfter(G.day + 1);
       v.plannedDay = nextD;
       const verdict = rangeShut(real.storm, real.wind, lim) ? "good call — wind was over the limit" : "wind stayed under the limit";
@@ -3282,25 +3710,30 @@
       renderChrome();
       return true;
     }
-    // GO committed: check pre-fill scrubs (tanks/life), then real wind at T-0.
+    // Check tank capacity and ground stock before revealing wind or clearing the plan.
     const load = hopLoad(call.meters);
     if (!load) { renderChrome(); return false; }
     const room = loadRoom(v, load.ch4, load.lox);
     if (room.length || G.ch4 + 0.5 < load.ch4 || G.lox + 0.5 < load.lox) {
-      log(`${v.name} cannot load for ${call.meters} m. Ground or rocket tanks are short.`, "bad");
+      log(`${v.name} cannot load for ${call.meters >= 1000 ? `${call.meters / 1000} km` : `${call.meters} m`}. Ground or rocket tanks are short.`, "bad");
       renderChrome();
       return false;
     }
+    G.windRevealedDay = G.day;
+    v.goCalledDay = G.day;
     if (rangeShut(real.storm, real.wind, lim)) {
       // Wrong GO at T-0: propellant was loaded and must be vented; zero damage and rollCount untouched.
       G.ch4 = Math.max(0, G.ch4 - load.ch4);
       G.lox = Math.max(0, G.lox - load.lox);
       const nextD = nextOpenDayAfter(G.day + 1);
       v.plannedDay = nextD;
-      log(`T-0 scrub on ${v.name}! Forecast was ${fc.wind} ±${fc.band} kn, real wind hit ${real.wind} kn (limit ${lim} kn). ${load.ch4} kg CH4 and ${load.lox} kg LOX vented. No damage. Slipped to Day ${nextD}.`, "bad");
+      const fcTxt = fc.exact ? `${fc.wind} kn` : `${fc.wind} ±${fc.band} kn`;
+      log(`T-0 scrub on ${v.name}. Forecast was ${fcTxt}, real wind hit ${real.wind} kn (limit ${lim} kn). ${load.ch4} kg CH4 and ${load.lox} kg LOX vented. No damage. Slipped to Day ${nextD}.`, "bad");
       renderChrome();
       return true;
     }
+    // Committing GO explicitly unpauses so the flight executes cleanly.
+    G.paused = false;
     v.plannedDay = null;
     return executeHop(v, call.meters);
   }
@@ -3345,6 +3778,10 @@
     if (motionKind("fire")) { log("The static fire is still burning.", "warn"); return 0; }
     if (G.rollouts.some((r) => r.kind === "fly" || isHopKind(r.kind))) { log("The rocket is still in flight.", "warn"); return 0; }
     finishTrips();
+    if (G.goCall) {
+      log(`Skipped to day ${G.day}.`, "info");
+      return 0;
+    }
 
     const hdr = rangeHeaderState();
     const closed = hdr.lamp === "closed";
@@ -3501,6 +3938,10 @@
   let lastFireShorts = [];
 
   function sfLoadFor(v) {
+    if (isStage(v)) {
+      const rung = selectedStageRung(v);
+      return { ch4: rung.ch4, lox: rung.lox };
+    }
     if (isNose(v)) return { ch4: TUNING.NOSE_SF_CH4_KG, lox: TUNING.NOSE_SF_LOX_KG };
     return { ch4: TUNING.SF_CH4_KG, lox: TUNING.SF_LOX_KG };
   }
@@ -3612,12 +4053,18 @@
     if (word === "rp1") return "Fuel is short";
     if (word === "lox") return "Liquid oxygen is short";
     if (word === "pad") return "The pad is short";
-    if (word === "engine") return "The Raptor is short";
+    if (word === "engine" || word === "thrust") return "The Raptor is short";
+    if (word === "tank") return "The tank fell short";
+    if (word === "leak") return "Plumbing leaked on the stand";
+    if (word === "land") return "Structure fell short";
     return "The engine is short";
   }
 
   function shortDetail(v, word) {
-    if (word === "engine" && v) return `The Raptor is short. The fire needs ${sfBarKn(v)} kN`;
+    if ((word === "engine" || word === "thrust") && v) return `The Raptor is short. The fire needs ${sfBarKn(v)} kN`;
+    if (word === "tank" && v) return `${partLabelFor(v, "tank")} anomaly on the stand`;
+    if (word === "leak" && v) return `${partLabelFor(v, "leak")} anomaly on the stand`;
+    if (word === "land" && v) return `${partLabelFor(v, "land")} anomaly on the stand`;
     if (word === "pad" && v) {
       const pad = buildingOfType("pad_orbital");
       return `The pad is short. It holds ${padLimits(pad).thrust} kN`;
@@ -3633,6 +4080,12 @@
 
   function fireCardLine(v, check) {
     if (check && check.ok) {
+      if (isStage(v)) {
+        const rung = selectedStageRung(v);
+        const sysList = rung.checks.map((k) => partLabelFor(v, k).toLowerCase()).join(", ");
+        const doneNote = (v.fireStep || 0) >= rung.step ? " (already cleared; pick a higher step for new data)." : rung.pass ? " (qualification pass)." : ".";
+        return `${rung.eng}-engine hold-down checking ${sysList}${doneNote}`;
+      }
       return isNose(v)
         ? `The fire reads all 3 Raptors. Each passes at ${sfBarKn(v)} kN.`
         : `The fire reads the Raptor. It passes at ${sfBarKn(v)} kN.`;
@@ -3642,6 +4095,9 @@
 
   function anomalyName(word) {
     if (word === "pad") return "Pad";
+    if (word === "tank") return "Tank";
+    if (word === "leak") return "Plumbing";
+    if (word === "land") return "Structure";
     return "Raptor";
   }
 
@@ -3754,13 +4210,44 @@
     }
     // Resolve S-curve once on commit (never inside fireCheck, and never on a scrub).
     const padOver = check.shorts && check.shorts.indexOf("pad") >= 0;
-    const ch = padTestChance(v, "fire");
-    const firePassed = !padOver && (nextSeeded() <= ch.actual);
-    const resolved = Object.assign({}, check, {
-      ok: firePassed,
-      limiter: firePassed ? null : (padOver ? "pad" : "engine"),
-      shorts: firePassed ? [] : [padOver ? "pad" : "engine"],
-    });
+    let resolved;
+    if (isStage(v)) {
+      const rung = selectedStageRung(v);
+      const ch = stageFireChance(v, rung);
+      let culprit = padOver ? "pad" : null;
+      if (!culprit) {
+        // One pass roll matching displayed ch.actual, plus one hazard-weighted culprit draw so check order never biases blame.
+        const uPass = nextSeeded();
+        const uCulprit = nextSeeded();
+        if (uPass > ch.actual) {
+          const weights = ch.parts.map((pt) => Math.max(0, -Math.log(Math.max(1e-6, pt.pAct))));
+          const totalW = weights.reduce((a, b) => a + b, 0);
+          let acc = 0;
+          culprit = ch.parts[ch.parts.length - 1].key;
+          for (let i = 0; i < ch.parts.length; i++) {
+            acc += totalW > 1e-9 ? (weights[i] / totalW) : (1 / ch.parts.length);
+            if (uCulprit <= acc) { culprit = ch.parts[i].key; break; }
+          }
+        }
+      }
+      const firePassed = !culprit;
+      resolved = Object.assign({}, check, {
+        ok: firePassed,
+        limiter: culprit,
+        shorts: culprit ? [culprit] : [],
+        rungStep: rung.step,
+        rungEng: rung.eng,
+        rungPass: rung.pass,
+      });
+    } else {
+      const ch = padTestChance(v, "fire");
+      const firePassed = !padOver && (nextSeeded() <= ch.actual);
+      resolved = Object.assign({}, check, {
+        ok: firePassed,
+        limiter: firePassed ? null : (padOver ? "pad" : "engine"),
+        shorts: firePassed ? [] : [padOver ? "pad" : "engine"],
+      });
+    }
     startFill(v, pad, resolved, "fire");
     renderChrome();
   }
@@ -3826,6 +4313,8 @@
   }
   function rocketTanks(v) {
     const sh = shapeOf(v);
+    if (sh === "booster") return { ch4: TUNING.BOOSTER_CH4_KG, lox: TUNING.BOOSTER_LOX_KG };
+    if (sh === "ship") return { ch4: TUNING.SHIP_CH4_KG, lox: TUNING.SHIP_LOX_KG };
     if (sh === "nose") return { ch4: TUNING.NOSE_CH4_KG, lox: TUNING.NOSE_LOX_KG };
     return sh === "tank"
       ? { ch4: TUNING.TANK_CH4_KG, lox: TUNING.TANK_LOX_KG }
@@ -3852,7 +4341,7 @@
   }
   // Hoppers fly 25/50 m (by permit), tanks fly 150 m (by permit), and nose SNs fly 10 km only.
   function allowedHops(v) {
-    if (!v) return [];
+    if (!v || isStage(v)) return [];
     if (isNose(v)) return [10000];
     return heightsFor(v).filter((m) => m <= G.permit);
   }
@@ -3881,13 +4370,13 @@
       if (shapeOf(v) === "tank" && !G.tankLanded) {
         G.tankLanded = true;
         ensureNoseCard();
-        log("The full tank landed! High Bay is now open to buy on Land, unlocking the 10 km nose SN.", "good");
+        log("The full tank landed. High Bay is now open to buy on Land, unlocking the 10 km nose SN.", "good");
       }
     } else if (n === 10000) {
       fundNamed("hop_10km", "Land a 10 km flight");
       if (!G.noseLanded) {
         G.noseLanded = true;
-        log("It came back! The 10 km milestone is written, ready for separate stages in 0.23.0-stages.", "good");
+        log("The 10 km nose article landed softly. This milestone opens separate stages in 0.23.0-stages.", "good");
       }
     }
     // The first soft landing of a tank pays the 150 m goal only. The second soft landing of that same tank pays 80.
@@ -4183,7 +4672,8 @@
   // The best a repair gives back is the rating less fatigue. Only an exact reading can say no repair reaches the gate.
   function reachValue(v, key) {
     const s = sysOf(v, key);
-    return SYS[key].low ? s.rating + (s.fat || 0) : Math.max(0, s.rating - (s.fat || 0));
+    const base = SYS[key].low ? s.rating + (s.fat || 0) : Math.max(0, s.rating - (s.fat || 0));
+    return applyKitShift(v, key, base);
   }
   function noRepairWords(v, key, meters) {
     const gate = gateFor(v, key, meters);
@@ -4193,12 +4683,13 @@
     if (key === "thrust") return `No refurb can bring the Raptor to ${gate} kN.`;
     if (key === "header") return `No header repair can bring pressure back to ${fmtSys("header", gate)} bar.`;
     if (key === "relight") return `No relight service can bring response under ${fmtSys("relight", gate)} s.`;
+    if (isStage(v)) return `No structural repair can bring Structure to ${fmtSys("land", gate)} m/s.`;
     return `No leg repair can bring the landing rating to ${fmtSys("land", gate)} m/s.`;
   }
   // One sentence for what a repair can and cannot do after a miss, and Retire when nothing reaches the gate.
   function repairVerdict(v, keys, meters, quietFix) {
     const dead = keys.map((key) => noRepairWords(v, key, meters)).filter(Boolean);
-    const fix = keys.filter((key) => !noRepairWords(v, key, meters) && (sysOf(v, key).dmg || 0) > 0).map((key) => `a ${repairName(key)}`);
+    const fix = keys.filter((key) => !noRepairWords(v, key, meters) && (sysOf(v, key).dmg || 0) > 0).map((key) => `a ${repairName(key, v)}`);
     let out = "";
     if (fix.length && !quietFix) out += ` ${joinWords(fix).replace(/^./, (c) => c.toUpperCase())} ${fix.length > 1 ? "fix" : "fixes"} the damage, up to what the SN was built to.`;
     if (dead.length) out += ` ${dead.join(" ")} Retire ${v.name}.`;
@@ -4273,8 +4764,9 @@
     const load = hopLoad(10000);
     const t = Math.min(r.t, r.duration);
     if (r.kind === "climb") return 10000 * (t / Math.max(load.climb, 1e-6));
-    if (r.kind === "belly" || r.kind === "flip") return 10000;
-    if (r.kind === "land") return Math.max(0, 10000 * (1 - t / Math.max(load.land, 1e-6)));
+    if (r.kind === "belly") return Math.max(1200, 10000 - 8800 * (t / Math.max(load.belly, 1e-6)));
+    if (r.kind === "flip") return Math.max(500, 1200 - 700 * (t / Math.max(load.flip, 1e-6)));
+    if (r.kind === "land") return Math.max(0, 500 * (1 - t / Math.max(load.land, 1e-6)));
     return 0;
   }
   function highPhaseLabel(kind) {
@@ -4362,7 +4854,7 @@
     const pRel = sysPassProb("relight", relVal, TUNING.RELIGHT_GATE, mfg.relight, 10000);
     let relit = 0;
     for (let i = 0; i < 3; i++) {
-      const can = (engs[i].burns || 0) > 0 && (engs[i].lifeS || 0) >= load.land;
+      const can = (engs[i].burns || 0) > 0 && (engs[i].lifeS || 0) >= load.burn;
       const ok = can && (peekSeeded(5 + i) <= pRel);
       out.relitFlags[i] = ok;
       if (ok) relit++;
@@ -4400,16 +4892,21 @@
     }
     out.touch = touch;
     const land = sysNow(v, "land");
-    if (out.kind === "soft" && peekSeeded(9) > sysPassProb("land", land, touch, mfg.land, 10000)) {
-      out.culprit = "land";
-      if (touch - land > TUNING.LAND_CRUSH_MS + 1e-9) {
-        lines.push(`Touchdown at ${fmtSys("land", touch)} m/s crushed the ${fmtSys("land", land)} m/s legs.`);
+    const legTouch = out.kind === "relight_hard" ? qv("land", touch + 1.5) : touch;
+    out.touch = legTouch;
+    if (peekSeeded(9) > sysPassProb("land", land, legTouch, mfg.land, 10000)) {
+      if (legTouch - land > TUNING.LAND_CRUSH_MS + 1e-9) {
+        out.culprit = out.kind === "relight_hard" ? "relight" : "land";
+        lines.push(`Touchdown at ${fmtSys("land", legTouch)} m/s crushed the ${fmtSys("land", land)} m/s legs.`);
         out.kind = "crush"; out.lost = true;
         return out;
       }
-      lines.push(`Hard landing at ${fmtSys("land", touch)} m/s on ${fmtSys("land", land)} m/s legs.`);
-      out.kind = "hard";
-      return out;
+      if (out.kind === "soft") {
+        out.culprit = "land";
+        lines.push(`Hard landing at ${fmtSys("land", legTouch)} m/s on ${fmtSys("land", land)} m/s legs.`);
+        out.kind = "hard";
+        return out;
+      }
     }
     if (out.early && out.kind === "soft") { out.kind = "hard"; out.culprit = "thrust"; }
     return out;
@@ -4513,7 +5010,7 @@
       syncNoseThrust(v);
     } else {
       v.ch4 = 0; v.lox = 0;
-      const burnS = out.kind === "tank" ? load.climb : load.burn;
+      const burnS = (out.kind === "tank" || out.kind === "relight_lost") ? load.climb : load.burn;
       for (let i = 0; i < 3; i++) {
         const e = engs[i];
         e.lo = e.rating; e.hi = e.rating;
@@ -4567,7 +5064,7 @@
       v.status = "ready";
       parkVehicle(v, pad.id, 0);
       v.hopNote = out.lines.join(" ");
-      log(`${v.name} stayed on the mount. Engines spent 5 s of life.`, "bad");
+      log(`${v.name} stayed on the mount. Engines spent 5 s of life. Vent leftover fuel on the rocket sheet before loading again.`, "bad");
     } else if (out.kind === "leak") {
       writeExact(v, "leak");
       moves.push(["leak", teach("leak", leakNow, true, true)]);
@@ -4875,6 +5372,9 @@
       success,
       limiter: success ? null : check.limiter,
       shorts: (check.shorts || []).slice(),
+      rungStep: check.rungStep || 0,
+      rungEng: check.rungEng || 0,
+      rungPass: !!check.rungPass,
       t: 0, phaseIdx: 0, phaseT: 0,
       phases,
       done: false,
@@ -4891,25 +5391,104 @@
     fundGoal("static_fire");
     if (ev.success) fundGoal("clean_fire");
     countFireDay();
-    G.testDays.push({ day: G.day, kind: "fire", result: ev.success ? "clean" : "miss" });
     v.fires = (v.fires || 0) + 1;
     // The burn spends the load that moved into the rocket. The ground tanks stay short by it.
     v.ch4 = 0;
     v.lox = 0;
     const nose = isNose(v);
+    const stage = isStage(v);
     let measured = 0;
     let lives;
+    if (stage) {
+      const sh = shapeOf(v);
+      const rungs = STAGE_RUNGS[sh];
+      const rung = rungs.find((r) => r.step === ev.rungStep) || selectedStageRung(v);
+      const prevStep = v.fireStep || 0;
+      const isNewRung = rung.step > prevStep;
+      const baseVals = {
+        thrust: sysBaseNow(v, "thrust"),
+        land: sysBaseNow(v, "land"),
+        tank: sysBaseNow(v, "tank"),
+        leak: sysBaseNow(v, "leak"),
+      };
+      writeExact(v, "thrust");
+      if (rung.checks.indexOf("land") >= 0) writeExact(v, "land");
+      sysOf(v, "thrust").fat = qv("thrust", (sysOf(v, "thrust").fat || 0) + TUNING.THRUST_FATIGUE_PER_S * 5);
+      const culprit = ev.limiter;
+      if (ev.success) {
+        if (isNewRung) G.testDays.push({ day: G.day, kind: "fire", result: "clean" });
+        v.engineLifeS = Math.max(0, (v.engineLifeS || 0) - 5);
+        v.fireStep = Math.max(prevStep, rung.step);
+        v.selectedRung = Math.min(rungs.length, (v.fireStep || 0) + 1);
+        const moves = [];
+        if (isNewRung) {
+          const prevChecks = new Set();
+          rungs.forEach((r) => { if (r.step <= prevStep) r.checks.forEach((k) => prevChecks.add(k)); });
+          rung.checks.forEach((k) => {
+            addMfgForShape(sh, k, rung.dataClean);
+            if (!prevChecks.has(k)) moves.push([k, teach(k, baseVals[k], false, sh)]);
+          });
+        }
+        if (sh === "booster" && rung.eng >= 14) fundNamed("booster_14", "Complete a 14-engine booster fire");
+        if (rung.pass) {
+          v.stagePassed = true;
+          if (sh === "ship") { G.shipPassed = true; fundNamed("pass_ship", "Pass a ship"); }
+          if (sh === "booster") { G.boosterPassed = true; fundNamed("pass_booster", "Pass a booster"); }
+          if (G.shipPassed && G.boosterPassed) {
+            log("Both a Ship and a Super Heavy booster passed qualification. Stacking opens in 0.24.0-stack.", "good");
+          }
+        }
+        const next = sfNext(true, v.engineLifeS);
+        v.status = next.status;
+        v.inspectLeft = next.inspectLeft || 0;
+        v.inspectKind = next.status === "inspect" ? (rung.pass ? "stage_pass" : "stage_step") : null;
+        v.refurbLeft = 0; v.refurbPart = null;
+        const wornTail = next.status === "inspect" ? "" : ` The cluster is worn. Return to ${bayNameFor(v)}.`;
+        if (!isNewRung) {
+          log(`${v.name} held its ${rung.eng}-engine static fire (${sysNow(v, "thrust")} kN). Step ${rung.step} was already cleared (no new stage data).${wornTail}`, "good");
+        } else {
+          log(rung.pass
+            ? `${v.name} held its ${rung.eng}-engine qualification fire (${sysNow(v, "thrust")} kN) and wrote +${rung.dataClean} stage data. Data review starts on the mount.${wornTail}`
+            : `${v.name} held its ${rung.eng}-engine static fire (${sysNow(v, "thrust")} kN) and wrote +${rung.dataClean} stage data. Step ${rung.step} of ${rungs.length} cleared.${wornTail}`, "good");
+        }
+        if (moves.length) logLesson(v, moves);
+      } else {
+        G.testDays.push({ day: G.day, kind: "fire", result: "miss" });
+        // Missed stage fire: damage ONLY the exact culprit, preserve cleared fireStep rungs, write higher mfgData, do NOT move factory card.
+        const belowThrust = sysNow(v, "thrust") < sfBarKn(v);
+        v.engineLifeS = (culprit === "thrust" && belowThrust) ? 0 : Math.max(0, (v.engineLifeS || 0) - 5);
+        if (culprit === "pad") {
+          addWear(v, "tank", "dmg", TUNING.TANK_HARD_DAMAGE);
+          rung.checks.forEach((k) => addMfgForShape(sh, k, 4));
+          const why = `Pad level 1 cannot hold a ${rung.eng}-engine fire`;
+          sendHome(v, buildingOfType("pad_orbital"), `${why}. Tank weld damage is repairable in ${bayNameFor(v)}.`);
+          log(`${v.name} missed the ${rung.eng}-engine static fire. ${why}. Tank welds took damage and checked systems added +4 manufacturing data. Return to ${bayNameFor(v)}.`, "bad");
+        } else {
+          if (culprit === "tank") addWear(v, "tank", "dmg", TUNING.TANK_HARD_DAMAGE);
+          else if (culprit === "leak") { writeExact(v, "leak"); addWear(v, "leak", "dmg", TUNING.LEAK_FIRE_DAMAGE); }
+          else if (culprit === "land") { writeExact(v, "land"); addWear(v, "land", "dmg", TUNING.LAND_HARD_DAMAGE); }
+          else if (culprit === "thrust") addWear(v, "thrust", "dmg", 25);
+          rung.checks.forEach((k) => addMfgForShape(sh, k, k === culprit ? rung.dataMiss : 4));
+          const why = `${partLabelFor(v, culprit)} anomaly during ${rung.eng}-engine static fire`;
+          sendHome(v, buildingOfType("pad_orbital"), `${why}. Repair in ${bayNameFor(v)}.`);
+          log(`${v.name} missed the ${rung.eng}-engine static fire. ${why}. Added +${rung.dataMiss} ${partLabelFor(v, culprit).toLowerCase()} manufacturing data. Return to ${bayNameFor(v)}.`, "bad");
+        }
+      }
+      return;
+    }
+    G.testDays.push({ day: G.day, kind: "fire", result: ev.success ? "clean" : "miss" });
     if (nose) {
       const engs = ensureEngines(v);
       const reads = engs.map((e) => engNow(e));
       measured = Math.min(...reads);
       const engShort = ev.limiter === "engine" || (ev.shorts && ev.shorts.indexOf("engine") >= 0);
-      for (const e of engs) {
+      const anyBelowGate = reads.some((n) => n < sfBarKn(v));
+      engs.forEach((e, i) => {
         e.lo = e.rating;
         e.hi = e.rating;
         e.fat = qv("thrust", (e.fat || 0) + TUNING.THRUST_FATIGUE_PER_S * 5);
-        e.lifeS = (!ev.success && engShort && engNow(e) < sfBarKn(v)) ? 0 : Math.max(0, (e.lifeS || 0) - 5);
-      }
+        e.lifeS = (!ev.success && engShort && reads[i] < sfBarKn(v)) ? 0 : Math.max(0, (e.lifeS || 0) - 5);
+      });
       syncNoseThrust(v);
       lives = { engine: v.engineLifeS, tankDamage: ev.success ? 0 : TUNING.TANK_HARD_DAMAGE };
       if (ev.success) fundNamed("nose_fire", "Static fire a nose SN (3 Raptors)");
@@ -4922,7 +5501,9 @@
       if (!ev.success) {
         v.proofDone = false; v.tankingDone = false; v.proofSkipped = false; v.tankingSkipped = false;
       }
-      const why = (ev.shorts && ev.shorts.length) ? ev.shorts.map(shortReason).join(". ") : shortReason(ev.limiter);
+      const why = (!ev.success && engShort && !anyBelowGate)
+        ? "Raptor anomaly on the stand"
+        : ((ev.shorts && ev.shorts.length) ? ev.shorts.map(shortReason).join(". ") : shortReason(ev.limiter));
       const rTxt = reads.map((n, i) => `R${i + 1} ${n}`).join(", ");
       if (ev.success && next.status === "inspect") {
         log(`${v.name} held its 3-Raptor static fire (${rTxt} kN). Data review starts on the mount.`, "good");
@@ -4955,7 +5536,9 @@
       v.proofSkipped = false;
       v.tankingSkipped = false;
     }
-    const why = (ev.shorts && ev.shorts.length) ? ev.shorts.map(shortReason).join(". ") : shortReason(ev.limiter);
+    const why = (!ev.success && ev.limiter === "engine" && measured >= sfBarKn(v))
+      ? "Raptor anomaly on the stand"
+      : ((ev.shorts && ev.shorts.length) ? ev.shorts.map(shortReason).join(". ") : shortReason(ev.limiter));
     if (ev.success && next.status === "inspect") {
       log(`${v.name} held. The Raptor gave ${measured} kN. Data review starts on the mount. ${firedLine(v)}`, "good");
     } else if (ev.success) {
@@ -5189,9 +5772,9 @@
 
   function upgradeBay() {
     const bay = buildingById(G.selectedId);
-    if (!bay || (bay.type !== "mega_bay" && bay.type !== "high_bay")) return;
-    const maxCap = bay.type === "high_bay" ? TUNING.HIGH_BAY_MAX : TUNING.BAY_MAX;
-    const cost = bay.type === "high_bay" ? TUNING.HIGH_BAY_SLOT_COST : TUNING.BAY_SLOT_COST;
+    if (!bay || (bay.type !== "mega_bay" && bay.type !== "high_bay" && bay.type !== "booster_bay")) return;
+    const maxCap = bay.type === "booster_bay" ? TUNING.MEGA_BAY_MAX : bay.type === "high_bay" ? TUNING.HIGH_BAY_MAX : TUNING.BAY_MAX;
+    const cost = bay.type === "booster_bay" ? TUNING.MEGA_BAY_SLOT_COST : bay.type === "high_bay" ? TUNING.HIGH_BAY_SLOT_COST : TUNING.BAY_SLOT_COST;
     if (bay.level >= maxCap) return;
     if (G.steel < cost) { log(`Need ${cost} steel.`, "bad"); return; }
     G.steel -= cost;
@@ -5237,7 +5820,7 @@
       if (G.factoryJob) return `Busy · ${dayCount(G.factoryJob.daysLeft)} left`;
       return factoryHold() ? "Holds a finished rocket" : "Builds an SN";
     }
-    if (b.type === "mega_bay" || b.type === "high_bay") {
+    if (b.type === "mega_bay" || b.type === "high_bay" || b.type === "booster_bay") {
       const cap = bayCapacity(b);
       return `${bayLoad(b)} of ${cap} ${cap === 1 ? "slot" : "slots"} used`;
     }
@@ -5250,14 +5833,15 @@
     const keep = land ? land.scrollTop : 0;
     const offers = Object.keys(PLOTS).filter((id) => !G.plots[id]).map((id) => {
       const plot = PLOTS[id];
-      const locked = !!(plot.requiresTank && !G.tankLanded);
-      const sub = locked ? "Needs a soft 150 m tank landing." : plot.line;
+      const locked = !!((plot.requiresTank && !G.tankLanded) || (plot.requiresNose && !G.noseLanded));
+      const sub = (plot.requiresNose && !G.noseLanded) ? "Needs a soft 10 km nose landing."
+        : (plot.requiresTank && !G.tankLanded) ? "Needs a soft 150 m tank landing." : plot.line;
       return `<button type="button" class="plot-card" data-plot="${id}"${locked ? " disabled" : ""}>
         <div class="l1"><span>${esc(plot.name)}</span><b>${plot.cost} <small>steel</small></b></div>
         <div class="l2">${esc(sub)}</div>
       </button>`;
     }).join("");
-    const typeOrder = { starfactory: 0, mega_bay: 1, high_bay: 2, pad_orbital: 3 };
+    const typeOrder = { starfactory: 0, mega_bay: 1, high_bay: 2, booster_bay: 3, pad_orbital: 4 };
     const owned = G.buildings.slice().sort((a, b) => (typeOrder[a.type] ?? 9) - (typeOrder[b.type] ?? 9)).map((b) => {
       const sel = b.id === G.selectedId ? " sel" : "";
       return `<button type="button" class="own-card${sel}" data-own="${b.id}">
@@ -5362,19 +5946,19 @@
       id: "launch",
       title: "How a test works",
       body: wikiParas([
-        `Every vehicle starts at ${wikiPlace("starfactory", "Starfactory")}. You spend ${rocket.steelCost} steel, wait ${daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX)}, and roll the finished SN out to ${wikiPlace("mega_bay", "Mid Bay")}. Starfactory holds one finished rocket at a time, so the next build can begin as soon as the previous one clears the hall.`,
-        `Early builds have wide manufacturing spread. You do not know the exact numbers on a fresh SN until you inspect it or test it. A Mid Bay Check narrows the range for ${TUNING.CHECK_COST} money and ${dayCount(TUNING.CHECK_DAYS)}, and if a system looks weak you can pay for a shop refurb before risking it on the pad.`,
-        `On the ${wikiPlace("pad_orbital", "Orbital Pad")}, you run three tests before a hop: cryo proof, tanking, and static fire. Every pad test and hop shows its real success odds (or an odds interval when hardware is still unproven) before you commit. Above the target, failure risk drops steeply rather than vanishing overnight.`,
-        `Cryo proof buys liquid nitrogen for ${TUNING.PROOF_COST} money and pressurizes the tank to ${fmtSys("tank", TUNING.TANK_GATE_HOPPER)} bar on a hopper or ${fmtSys("tank", TUNING.TANK_GATE_TANK)} bar on a tank SN. If it fails below the gate, the tank bursts and the SN is scrap. If it fails on the upper tail while above the gate, it leaves a repairable weld leak and returns to Mid Bay.`,
-        `Tanking loads ${TUNING.SF_CH4_KG} kg of methane and ${TUNING.SF_LOX_KG} kg of liquid oxygen, boils off ${TUNING.TANKING_CH4_LOSS_KG} kg and ${TUNING.TANKING_LOX_LOSS_KG} kg over ${dayCount(TUNING.TANKING_DAYS)}, and writes the exact leak rate. A failed tanking run damages the seals and sends the SN back to Mid Bay.`,
-        `Static fire lights the Raptor on the mount and writes its exact thrust. After a clean fire, the rocket waits ${dayCount(TUNING.INSPECT_DAYS)} for data review and is then ready to hop. Scrubs from weather or short tanks never spend odds and never damage hardware.`,
+        `Every vehicle starts at ${wikiPlace("starfactory", "Starfactory")}. Hoppers and tank SNs cost ${rocket.steelCost} steel (${daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX)}) and roll to ${wikiPlace("mega_bay", "Mid Bay")}. Once a tank SN lands softly at 150 m and you buy ${wikiPlace("high_bay", "High Bay")}, Starfactory builds 3-Raptor nose SNs for ${TUNING.NOSE_STEEL_COST} steel (${daySpan(TUNING.NOSE_BUILD_MIN, TUNING.NOSE_BUILD_MAX)}).`,
+        `Early builds have wide manufacturing spread. You do not know the exact numbers on a fresh SN until you inspect it or test it. A bay Check narrows the range for ${TUNING.CHECK_COST} money and ${dayCount(TUNING.CHECK_DAYS)}, and if a system looks weak you can pay for a shop refurb before risking it on the pad.`,
+        `On the ${wikiPlace("pad_orbital", "Orbital Pad")}, you run three tests before flight: cryo proof, tanking, and static fire. Every pad test and flight shows its real success odds (or an odds interval when hardware is still unproven) before you commit. Above the target, failure risk drops steeply rather than vanishing overnight.`,
+        `Cryo proof buys liquid nitrogen for ${TUNING.PROOF_COST} money and pressurizes the tank to ${fmtSys("tank", TUNING.TANK_GATE_HOPPER)} bar on a hopper, ${fmtSys("tank", TUNING.TANK_GATE_TANK)} bar on a tank or nose SN, ${fmtSys("tank", TUNING.TANK_GATE_SHIP)} bar on a Ship, or ${fmtSys("tank", TUNING.TANK_GATE_BOOSTER)} bar on a Super Heavy booster. Failing below the gate bursts the tank (scrap and a ${TUNING.STAND_DOWN_DAYS}-day range stand-down); failing on the upper tail leaves a repairable weld leak.`,
+        `Tanking checks the base propellant load (${TUNING.SF_CH4_KG} kg CH4 and ${TUNING.SF_LOX_KG} kg LOX), boils off ${TUNING.TANKING_CH4_LOSS_KG} kg and ${TUNING.TANKING_LOX_LOSS_KG} kg over ${dayCount(TUNING.TANKING_DAYS)}, and writes the exact leak rate. A failed tanking run damages the seals and sends the SN back to its bay.`,
+        `Static fire lights the Raptor (all 3 Raptors on a nose SN, 3 or 6 engines on a Ship, or progressive 3, 7, 14, and 33-engine rungs on a Super Heavy booster on Pad L2) and writes exact thrust. After a clean non-final stage rung, data review returns the stage to the mount for the next rung; hop vehicles move to ready for the Flight Planner and GO call.`,
         `Every check-driven shop refurb, pad test, and flight writes manufacturing data back to Starfactory. That data shrinks the build spread on future SNs and raises reliability across the program.`,
       ]) + wikiFacts([
-        { value: `${rocket.steelCost} steel`, label: "Build cost per SN" },
-        { value: daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX), label: "Build time" },
+        { value: `${rocket.steelCost} / ${TUNING.NOSE_STEEL_COST} steel`, label: "Hopper & Tank / Nose build" },
+        { value: `${daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX)} / ${daySpan(TUNING.NOSE_BUILD_MIN, TUNING.NOSE_BUILD_MAX)}`, label: "Build time" },
         { value: `${TUNING.PROOF_COST} money`, label: "Cryo proof" },
-        { value: `${fmtSys("tank", TUNING.TANK_GATE_HOPPER)} / ${fmtSys("tank", TUNING.TANK_GATE_TANK)} bar`, label: "Hopper / Tank proof target" },
-        { value: `${TUNING.SF_CH4_KG} / ${TUNING.SF_LOX_KG} kg`, label: "Static fire CH4 / LOX" },
+        { value: `${fmtSys("tank", TUNING.TANK_GATE_HOPPER)} / ${fmtSys("tank", TUNING.TANK_GATE_TANK)} bar`, label: "Hopper / Tank & Nose proof" },
+        { value: `${TUNING.SF_CH4_KG} / ${TUNING.NOSE_SF_CH4_KG} kg CH4`, label: "1-Raptor / 3-Raptor static fire" },
       ]) + wikiReal([
         `SN4 passed its first cryo proof at ${RAPTOR_REFS.proofBar.n} bar in April 2020 and a second at ${RAPTOR_REFS.proofBar2.n} bar in May. SN7 reached ${RAPTOR_REFS.sn7Bar.n} bar on liquid nitrogen before springing a leak. SN5 passed cryo proof in June, static-fired on 30 July, and hopped 150 m on 4 August 2020. Sources: ${wikiSource("sn4")}, ${wikiSource("sn7")}, and ${wikiSource("sn5")}.`,
       ]),
@@ -5462,11 +6046,12 @@
       title: "Propellant",
       body: wikiParas([
         `Raptor burns liquid methane (natural gas cooled to -162 C, shown as CH4) and liquid oxygen (LOX) at a ${wikiNum(TUNING.LOX_PER_CH4, 1)}:1 oxygen-to-methane ratio.`,
-        `Ground tanks start empty and fill to capacity for ${TUNING.FLUID_FILL_COST} money per press. Level 1 tanks hold ${TUNING.CH4_CAP} kg of methane and ${TUNING.LOX_CAP} kg of LOX (two static fires). Upgrading the tank farm raises them to ${TUNING.CH4_CAP_L2} kg and ${TUNING.LOX_CAP_L2} kg.`,
-        `Fuel loaded onto a rocket stays on the rocket. A completed burn spends it; an aborted mount burn leaves the unused portion aboard until you press Vent on the rocket sheet. Vented propellant is lost and does not return to the ground tanks.`,
+        `Ground tanks start empty and fill to capacity for ${TUNING.FLUID_FILL_COST} money per press. Level 1 tanks hold ${TUNING.CH4_CAP} kg of methane and ${TUNING.LOX_CAP} kg of LOX (two single-Raptor static fires). Upgrading the tank farm raises them to ${TUNING.CH4_CAP_L2} kg and ${TUNING.LOX_CAP_L2} kg, required for 3-Raptor static fires (${TUNING.NOSE_SF_CH4_KG} / ${TUNING.NOSE_SF_LOX_KG} kg), 10 km flights (${HOP_PROFILE[10000].ch4} / ${HOP_PROFILE[10000].lox} kg), 6-engine Ship fires (3654 / 13158 kg), and 33-engine Booster fires (3950 / 14220 kg).`,
+        `Fuel loaded onto a rocket stays on the rocket. A completed burn spends it; an aborted mount burn leaves the unused portion aboard until you press Vent on the rocket sheet. A wrong GO call into wind over the pad limit vents the loaded flight propellant at T-0 without damaging hardware.`,
         padTestCountLine(),
       ]) + wikiFacts([
-        { value: `${TUNING.SF_CH4_KG} / ${TUNING.SF_LOX_KG} kg`, label: "Static fire load" },
+        { value: `${TUNING.SF_CH4_KG} / ${TUNING.SF_LOX_KG} kg`, label: "1-Raptor static fire & tanking" },
+        { value: `${TUNING.NOSE_SF_CH4_KG} / ${TUNING.NOSE_SF_LOX_KG} kg`, label: "3-Raptor static fire" },
         { value: `${TUNING.CH4_CAP} / ${TUNING.LOX_CAP} kg`, label: "Ground tanks L1" },
         { value: `${TUNING.CH4_CAP_L2} / ${TUNING.LOX_CAP_L2} kg`, label: "Ground tanks L2" },
         { value: `${TUNING.FLUID_FILL_COST} money`, label: "Fill one tank" },
@@ -5482,14 +6067,14 @@
       title: "Numbers",
       body: wikiParas([
         `Every figure below comes straight from the live tuning table in this build.`,
-        `Mid Bay Checks cost ${TUNING.CHECK_COST} money and take ${dayCount(TUNING.CHECK_DAYS)}, returning wide then narrow bands (Tank ${SYS.tank.band1}/${SYS.tank.band2} bar, Plumbing ${SYS.leak.band1}/${SYS.leak.band2} kg/min, Raptor ${SYS.thrust.band1}/${SYS.thrust.band2} kN, Landing ${SYS.land.band1}/${SYS.land.band2} m/s).`,
-        `Shop refurbs in Mid Bay cost ${SYS.tank.refurbCost} money (${SYS.tank.refurbDays} days) for Tank, ${SYS.leak.refurbCost} money (${SYS.leak.refurbDays} days) for Plumbing, ${SYS.thrust.refurbCost} money (${SYS.thrust.refurbDays} days, 1 at Pad L2) for Raptor, and ${SYS.land.refurbCost} money (${SYS.land.refurbDays} days) for Landing. Each adds +3 manufacturing data.`,
-        `Pad tests add +4 data on a clean run and +6 to +8 on a miss. Soft hops add +6 across all systems; failed hops add +12 to the culprit system and +6 to the others.`,
+        `Bay Checks in Mid Bay, High Bay, and Mega Bay cost ${TUNING.CHECK_COST} money and take ${dayCount(TUNING.CHECK_DAYS)}, returning wide then narrow bands (Tank ${SYS.tank.band1}/${SYS.tank.band2} bar, Plumbing ${SYS.leak.band1}/${SYS.leak.band2} kg/min, Raptor ${SYS.thrust.band1}/${SYS.thrust.band2} kN, Landing or Structure ${SYS.land.band1}/${SYS.land.band2} m/s, Header ${SYS.header.band1}/${SYS.header.band2} bar, Relight ${SYS.relight.band1}/${SYS.relight.band2} s).`,
+        `Shop refurbs cost 10–18 money on SNs, 12–20 money on Ships, and 14–22 money on Super Heavy boosters (2–4 days, or 1 day for Raptor and Relight at Pad L2). Each adds +3 manufacturing data.`,
+        `Pad tests add +4 to +6 data on a clean run and +6 to +12 on a miss. Soft flights add +6 across all systems; failed flights add +12 to the culprit system and +6 to the others.`,
       ]) + wikiFacts([
-        { value: `${TUNING.CHECK_COST} money / ${dayCount(TUNING.CHECK_DAYS)}`, label: "Mid Bay Check" },
-        { value: "10–18 money", label: "Mid Bay Shop Refurb" },
-        { value: `${TUNING.RETIRE_STEEL} steel`, label: "Retire return" },
-        { value: `${TUNING.ENGINE_FIRE_LIMIT_S} s`, label: "Raptor life at build" },
+        { value: `${TUNING.CHECK_COST} money / ${dayCount(TUNING.CHECK_DAYS)}`, label: "Bay Check" },
+        { value: "10–22 money", label: "Shop Refurb (SN / Stage)" },
+        { value: `${TUNING.RETIRE_STEEL} / ${TUNING.NOSE_RETIRE_STEEL} / ${TUNING.SHIP_RETIRE_STEEL} / ${TUNING.BOOSTER_RETIRE_STEEL} steel`, label: "Retire (SN / Nose / Ship / SH)" },
+        { value: `${TUNING.ENGINE_FIRE_LIMIT_S} s · ${TUNING.ENGINE_RESTARTS} burns`, label: "Raptor life & relights" },
       ]) + wikiReal([
         `Real Raptors relight in flight, but engine life, leak rates, and shop costs are game numbers tuned for a compact session. Source: ${wikiSource("raptor")}.`,
       ]),
@@ -5501,13 +6086,13 @@
       id: "engines",
       title: "Engines and life",
       body: wikiParas([
-        `Every fresh Raptor starts with ${TUNING.ENGINE_FIRE_LIMIT_S} seconds of life. Static fires spend 5 seconds; hops spend their full burn time. Running out of life mid-hop cuts the engine early and adds ${TUNING.EARLY_CUT_TOUCH_MS} m/s to touchdown speed.`,
-        `A damage refurb on the Raptor costs ${TUNING.ENGINE_REFURB_COST} steel and takes ${dayCount(TUNING.REFURB_OK_DAYS)} (1 day at Pad level 2), restoring full life and clearing damage while keeping permanent fatigue.`,
-        `Upgrading a rocket to Raptor 2 costs ${TUNING.ENGINE_UP_COST} steel and installs a fresh ${TUNING.ENGINE_2_KN} kN engine.`,
+        `Every fresh Raptor starts with ${TUNING.ENGINE_FIRE_LIMIT_S} seconds of life and ${TUNING.ENGINE_RESTARTS} relight burns. Static fires spend 5 seconds; hops spend their full lit burn time (18 s total on 10 km flights, plus 1 Burn per engine during the landing flip). Running short of life cuts the engine early and adds ${TUNING.EARLY_CUT_TOUCH_MS} m/s to touchdown speed.`,
+        `A damage or life refurb costs ${TUNING.ENGINE_REFURB_COST} steel on single-Raptor SNs or ${TUNING.NOSE_ENGINE_REFURB_COST} steel per engine on 3-Raptor nose SNs, taking ${dayCount(TUNING.REFURB_OK_DAYS)} (1 day at Pad level 2) to restore full life and ${TUNING.ENGINE_RESTARTS} burns while keeping permanent fatigue.`,
+        `Upgrading a hopper or tank SN to Raptor 2 costs ${TUNING.ENGINE_UP_COST} steel and installs a fresh ${TUNING.ENGINE_2_KN} kN engine. Nose SNs fly three Raptor 1 engines so throttled mount loads fit within Pad level 2 (${TUNING.PAD_THRUST_L2} kN).`,
       ]) + wikiFacts([
-        { value: `${TUNING.ENGINE_FIRE_LIMIT_S} s`, label: "Fresh Raptor life" },
-        { value: "5 s", label: "Static fire spend" },
-        { value: `${TUNING.ENGINE_REFURB_COST} steel`, label: "Raptor damage refurb" },
+        { value: `${TUNING.ENGINE_FIRE_LIMIT_S} s · ${TUNING.ENGINE_RESTARTS} burns`, label: "Fresh Raptor life" },
+        { value: "5 s / 18 s", label: "Static fire / 10 km lit" },
+        { value: `${TUNING.ENGINE_REFURB_COST} / ${TUNING.NOSE_ENGINE_REFURB_COST} steel`, label: "Single / per-Raptor refurb" },
         { value: `${TUNING.ENGINE_UP_COST} steel`, label: "Upgrade to Raptor 2" },
       ]) + wikiReal([
         `Starhopper, SN5, and SN6 each flew on a single Raptor. Source: ${wikiSource("vehicles")}.`,
@@ -5549,11 +6134,11 @@
       group: "Buildings",
       title: "Starfactory",
       body: wikiParas([
-        `Starfactory builds one SN at a time for ${rocket.steelCost} steel in ${daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX)}. Each new rocket rolls its four hardware ratings around the current factory card within the current manufacturing spread.`,
-        `Watch the Next SN card here: as you gather manufacturing data from shop refurbs, pad tests, and flights, the spread shrinks and the card climbs toward the tank-shape targets (${fmtSys("tank", SYS.tank.target)} bar, ${fmtSys("leak", SYS.leak.target)} kg/min, ${SYS.thrust.target} kN, ${fmtSys("land", SYS.land.target)} m/s). Once all four meet target and you hold the 50 m permit, Starfactory switches to building tank SNs.`,
+        `Starfactory builds one vehicle at a time: ${rocket.steelCost} steel (${daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX)}) for hoppers and tank SNs, ${TUNING.NOSE_STEEL_COST} steel (${daySpan(TUNING.NOSE_BUILD_MIN, TUNING.NOSE_BUILD_MAX)}) for 3-Raptor nose SNs once High Bay is owned, and after a soft 10 km landing switches to a 2-tab stage line for Ships (${TUNING.SHIP_STEEL_COST} steel, ${daySpan(TUNING.SHIP_BUILD_MIN, TUNING.SHIP_BUILD_MAX)}) and Super Heavy boosters (${TUNING.BOOSTER_STEEL_COST} steel, ${daySpan(TUNING.BOOSTER_BUILD_MIN, TUNING.BOOSTER_BUILD_MAX)}, requires Mega Bay).`,
+        `Watch the active factory card here: manufacturing data from shop refurbs, pad tests, and flights shrinks build spread while clean runs move the card toward target. Ship and Booster lines each maintain their own 4-system card and manufacturing data.`,
       ]) + wikiFacts([
-        { value: `${rocket.steelCost} steel`, label: "Build cost" },
-        { value: daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX), label: "Build time" },
+        { value: `${rocket.steelCost} / ${TUNING.NOSE_STEEL_COST} steel`, label: "Hopper & Tank / Nose cost" },
+        { value: `${daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX)} / ${daySpan(TUNING.NOSE_BUILD_MIN, TUNING.NOSE_BUILD_MAX)}`, label: "Build time" },
         { value: `${TUNING.ENGINE_UP_COST} steel`, label: "Raptor 2 upgrade" },
       ]) + wikiReal([
         `Starhopper, SN5, and SN6 were all fabricated on-site at Boca Chica. Source: ${wikiSource("vehicles")}.`,
@@ -5589,7 +6174,7 @@
       body: wikiParas([
         `The Orbital Pad runs cryo proof, tanking, static fire, and hops. Every test and altitude button shows its live success odds (or an interval when hardware is still unproven) before you commit.`,
         `Cryo proof and tanking can run even when high wind closes the range for burns. Static fires and hops wait for an open range and enough ground propellant. Scrubs never spend odds or damage the vehicle.`,
-        `Pad level 2 (${TUNING.PAD_L2_COST} steel) raises thrust limit from ${TUNING.PAD_THRUST_L1} to ${TUNING.PAD_THRUST_L2} kN, wind limit from ${TUNING.WIND_LIMIT_L1} to ${TUNING.WIND_LIMIT_L2} knots, and cuts Raptor refurb time to 1 day. Firing an engine above the mount limit (such as Raptor 2 on Pad level 1) shows 0% odds and always misses on the pad.`,
+        `Pad level 2 (${TUNING.PAD_L2_COST} steel) raises thrust limit from ${TUNING.PAD_THRUST_L1} to ${TUNING.PAD_THRUST_L2} kN, wind limit from ${TUNING.WIND_LIMIT_L1} to ${TUNING.WIND_LIMIT_L2} knots, and cuts Raptor refurb time to 1 day. Firing above the mount limit (such as Raptor 2, nose SNs, Ships, or Boosters on Pad level 1) shows 0% odds and always misses on the pad.`,
       ]) + wikiFacts([
         { value: `${TUNING.PROOF_COST} money`, label: "Cryo proof" },
         { value: `${TUNING.FLUID_FILL_COST} money`, label: "Fill CH4 or LOX" },
@@ -5606,7 +6191,7 @@
       tank: {
         title: "Tank",
         body: [
-          `Tank rating is burst pressure in bar (higher is better). Hoppers target ${fmtSys("tank", TUNING.TANK_GATE_HOPPER)} bar; tank SNs target ${fmtSys("tank", TUNING.TANK_GATE_TANK)} bar.`,
+          `Tank rating is burst pressure in bar (higher is better). Hoppers target ${fmtSys("tank", TUNING.TANK_GATE_HOPPER)} bar, tank and nose SNs target ${fmtSys("tank", TUNING.TANK_GATE_TANK)} bar, Ships target ${fmtSys("tank", TUNING.TANK_GATE_SHIP)} bar, and Super Heavy boosters target ${fmtSys("tank", TUNING.TANK_GATE_BOOSTER)} bar.`,
           `A clean cryo proof writes a pressure floor and adds +4 data. Failing below target bursts the tank (scrap); failing on the S-curve tail above target causes repairable weld damage.`,
         ],
         real: `Test Tank 2 burst at 8.5 bar in January 2020 and SN7.1 broke at 8 bar. Source: ${wikiSource("sn7")}.`,
@@ -5630,7 +6215,7 @@
       land: {
         title: "Landing",
         body: [
-          `Landing rating is the touchdown speed in m/s the legs can absorb (1.5 / 2.0 / 2.5 m/s at 25 / 50 / 150 m).`,
+          `Landing (shown as Structure on full-scale stages) tracks touchdown or hold-down structural rating in m/s (1.5 / 2.0 / 2.5 m/s for hops, 3.2 m/s for Ship and Booster qualification fires).`,
           `Failing the landing S-curve causes a hard landing with repairable damage, or crushed legs (scrap) if touchdown exceeds the rating by more than ${TUNING.LAND_CRUSH_MS} m/s.`,
         ],
         real: `SN10 hit at roughly 10 m/s after low thrust and crushed its landing legs in March 2021.`,
@@ -5661,15 +6246,51 @@
       group: "Buildings",
       title: "High Bay",
       body: wikiParas([
-        `High Bay unlocks after your first soft 150 m tank SN landing and costs ${TUNING.HIGH_BAY_COST} steel. It houses 10 km nose articles with nosecones, aerodynamic flaps, and three Raptors — nose SNs do not fit in Mid Bay.`,
-        `High Bay starts with 1 berth (expandable to ${TUNING.HIGH_BAY_MAX} for ${TUNING.HIGH_BAY_SLOT_COST} steel) and runs its own bay work queue independent of Mid Bay. Checks (${TUNING.CHECK_COST} money, ${dayCount(TUNING.CHECK_DAYS)}) and Shop Refurbs work on all six systems plus individual Raptors; damage refurbs per Raptor cost ${TUNING.NOSE_ENGINE_REFURB_COST} steel and restore 180 s life and 3 burns.`,
+        `High Bay unlocks after your first soft 150 m tank SN landing and costs ${TUNING.HIGH_BAY_COST} steel. It houses 10 km nose SNs and 6-Raptor upper-stage Ships (neither fits in Mid Bay).`,
+        `High Bay starts with 1 berth (expandable to ${TUNING.HIGH_BAY_MAX} for ${TUNING.HIGH_BAY_SLOT_COST} steel) and runs its own bay work queue independent of Mid Bay and Mega Bay. On Ships, High Bay also installs and strips reversible dry-mass kits on the Rocket Sheet. Retire returns ${TUNING.NOSE_RETIRE_STEEL} steel for a nose SN or ${TUNING.SHIP_RETIRE_STEEL} steel for a Ship.`,
       ]) + wikiFacts([
         { value: `${TUNING.HIGH_BAY_COST} steel`, label: "Plot purchase" },
         { value: `1 to ${TUNING.HIGH_BAY_MAX}`, label: "Berths (+40 steel)" },
-        { value: `${TUNING.NOSE_ENGINE_REFURB_COST} steel`, label: "Per-Raptor refurb" },
-        { value: `${TUNING.NOSE_RETIRE_STEEL} steel`, label: "Retire nose SN" },
+        { value: `${TUNING.NOSE_ENGINE_REFURB_COST} steel`, label: "Per-Raptor refurb (nose)" },
+        { value: `${TUNING.NOSE_RETIRE_STEEL} / ${TUNING.SHIP_RETIRE_STEEL} steel`, label: "Retire nose SN / Ship" },
       ]) + wikiReal([
         `High Bay was built at Starbase specifically to stack full-height Starship nosecones and flaps while SN5 and SN6 still used Mid Bay. Source: ${wikiSource("vehicles")}.`,
+      ]),
+    };
+  }
+  function wikiStages() {
+    return {
+      id: "stages",
+      title: "Ship and Booster stages",
+      body: wikiParas([
+        `A soft 10 km nose landing unlocks separate full-scale upper stages (Ship, 6 Raptors, 50 steel, High Bay) and Super Heavy boosters (SH, 33 Raptors, 75 steel, Mega Bay). Neither stage hops: you qualify each stage through cryo proof, tanking, and static fires until both pass and unlock the stacking tower in 0.24.0-stack.`,
+        `Boosters step through four progressive static-fire rungs on Pad level 2: 3 engines (1827/6579 kg), 7 engines (2400/8640 kg), 14 engines (3100/11160 kg, 60 money goal), and 33 engines (3950/14220 kg, Pass pays 180 money). Each cleared rung adds manufacturing data and lowers stress on higher rungs.`,
+        `Ships run an optional 3-engine warmup or go directly to the 6-engine qualification fire (3654/13158 kg, Pass pays 120 money). Clean tests teach each stage's factory card forward; failed tests write higher manufacturing data without moving the card backward.`,
+        `Inside High Bay or Mega Bay, you can bolt reversible dry-mass kits (+0.4 bar Tank, −0.10 Leak, +40 kN Thrust, or +0.4 m/s Structure) onto an individual stage. Added mass raises pass odds on that stage while reducing orbital payload reserve carried into 0.25.0-suborbital and 0.26.0-orbit.`,
+      ]) + wikiFacts([
+        { value: `${TUNING.SHIP_STEEL_COST} / ${TUNING.BOOSTER_STEEL_COST} steel`, label: "Ship / SH Booster build" },
+        { value: "3 → 7 → 14 → 33", label: "Booster static-fire ladder" },
+        { value: "115 t / 250 t", label: "Ship / SH dry-mass ceiling" },
+        { value: "120 / 180 money", label: "Pass Ship / Pass Booster" },
+      ]) + wikiReal([
+        `BN1 was scrapped as a pathfinder without flying, and Ship 20 stacked atop Booster 4 in August 2021 only for a fit check. Qualification shifted to Ship 24 (6-engine fire) and Booster 7 in Mega Bay 1 (ramping 1, 7, 14, and 31-of-33 engine static fires).`,
+      ]),
+    };
+  }
+  function wikiMegaBay() {
+    return {
+      id: "booster_bay",
+      group: "Buildings",
+      title: "Mega Bay",
+      body: wikiParas([
+        `Mega Bay unlocks after a soft 10 km nose landing and costs ${TUNING.MEGA_BAY_COST} steel on plot (14, 14) south of Mid Bay and High Bay. Boosters do not fit in High Bay; Mega Bay is required before Starfactory will start an SH booster.`,
+        `Mega Bay starts with 1 berth (expandable to ${TUNING.MEGA_BAY_MAX} for ${TUNING.MEGA_BAY_SLOT_COST} steel) and runs its own work queue: Checks (20 money, 3 days), Shop Refurbs, damage repairs, reversible dry-mass kits, Retire (${TUNING.BOOSTER_RETIRE_STEEL} steel return), and Test to burst.`,
+      ]) + wikiFacts([
+        { value: `${TUNING.MEGA_BAY_COST} steel`, label: "Plot purchase" },
+        { value: `1 to ${TUNING.MEGA_BAY_MAX}`, label: "Berths (+60 steel)" },
+        { value: `${TUNING.BOOSTER_RETIRE_STEEL} steel`, label: "Retire booster" },
+      ]) + wikiReal([
+        `Mega Bay 1 at Starbase was built specifically to house and stack full-height Super Heavy boosters.`,
       ]),
     };
   }
@@ -5678,6 +6299,7 @@
     const pages = [
       on ? wikiLaunch() : null,
       on ? wikiFlight() : null,
+      G.noseLanded ? wikiStages() : null,
       on ? wikiThrust() : null,
       on ? wikiImpulse() : null,
       on ? wikiEquation() : null,
@@ -5690,6 +6312,7 @@
     if (buildingOfType("starfactory")) pages.push(wikiStarfactory());
     if (buildingOfType("mega_bay")) pages.push(wikiBay());
     if (buildingOfType("high_bay")) pages.push(wikiHighBay());
+    if (buildingOfType("booster_bay")) pages.push(wikiMegaBay());
     if (buildingOfType("pad_orbital")) pages.push(wikiPad());
     return pages;
   }
@@ -5712,7 +6335,7 @@
     const article = page
       ? `<h2>${esc(page.title)}</h2>${page.body}`
       : `<p>Nothing on this list is unlocked yet.</p>`;
-    const placed = ["starfactory", "mega_bay", "high_bay", "pad_orbital"].map((t) => (buildingOfType(t) ? "1" : "0")).join("") + (G.tankLanded ? "T" : "");
+    const placed = ["starfactory", "mega_bay", "high_bay", "booster_bay", "pad_orbital"].map((t) => (buildingOfType(t) ? "1" : "0")).join("") + (G.tankLanded ? "T" : "") + (G.noseLanded ? "N" : "");
     const sig = `${page ? page.id : ""}|${wikiUpperOn()}|${wikiVehicleOn()}|${placed}|${MS_PER_DAY}|${G.speed}|${JSON.stringify(TUNING)}|${ROCKET_DEFS.article.steelCost}|${TUNING.SF_CH4_KG}|${TUNING.SF_LOX_KG}`;
     if (panel.dataset.sig !== sig) {
       panel.dataset.sig = sig;
@@ -5739,7 +6362,7 @@
       ? active.map((v) => {
         const sel = v.id === G.selectedVehicleId ? " sel" : "";
         return `<button type="button" class="fleet-row${sel}" data-vid="${v.id}">
-          <div class="head"><span class="name">${esc(v.name)}</span><span class="tag">${esc(isNose(v) ? "Nose" : shapeOf(v) === "tank" ? "Tank" : "Hopper")}</span></div>
+          <div class="head"><span class="name">${esc(v.name)}</span><span class="tag">${esc(isBooster(v) ? "Booster" : isShip(v) ? "Ship" : isNose(v) ? "Nose" : shapeOf(v) === "tank" ? "Tank" : "Hopper")}</span></div>
           <div class="meta">${esc(placeLabel(v))} · ${esc(worstLifeLine(v))}${v.needsDetank ? " · empty the tanks" : ""}</div>
         </button>`;
       }).join("")
@@ -5748,7 +6371,7 @@
       ? past.map((v) => {
         const tag = v.retired ? "Retired" : "Scrap";
         const tagCls = v.retired ? "tag" : "tag scrap";
-        const shape = isNose(v) ? "Nose" : shapeOf(v) === "tank" ? "Tank" : "Hopper";
+        const shape = isBooster(v) ? "Booster" : isShip(v) ? "Ship" : isNose(v) ? "Nose" : shapeOf(v) === "tank" ? "Tank" : "Hopper";
         const hops = hopWord(v.hops || 0);
         const note = v.endNote ? ` · ${v.endNote}` : "";
         return `<button type="button" class="fleet-row past" data-vid="${v.id}">
@@ -5793,7 +6416,7 @@
     if (v.status === "tanking") return `Tanking · ${dayCount(v.testLeft)} left`;
     if (v.status === "inspect" && v.inspectKind === "hop") return `Inspection · ${dayCount(v.inspectLeft)} left`;
     if (v.status === "inspect") return `Data review · ${dayCount(v.inspectLeft)} left`;
-    if (v.status === "ready") return "Ready on the mount";
+    if (v.status === "ready") return isStage(v) ? "Passed · on the mount" : "Ready on the mount";
     if (v.status === "flying") return "In flight";
     if (v.status === "on_pad" || v.status === "needs_return") return "On the pad";
     if (v.status === "refurb") return `${jobWords(v)} has ${dayCount(v.refurbLeft)} left`;
@@ -5884,7 +6507,7 @@
     };
     const b = buildingById(G.selectedId);
     if (!b) {
-      finish(`<p class="note">Select Starfactory, Mid Bay, High Bay, or the Orbital Pad on Land or on the map.</p>`);
+      finish(`<p class="note">Select Starfactory, Mid Bay, High Bay, Mega Bay, or the Orbital Pad on Land or on the map.</p>`);
       return;
     }
     const d = defOf(b.type);
@@ -5896,12 +6519,19 @@
       const hold = factoryHold();
       html += `<div class="sh sub">Data</div>`;
       html += inspRow("Holding", `${hold ? 1 : 0} of 1`);
+      if (G.noseLanded) {
+        const line = G.buildLine === "booster" ? "booster" : "ship";
+        html += `<div class="stage-tabs">
+          <button type="button" class="stage-tab${line === "ship" ? " on" : ""}" data-line="ship">Ship (High Bay)</button>
+          <button type="button" class="stage-tab${line === "booster" ? " on" : ""}" data-line="booster">Booster (Mega Bay)</button>
+        </div>`;
+      }
       html += factoryCardHtml();
       if (G.factoryJob) {
         const pct = 1 - G.factoryJob.daysLeft / G.factoryJob.totalDays;
         const job = G.factoryJob;
         if (job.kind === "rocket") {
-          const kind = job.shape === "nose" ? "nose shape (3 Raptors)" : job.shape === "tank" ? "tank shape" : "hopper";
+          const kind = job.shape === "booster" ? "SH booster (33 Raptors)" : job.shape === "ship" ? "Ship (6 Raptors)" : job.shape === "nose" ? "nose shape (3 Raptors)" : job.shape === "tank" ? "tank shape" : "hopper";
           html += inspRow("Now", `${esc(job.vehicleName || "SN")}, ${kind}`);
           html += inspRow("Days left", dayCount(job.daysLeft));
         } else {
@@ -5913,17 +6543,29 @@
         const r = rocketOf("article");
         const busy = !!factoryHold();
         const sh = nextShape();
-        const cost = sh === "nose" ? TUNING.NOSE_STEEL_COST : r.steelCost;
-        const span = sh === "nose"
-          ? daySpan(TUNING.NOSE_BUILD_MIN, TUNING.NOSE_BUILD_MAX)
+        const needMega = sh === "booster" && !buildingOfType("booster_bay");
+        const needHigh = (sh === "ship" || sh === "nose") && !buildingOfType("high_bay");
+        const cost = sh === "booster" ? TUNING.BOOSTER_STEEL_COST : sh === "ship" ? TUNING.SHIP_STEEL_COST : sh === "nose" ? TUNING.NOSE_STEEL_COST : r.steelCost;
+        const span = sh === "booster" ? daySpan(TUNING.BOOSTER_BUILD_MIN, TUNING.BOOSTER_BUILD_MAX)
+          : sh === "ship" ? daySpan(TUNING.SHIP_BUILD_MIN, TUNING.SHIP_BUILD_MAX)
+          : sh === "nose" ? daySpan(TUNING.NOSE_BUILD_MIN, TUNING.NOSE_BUILD_MAX)
           : daySpan(TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX);
-        const shapeLine = sh === "nose" ? "It leaves in the nose shape (3 Raptors) for High Bay."
+        const shapeLine = sh === "booster" ? "33-Raptor Super Heavy booster for Mega Bay."
+          : sh === "ship" ? "6-Raptor upper-stage Ship for High Bay."
+          : sh === "nose" ? "It leaves in the nose shape (3 Raptors) for High Bay."
           : sh === "tank" ? "It leaves in the tank shape." : "It leaves as a hopper.";
         if (G.tankLanded && !buildingOfType("high_bay")) {
           html += `<p class="wait">Buy High Bay on Land (60 steel) to build 10 km nose SNs.</p>`;
         }
-        acts += actCard("build", "", ` data-rocket="article"${busy ? " disabled" : ""}`,
-          `Build ${nextSnName()}`, cost, "steel", `${span}. ${shapeLine}`);
+        if (needMega) {
+          html += `<p class="wait">Buy Mega Bay on Land (90 steel) before building SH boosters.</p>`;
+        }
+        const hb = buildingOfType("high_bay");
+        if (sh === "ship" && hb && !bayHasRoom(hb) && vehiclesAt(hb.id).some(isNose)) {
+          html += `<p class="wait">High Bay is full with a nose SN. Retire it (+10 steel) or add High Bay berth 2 to house Ships.</p>`;
+        }
+        acts += actCard("build", "", ` data-rocket="article"${busy || needMega || needHigh ? " disabled" : ""}`,
+          `Build ${nextBuildName(sh)}`, cost, "steel", `${span}. ${shapeLine}`);
       }
       if (hold) {
         html += slotRow(hold);
@@ -5941,10 +6583,10 @@
       }
     }
 
-    if (b.type === "mega_bay" || b.type === "high_bay") {
+    if (b.type === "mega_bay" || b.type === "high_bay" || b.type === "booster_bay") {
       const bName = defOf(b.type).name;
-      const maxCap = b.type === "high_bay" ? TUNING.HIGH_BAY_MAX : TUNING.BAY_MAX;
-      const slotCost = b.type === "high_bay" ? TUNING.HIGH_BAY_SLOT_COST : TUNING.BAY_SLOT_COST;
+      const maxCap = b.type === "booster_bay" ? TUNING.MEGA_BAY_MAX : b.type === "high_bay" ? TUNING.HIGH_BAY_MAX : TUNING.BAY_MAX;
+      const slotCost = b.type === "booster_bay" ? TUNING.MEGA_BAY_SLOT_COST : b.type === "high_bay" ? TUNING.HIGH_BAY_SLOT_COST : TUNING.BAY_SLOT_COST;
       const n = bayLoad(b);
       const cap = bayCapacity(b);
       html += `<div class="sh sub">Data</div>`;
@@ -6025,9 +6667,10 @@
       } else if (on && on.status === "on_pad") {
         const proofReady = proofSettled(on);
         const tankReady = tankSettled(on);
-        // One status sentence, and a closed range takes its place while a cold test can still run.
-        const rangeNote = rangeClosed() && openPadTest(on) === "proof" ? "The range is closed. The cryo proof can still run."
-          : rangeClosed() && openPadTest(on) === "tank" ? "The range is closed. The tanking run can still run." : "";
+        // One status sentence using player-safe header state so marginal wind never leaks before GO Call.
+        const hdrClosed = rangeHeaderState().lamp === "closed";
+        const rangeNote = hdrClosed && openPadTest(on) === "proof" ? "The range is closed. The cryo proof can still run."
+          : hdrClosed && openPadTest(on) === "tank" ? "The range is closed. The tanking run can still run." : "";
         if (rangeNote) html += `<p class="wait">${rangeNote}</p>`;
         else if (!proofReady) html += `<p class="wait">Cryo proof, then tanking, then a static fire.</p>`;
         else if (!tankReady) html += `<p class="wait">${on.proofDone ? "Cryo proof done. Tanking next." : "Cryo proof skipped. Tanking next."}</p>`;
@@ -6053,17 +6696,31 @@
           }
           acts += actCard("quiet", "btn-skip-tank", "", "Skip the tanking run", null, "", "The run measures the leak. A skip leaves it not tested.");
         } else {
+          if (isStage(on)) {
+            const rungs = stageRungsFor(on);
+            const cur = selectedStageRung(on);
+            on.selectedRung = cur.step;
+            acts += `<div class="rung-chips${rungs.length === 2 ? " two" : ""}">${rungs.map((rg) => {
+              const cleared = (on.fireStep || 0) >= rg.step;
+              const ch = stageFireChance(on, rg);
+              const cls = cur.step === rg.step ? "rung-chip on" : cleared ? "rung-chip done" : "rung-chip";
+              return `<button type="button" class="${cls}" data-rung="${rg.step}">${rg.eng} eng${cleared ? " ✓" : ""}<small>${chanceLabel(ch.lo, ch.hi)}</small></button>`;
+            }).join("")}</div>`;
+          }
           const check = firePreview(on, b);
           const sfLoad = sfLoadFor(on);
           const fireLine = standDownOn(G.day) ? `Range stand-down opens Day ${G.standDownUntil}.` : fireCardLine(on, check);
           const room = loadRoom(on, sfLoad.ch4, sfLoad.lox);
+          const sfCh = padTestChance(on, "fire");
+          const sfTitle = isStage(on)
+            ? `Static fire · ${selectedStageRung(on).eng} eng · ${chanceLabel(sfCh.lo, sfCh.hi)}`
+            : `Static fire · ${chanceLabel(sfCh.lo, sfCh.hi)}`;
           if (standDownOn(G.day)) {
             acts += actCard("quiet", "btn-sf", " disabled", "Try static fire", null, "", fireLine);
           } else if (room.length) {
             acts += actCard("quiet", "btn-sf", " disabled", "Try static fire", null, "", room.join(" "));
           } else if (check.ok || !isScrub(check)) {
-            const sfCh = padTestChance(on, "fire");
-            acts += actCard("fire", "btn-sf", "", `Static fire · ${chanceLabel(sfCh.lo, sfCh.hi)}`, sfLoad.ch4, "kg CH4", fireLine, sfLoad.lox, "kg LOX");
+            acts += actCard("fire", "btn-sf", "", sfTitle, sfLoad.ch4, "kg CH4", fireLine, sfLoad.lox, "kg LOX");
           } else {
             acts += actCard("quiet", "btn-sf", " disabled", "Try static fire", null, "", fireLine);
           }
@@ -6075,6 +6732,10 @@
       } else if (on && on.status === "inspect") {
         const word = on.inspectKind === "hop" ? "Inspection" : "Data review";
         html += `<p class="wait">${word}, ${dayCount(on.inspectLeft)} left.</p>`;
+      } else if (on && on.status === "ready" && isStage(on)) {
+        html += `<p class="wait">${esc(on.name)} passed qualification (dry mass ${(stageDryMassKg(on) / 1000).toFixed(1)} t · est. LEO reserve ${estLeoReserveT(on).toFixed(1)} t).</p>`;
+        html += `<p class="wait">Stages do not hop. Return ${esc(on.name)} to ${esc(bayNameFor(on))} to wait for stacking in 0.24.0-stack.</p>`;
+        back = "The passed stage parks in the bay.";
       } else if (on && on.status === "ready") {
         html += `<p class="wait">${esc(on.name)} is ready.</p>`;
         if (on.needsDetank) html += `<p class="wait">Open the rocket and empty the tanks.</p>`;
@@ -6150,7 +6811,7 @@
     for (const m of G.rollouts) {
       if (m.kind === "fire" || m.kind === "fly") continue;
       const onPadCard = b.type === "pad_orbital" && (m.kind === "raise" || m.kind === "lower" || m.kind === "fill" || m.kind === "fly" || (m.kind === "roll" && m.destKind === "pad"));
-      const onBayCard = (b.type === "mega_bay" || b.type === "high_bay") && m.destKind === "bay" && m.destId === b.id;
+      const onBayCard = (b.type === "mega_bay" || b.type === "high_bay" || b.type === "booster_bay") && m.destKind === "bay" && m.destId === b.id;
       if (onPadCard || onBayCard) continue;
       html += `<p class="wait">${esc(motionLine(m, vehicleById(m.vehicleId)))}</p>`;
     }
@@ -6161,6 +6822,17 @@
     const root = document.getElementById("readout");
     root.querySelectorAll("[data-wiki]").forEach((btn) => {
       btn.onclick = () => { G.wikiPage = btn.getAttribute("data-wiki"); G.wikiSheet = true; renderWiki(); };
+    });
+    root.querySelectorAll("[data-line]").forEach((btn) => {
+      btn.onclick = () => { G.buildLine = btn.getAttribute("data-line") === "booster" ? "booster" : "ship"; renderChrome(); };
+    });
+    root.querySelectorAll("[data-rung]").forEach((btn) => {
+      btn.onclick = () => {
+        const onV = padHold();
+        if (!onV || !isStage(onV)) return;
+        onV.selectedRung = Number(btn.getAttribute("data-rung")) || 1;
+        renderChrome();
+      };
     });
     root.querySelectorAll("[data-rocket]").forEach((btn) => {
       btn.onclick = () => startBuildRocket(btn.getAttribute("data-rocket"));
@@ -6285,6 +6957,9 @@
       ["pad_l2", "Raise the pad to level 2"],
       ["nose_fire", "Static fire a nose SN (3 Raptors)"],
       ["hop_10km", "Land a 10 km flight."],
+      ["booster_14", "Complete a 14-engine booster fire"],
+      ["pass_ship", "Pass a ship (6-engine fire)"],
+      ["pass_booster", "Pass a booster (33-engine fire)"],
     ];
     const open = items.filter(([k]) => !G.objectives[k]).length;
     const panel = document.getElementById("goal-panel");
@@ -6434,8 +7109,8 @@
     v.refurbPart = `check:${part}`;
     v.refurbLeft = TUNING.CHECK_DAYS;
     v.status = "refurb";
-    log(`${v.name}'s ${checkName(part)} takes ${dayCount(TUNING.CHECK_DAYS)}. It costs ${TUNING.CHECK_COST} money.`, "info");
-    checkPlannerSlips(checkName(part));
+    log(`${v.name}'s ${checkName(part, v)} takes ${dayCount(TUNING.CHECK_DAYS)}. It costs ${TUNING.CHECK_COST} money.`, "info");
+    checkPlannerSlips(checkName(part, v));
     renderChrome();
     return true;
   }
@@ -6462,8 +7137,17 @@
       const e = ensureEngines(v)[ei];
       return (e.lifeS || 0) < TUNING.ENGINE_FIRE_LIMIT_S || (e.burns || 0) < TUNING.ENGINE_RESTARTS || (e.dmg || 0) > 1e-9;
     }
-    if (key === "thrust") return (v.engineLifeS || 0) < TUNING.ENGINE_FIRE_LIMIT_S;
+    if (key === "thrust") return (v.engineLifeS || 0) < TUNING.ENGINE_FIRE_LIMIT_S || (sysOf(v, "thrust").dmg || 0) > 1e-9;
     return (sysOf(v, key).dmg || 0) > 1e-9;
+  }
+  function needsHeavyRefurb(v, part) {
+    const ei = engIdx(part);
+    if (ei >= 0 && isNose(v)) {
+      const e = ensureEngines(v)[ei];
+      return (e.dmg || 0) > 1e-9 || (e.lifeS || 0) <= 0 || (e.burns || 0) <= 0;
+    }
+    if (part === "thrust") return (sysOf(v, "thrust").dmg || 0) > 1e-9 || (v.engineLifeS || 0) <= 0;
+    return (sysOf(v, part).dmg || 0) > 1e-9;
   }
   function startPartRefurb(vehicleId, part) {
     const v = vehicleArg(vehicleId);
@@ -6473,18 +7157,18 @@
     if (v.status !== "in_bay") { log(`Refurb a part in ${bayNameFor(v)}.`, "warn"); return false; }
     if (!validPartKey(v, part)) return false;
     const isDamage = partFixAllowed(v, part);
-    const isShop = !isDamage && shopRefurbAllowed(v, part);
+    const isShop = !needsHeavyRefurb(v, part) && shopRefurbAllowed(v, part);
     if (!isDamage && !isShop) return false;
     if (isShop) {
       const baseKey = engIdx(part) >= 0 ? "thrust" : part;
-      const cost = SYS[baseKey].refurbCost;
-      const days = shopRefurbDays(part);
+      const cost = specFor(shapeOf(v), baseKey).refurbCost;
+      const days = shopRefurbDays(part, shapeOf(v));
       if (!payMoney(cost)) { log(`Need ${cost} money.`, "bad"); return false; }
       v.refurbPart = `shop:${part}`;
       v.refurbLeft = days;
       v.status = "refurb";
-      log(`${v.name}'s ${partName(part).toLowerCase()} shop refurb takes ${dayCount(days)} and costs ${cost} money.`, "info");
-      checkPlannerSlips(`${partName(part).toLowerCase()} shop refurb`);
+      log(`${v.name}'s ${partLabelFor(v, part).toLowerCase()} shop refurb takes ${dayCount(days)} and costs ${cost} money.`, "info");
+      checkPlannerSlips(`${partLabelFor(v, part).toLowerCase()} shop refurb`);
       renderChrome();
       return true;
     }
@@ -6505,8 +7189,41 @@
     v.refurbPart = part;
     v.refurbLeft = days;
     v.status = "refurb";
-    log(`${v.name}'s ${repairName(part)} takes ${dayCount(days)}.${costTxt}`, "info");
-    checkPlannerSlips(repairName(part));
+    log(`${v.name}'s ${repairName(part, v)} takes ${dayCount(days)}.${costTxt}`, "info");
+    checkPlannerSlips(repairName(part, v));
+    renderChrome();
+    return true;
+  }
+  function startMassKit(vehicleId, key, strip) {
+    const v = vehicleArg(vehicleId);
+    if (!v || !isStage(v) || !MASS_KITS[key]) return false;
+    if (v.status !== "in_bay" || v.refurbPart || bayPartBusy(v.id, bayTypeFor(v))) {
+      log(`${bayNameFor(v)} is already on one part.`, "warn");
+      return false;
+    }
+    const kits = ensureMassKits(v);
+    const k = MASS_KITS[key];
+    if (strip) {
+      if (!kits[key]) return false;
+      v.refurbPart = `strip:${key}`;
+      v.refurbLeft = k.days;
+      v.status = "refurb";
+      log(`${v.name} begins stripping ${k.name.toLowerCase()} (${dayCount(k.days)}).`, "info");
+      checkPlannerSlips(`strip ${k.name.toLowerCase()}`);
+      renderChrome();
+      return true;
+    }
+    if (!canInstallKit(v, key)) {
+      log(`${v.name} cannot add ${k.name.toLowerCase()} (dry-mass ceiling ${(stageMaxDryKg(v) / 1000).toFixed(0)} t).`, "bad");
+      return false;
+    }
+    if (G.steel < k.steel) { log(`Need ${k.steel} steel.`, "bad"); return false; }
+    G.steel -= k.steel;
+    v.refurbPart = `kit:${key}`;
+    v.refurbLeft = k.days;
+    v.status = "refurb";
+    log(`${v.name} begins installing ${k.name.toLowerCase()} (${k.steel} steel, ${dayCount(k.days)}, +${(kitMassFor(v, key) / 1000).toFixed(1)} t dry mass).`, "info");
+    checkPlannerSlips(k.name.toLowerCase());
     renderChrome();
     return true;
   }
@@ -6514,7 +7231,10 @@
   function retireVehicle(vehicleId) {
     const v = vehicleArg(vehicleId);
     if (!v || v.status !== "in_bay" || v.refurbPart) return false;
-    const retSteel = isNose(v) ? TUNING.NOSE_RETIRE_STEEL : TUNING.RETIRE_STEEL;
+    const sh = shapeOf(v);
+    const retSteel = sh === "booster" ? TUNING.BOOSTER_RETIRE_STEEL
+      : sh === "ship" ? TUNING.SHIP_RETIRE_STEEL
+      : sh === "nose" ? TUNING.NOSE_RETIRE_STEEL : TUNING.RETIRE_STEEL;
     const why = retireWhy(v);
     loseVehicle(v);
     v.retired = true;
@@ -6528,8 +7248,11 @@
   function retireWhy(v) {
     if (shapeOf(v) === "hopper" && G.permit >= 150) return "A hopper cannot fly the 150 m hop.";
     const shorts = knownShorts(v, gateMeters(v));
-    if (shorts.length) return `${shorts[0] === "life" ? "Raptor life" : partName(shorts[0])} was short for the ${gateMeters(v)} m flight.`;
-    return "It leaves room for the next SN.";
+    if (shorts.length) {
+      const lbl = shorts[0] === "life" ? "Raptor life" : partLabelFor(v, shorts[0]);
+      return isStage(v) ? `${lbl} was short of the qualification gate.` : `${lbl} was short for the ${gateMeters(v)} m flight.`;
+    }
+    return "It leaves room for the next vehicle.";
   }
   function startBurstTest(vehicleId) {
     const v = vehicleArg(vehicleId);
@@ -6543,10 +7266,12 @@
   }
   function jobNoun(v) {
     const part = v.refurbPart || "";
-    if (part.indexOf("check:") === 0) return checkName(part.slice(6));
-    if (part.indexOf("shop:") === 0) return `${partName(part.slice(5)).toLowerCase()} shop refurb`;
+    if (part.indexOf("check:") === 0) return checkName(part.slice(6), v);
+    if (part.indexOf("shop:") === 0) return `${partLabelFor(v, part.slice(5)).toLowerCase()} shop refurb`;
+    if (part.indexOf("kit:") === 0) return `${(MASS_KITS[part.slice(4)] || { name: "kit" }).name.toLowerCase()} install`;
+    if (part.indexOf("strip:") === 0) return `${(MASS_KITS[part.slice(6)] || { name: "kit" }).name.toLowerCase()} strip`;
     if (part === "burst") return "test to burst";
-    return repairName(part);
+    return repairName(part, v);
   }
   function jobWords(v) {
     return `The ${jobNoun(v)}`;
@@ -6575,6 +7300,12 @@
   }
   // Honest probability wording: low readings raise risk instead of guaranteeing a deterministic cliff.
   function shortResult(v, key, meters) {
+    if (isStage(v)) {
+      if (key === "tank") return "High risk of tank failure in cryo proof or static fire.";
+      if (key === "leak") return "High risk of a methane leak during tanking or static fire.";
+      if (key === "thrust") return "Lowers multi-engine static fire odds.";
+      return "Lowers qualification static fire odds (Structure).";
+    }
     if (key === "tank") return "High risk of tank failure in flight.";
     if (key === "leak") return "High risk of a methane leak fire on the mount.";
     if (key === "thrust" || engIdx(key) >= 0) return "Lowers lift-off odds at this height.";
@@ -6587,7 +7318,7 @@
     return "Raises hard-landing or leg-crush risk.";
   }
   function openWords(v, key) {
-    const what = key === "tank" ? "A weld inspection" : key === "leak" ? "A leak check" : key === "thrust" ? "An engine inspection" : key === "header" ? "A header-tank check" : key === "relight" ? "A relight check" : "A legs check";
+    const what = key === "tank" ? "A weld inspection" : key === "leak" ? "A leak check" : key === "thrust" ? "An engine inspection" : key === "header" ? "A header-tank check" : key === "relight" ? "A relight check" : isStage(v) ? "A structure check" : "A legs check";
     const k = knownNow(v, key);
     const why = k.lo != null && k.hi != null ? "The band crosses the target, widening the odds interval." : "Unmeasured spread widens the odds interval.";
     const next = checkOpen(v, key) ? ` ${what} in ${bayNameFor(v)} narrows it.` : "";
@@ -6640,6 +7371,27 @@
   // Starfactory Option A: compact 2-line per system card with Spread and Manufacturing Data.
   function factoryCardHtml() {
     const shape = nextShape();
+    if (shape === "ship" || shape === "booster") {
+      const card = ensureStageCard(shape);
+      const mfg = ensureStageMfg(shape);
+      const spec = STAGE_SPEC[shape];
+      const lbl = (k) => (k === "land" ? "Structure" : partName(k));
+      const row = (key, cur, tgt, unit, gate) => {
+        const sp = fmtSys(key, currentSpread(key, shape));
+        return `<p class="card-line${cardMeets(key, card[key], shape) ? " met" : ""}"><b>${esc(lbl(key))}</b><span>${esc(cur)} → ${esc(tgt)} ${esc(unit)}</span><span class="shop-meta">Spread ±${esc(sp)} ${esc(unit)} · Data ${mfg[key]}</span><i>${esc(gate)}</i></p>`;
+      };
+      let html = `<div class="sh sub">${shape === "booster" ? "Next Booster" : "Next Ship"}</div>`;
+      const lead = shape === "booster"
+        ? `33-Raptor Super Heavy booster (${nextBoosterName()}) for Mega Bay. Progressive 3 → 7 → 14 → 33 engine fires.`
+        : `6-Raptor upper-stage Ship (${nextShipName()}) for High Bay. Qualifies on 6-engine static fire.`;
+      html += `<p class="card-lead">${esc(lead)}</p>`;
+      html += row("tank", fmtSys("tank", card.tank), fmtSys("tank", spec.tank.target), "bar", `Cryo gate: ${fmtSys("tank", spec.tank.gate)} bar.`);
+      html += row("leak", fmtSys("leak", card.leak), fmtSys("leak", spec.leak.target), "kg/min", `Tanking gate: under ${fmtSys("leak", spec.leak.gate)}.`);
+      html += row("thrust", String(card.thrust), String(spec.thrust.target), "kN", `Pass fire gate: ≥ ${spec.thrust.gate} kN/engine.`);
+      html += row("land", fmtSys("land", card.land), fmtSys("land", spec.land.target), "m/s", `Structure gate: ≥ ${fmtSys("land", spec.land.gate)} m/s.`);
+      if (G.lastLesson) html += `<p class="wait">${esc(G.lastLesson)}</p>`;
+      return html;
+    }
     const noseMode = shape === "nose" || G.tankLanded;
     const card = noseMode ? ensureNoseCard() : ensureCard();
     const mfg = ensureMfgData();
@@ -6697,6 +7449,33 @@
       return `<g clip-path="url(#${clip})"><rect class="life ${lifeTone(pct)}" x="${x}" y="${box.y}" width="${w}" height="${box.h}" fill="${lifeFill(pct)}"${fade}/></g>`;
     };
     const cutTag = (key, x, y) => (sysRead(v, key) ? "" : `<text class="tag unt" text-anchor="middle" x="${x}" y="${y}" style="fill:#f2f2f2">not tested</text>`);
+    if (isStage(v)) {
+      const sh = shapeOf(v);
+      const hullS = sh === "booster" ? "44,24 116,24 116,320 44,320" : "80,10 112,68 112,286 48,286 48,68";
+      const skirtS = sh === "booster" ? "44,320 116,320 112,356 48,356" : "48,286 112,286 108,332 52,332";
+      const fins = sh === "booster"
+        ? `<rect x="26" y="34" width="18" height="12" fill="#3a424d" stroke="${stroke("land")}" stroke-width="1.3"/><rect x="116" y="34" width="18" height="12" fill="#3a424d" stroke="${stroke("land")}" stroke-width="1.3"/>`
+        : `<polygon points="48,66 16,96 48,112" fill="#2a2a2a" stroke="#c8c8c8" stroke-width="1.2"/><polygon points="112,66 144,96 112,112" fill="#2a2a2a" stroke="#c8c8c8" stroke-width="1.2"/><polygon points="48,236 14,286 48,286" fill="#2a2a2a" stroke="${stroke("land")}" stroke-width="1.3"/><polygon points="112,236 146,286 112,286" fill="#2a2a2a" stroke="${stroke("land")}" stroke-width="1.3"/>`;
+      const bells = sh === "booster"
+        ? `<polygon points="48,356 112,356 118,396 42,396" fill="#18120e" stroke="${stroke("thrust")}" stroke-width="1.6"/><text class="tag sm" text-anchor="middle" x="80" y="382" fill="#c4a15a">×33</text>`
+        : `<polygon points="50,332 110,332 116,388 44,388" fill="#18120e" stroke="${stroke("thrust")}" stroke-width="1.6"/><text class="tag sm" text-anchor="middle" x="80" y="366" fill="#c4a15a">×6</text>`;
+      return `<svg class="ship" viewBox="0 0 160 420" role="img" aria-label="${esc(`${v.name}, ${sh === "booster" ? "33-Raptor Super Heavy booster" : "6-Raptor Ship"}`)}">
+        <defs><clipPath id="clip-stage"><polygon points="${hullS}"/></clipPath></defs>
+        ${fins}
+        <polygon points="${hullS}" fill="#141414"/>
+        <polygon points="${skirtS}" fill="#0c0c0c"/>
+        ${lifeRect("clip-stage", 44, 72, 24, 320, "tank", "0.55")}
+        <rect x="54" y="88" width="52" height="84" rx="7" fill="none" stroke="#f2f2f2" stroke-opacity="0.55"/>
+        <text class="tag sm" text-anchor="middle" x="80" y="136" fill="#f2f2f2" fill-opacity="0.7">LOX</text>
+        <rect x="54" y="186" width="52" height="84" rx="7" fill="none" stroke="#f2f2f2" stroke-opacity="0.55"/>
+        <text class="tag sm" text-anchor="middle" x="80" y="234" fill="#f2f2f2" fill-opacity="0.7">CH4</text>
+        <polygon points="${hullS}" fill="none" stroke="${stroke("tank")}" stroke-width="1.6"/>
+        <polygon points="${skirtS}" fill="none" stroke="${stroke("leak")}" stroke-width="1.6"/>
+        ${bells}
+        ${cutTag("tank", 80, 174)}
+        ${cutTag("leak", 80, sh === "booster" ? 344 : 316)}
+      </svg>`;
+    }
     const nose = isNose(v);
     if (nose) {
       const hullN = "80,10 112,72 112,268 48,268 48,72";
@@ -6845,9 +7624,11 @@
 
   // One row per system: Now, Best refurb, and Gate in units, then the margin and the bay buttons.
   function partRowHtml(v, key, inBay, meters, compact) {
+    const stage = isStage(v);
+    const sh = shapeOf(v);
     const shorts = knownShorts(v, meters);
     const short = shorts.indexOf(key) >= 0 || (key === "thrust" && shorts.indexOf("life") >= 0);
-    const hot = short || v.refurbPart === key || v.refurbPart === `check:${key}` || v.refurbPart === `shop:${key}`;
+    const hot = short || v.refurbPart === key || v.refurbPart === `check:${key}` || v.refurbPart === `shop:${key}` || v.refurbPart === `kit:${key}` || v.refurbPart === `strip:${key}`;
     const busy = !!(v.refurbPart || bayPartBusy(v.id, bayTypeFor(v)) || v.status !== "in_bay");
     const notes = [];
     if (!compact) {
@@ -6857,39 +7638,69 @@
       if (openGates(v, meters).indexOf(key) >= 0) notes.push({ text: openWords(v, key) });
       if (short) notes.push({ text: shortResult(v, shorts.indexOf(key) >= 0 ? key : "life", meters), short: true });
       const dead = noRepairWords(v, key, meters);
-      if (dead && shorts.indexOf(key) >= 0) notes.push({ text: `${dead} Retire ${v.name}.`, short: true });
+      if (dead && shorts.indexOf(key) >= 0) {
+        const kitHint = stage && canInstallKit(v, key) ? ` Install ${MASS_KITS[key].name} (+Mass) or retire ${v.name}.` : ` Retire ${v.name}.`;
+        notes.push({ text: `${dead}${kitHint}`, short: true });
+      }
+    } else {
+      if (short) notes.push({ text: shortResult(v, shorts.indexOf(key) >= 0 ? key : "life", meters), short: true });
+      else if (openGates(v, meters).indexOf(key) >= 0) notes.push({ text: "Band crosses gate. Check or shop refurb narrows risk." });
+      const dead = noRepairWords(v, key, meters);
+      if (dead && shorts.indexOf(key) >= 0) {
+        const kitHint = stage && canInstallKit(v, key) ? ` Install ${MASS_KITS[key].name} (+Mass) or retire ${v.name}.` : ` Retire ${v.name}.`;
+        notes.push({ text: `${dead}${kitHint}`, short: true });
+      }
     }
     let buttons = "";
     if (inBay) {
       if (checkOpen(v, key)) {
         const n = (sysOf(v, key).checks || 0) + 1;
-        buttons += `<button type="button" class="sbtn" id="btn-check-${key}" title="The ${checkName(key)} takes ${dayCount(TUNING.CHECK_DAYS)} and costs ${TUNING.CHECK_COST} money. Check ${n} of 2." aria-label="${checkName(key)}"${busy ? " disabled" : ""}>Check</button>`;
+        buttons += `<button type="button" class="sbtn" id="btn-check-${key}" title="The ${checkName(key, v)} takes ${dayCount(TUNING.CHECK_DAYS)} and costs ${TUNING.CHECK_COST} money. Check ${n} of 2." aria-label="${checkName(key, v)}"${busy ? " disabled" : ""}>Check</button>`;
       }
       const isDmg = partFixAllowed(v, key);
-      const isShop = !isDmg && shopRefurbAllowed(v, key);
+      const isShop = !needsHeavyRefurb(v, key) && shopRefurbAllowed(v, key);
       if (isShop) {
-        const sCost = SYS[key].refurbCost;
-        const sDays = shopRefurbDays(key);
+        const sCost = specFor(sh, key).refurbCost;
+        const sDays = shopRefurbDays(key, sh);
         const poor = G.money < sCost;
         const off = busy || poor;
         const title = `Shop refurb brings this build to the factory card and adds +3 data. Costs ${sCost} money and ${dayCount(sDays)}.`;
-        if (!compact) notes.push({ text: `Improves build + data (${sCost} money, ${dayCount(sDays)}).` });
-        buttons += `<button type="button" class="sbtn shop-refurb" id="btn-part-${key}" title="${esc(title)}" aria-label="Shop refurb ${esc(partName(key))}"${off ? " disabled" : ""}>Refurb (${sCost})</button>`;
+        notes.push({ text: `Shop refurb: +3 data (${sCost} money, ${dayCount(sDays)}).` });
+        buttons += `<button type="button" class="sbtn shop-refurb" id="btn-part-${key}" title="${esc(title)}" aria-label="Shop refurb ${esc(partLabelFor(v, key))}"${off ? " disabled" : ""}>Refurb (${sCost})</button>`;
       } else {
         const days = repairDays(key);
         const cost = key === "thrust" ? `${TUNING.ENGINE_REFURB_COST} steel` : "no steel";
         const when = days == null ? daySpan(TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX) : dayCount(days);
-        const off = busy || !isDmg;
-        const title = isDmg ? `The ${repairName(key)} takes ${when} and ${cost}.` : `No damage to repair. Run a Check first to see if shop refurb is needed.`;
-        buttons += `<button type="button" class="sbtn" id="btn-part-${key}" title="${esc(title)}" aria-label="${esc(repairName(key))}"${off ? " disabled" : ""}>${key === "thrust" ? "Refurb" : "Repair"}</button>`;
+        const poorSteel = key === "thrust" && isDmg && G.steel < TUNING.ENGINE_REFURB_COST;
+        const off = busy || !isDmg || poorSteel;
+        const title = isDmg ? `The ${repairName(key, v)} takes ${when} and ${cost}.` : `No damage to repair. Run a Check first to see if shop refurb is needed.`;
+        const btnTxt = poorSteel ? `Need ${TUNING.ENGINE_REFURB_COST} steel` : (key === "thrust" ? "Refurb" : "Repair");
+        buttons += `<button type="button" class="sbtn" id="btn-part-${key}" title="${esc(title)}" aria-label="${esc(repairName(key, v))}"${off ? " disabled" : ""}>${btnTxt}</button>`;
+      }
+      if (stage && MASS_KITS[key]) {
+        const kits = ensureMassKits(v);
+        const k = MASS_KITS[key];
+        const addT = (kitMassFor(v, key) / 1000).toFixed(1);
+        if (kits[key]) {
+          buttons += `<button type="button" class="sbtn kit-on" id="btn-strip-${key}" title="Strip ${esc(k.name)} (−${addT} t dry mass, ${dayCount(k.days)}, 0 steel)."${busy ? " disabled" : ""}>Strip</button>`;
+        } else {
+          const roomOk = canInstallKit(v, key);
+          const steelOk = G.steel >= k.steel;
+          const off = busy || !roomOk || !steelOk;
+          const sign = k.delta > 0 ? `+${k.delta}` : `${k.delta}`;
+          const lbl = !roomOk ? "Max mass" : !steelOk ? `Need ${k.steel} st` : `+Mass`;
+          buttons += `<button type="button" class="sbtn" id="btn-kit-${key}" title="Install ${esc(k.name)}: ${sign} ${sysUnit(key)}, +${addT} t dry mass (${k.steel} steel, ${dayCount(k.days)})."${off ? " disabled" : ""}>${lbl}</button>`;
+        }
       }
     }
     const now = cellText(key, knownNow(v, key));
     const reach = reachCell(v, key);
     const words = (t) => /^(Not tested|No damage|No gate|Not yet measured)$/.test(t);
     const untestedLabel = SYS[key].flightOnly ? "Not yet measured" : "Not tested";
-    const partLabel = inBay && checkOpen(v, key) ? `${esc(partName(key))}<span>Check ${(sysOf(v, key).checks || 0) + 1} of 2</span>` : esc(partName(key));
-    const gateTxt = key === "relight" ? `< ${fmtSys("relight", TUNING.RELIGHT_GATE)} s (2/3)` : gateCell(v, key, meters);
+    const pName = partLabelFor(v, key);
+    const kitTag = stage && ensureMassKits(v)[key] ? ` (+${(kitMassFor(v, key) / 1000).toFixed(1)}t)` : "";
+    const partLabel = inBay && checkOpen(v, key) ? `${esc(pName)}<span>Check ${(sysOf(v, key).checks || 0) + 1} of 2${esc(kitTag)}</span>` : `${esc(pName)}${kitTag ? `<span>${esc(kitTag.trim())}</span>` : ""}`;
+    const gateTxt = key === "relight" ? `< ${fmtSys("relight", TUNING.RELIGHT_GATE)} s (2/3)` : (stage && key === "land" ? `≥ ${fmtSys("land", gateFor(v, key, 0))} m/s` : gateCell(v, key, meters));
     const main = `<tr class="${hot ? "hot" : ""}${notes.length ? " has-sub" : ""}"><td class="p">${partLabel}</td>`
       + `<td class="v${now ? (short && shorts.indexOf(key) >= 0 ? " short" : "") : " dim"}">${esc(now || untestedLabel)}</td>`
       + `<td class="v${words(reach) ? " dim" : ""}">${esc(reach)}</td>`
@@ -6921,6 +7732,11 @@
     } else if (k.lo != null) {
       bar = `<div class="meter"><i style="width:${pct(k.lo).toFixed(1)}%;background:${view === "short" ? "#e10600" : "#f2f2f2"}"></i>${tick}</div>`;
     }
+    const notes = [];
+    if ((e.lifeS || 0) < 18) notes.push({ text: "Under 18 s life; refurb before 10 km flight.", short: true });
+    if ((e.burns || 0) <= 0) notes.push({ text: "0 relight burns left; refurb before 10 km flight.", short: true });
+    if (view === "short") notes.push({ text: `Below ${gate} kN target; lowers lift-off odds.`, short: true });
+    else if (view === "open") notes.push({ text: `Band crosses ${gate} kN target.` });
     let buttons = "";
     if (inBay) {
       if (checkOpen(v, key)) {
@@ -6928,28 +7744,34 @@
         buttons += `<button type="button" class="sbtn" id="btn-check-${key}" title="Inspect Raptor ${idx + 1} (${dayCount(TUNING.CHECK_DAYS)}, ${TUNING.CHECK_COST} money). Check ${n} of 2."${busy ? " disabled" : ""}>Check</button>`;
       }
       const isDmg = partFixAllowed(v, key);
-      const isShop = !isDmg && shopRefurbAllowed(v, key);
+      const isShop = !needsHeavyRefurb(v, key) && shopRefurbAllowed(v, key);
       if (isShop) {
         const sCost = SYS.thrust.refurbCost;
         const sDays = shopRefurbDays(key);
+        notes.push({ text: `Shop refurb: +3 data (${sCost} money, ${dayCount(sDays)}).` });
         buttons += `<button type="button" class="sbtn shop-refurb" id="btn-part-${key}" title="Shop refurb Raptor ${idx + 1} (${sCost} money, ${dayCount(sDays)}, +3 data)."${busy || G.money < sCost ? " disabled" : ""}>Refurb (${sCost})</button>`;
       } else {
         const days = repairDays(key);
-        const off = busy || !isDmg || G.steel < TUNING.NOSE_ENGINE_REFURB_COST;
-        buttons += `<button type="button" class="sbtn" id="btn-part-${key}" title="Refurb Raptor ${idx + 1} (${TUNING.NOSE_ENGINE_REFURB_COST} steel, ${dayCount(days)}). Restores 180 s life and 3 burns."${off ? " disabled" : ""}>Refurb</button>`;
+        const poorSteel = isDmg && G.steel < TUNING.NOSE_ENGINE_REFURB_COST;
+        const off = busy || !isDmg || poorSteel;
+        const btnTxt = poorSteel ? `Need ${TUNING.NOSE_ENGINE_REFURB_COST} steel` : "Refurb";
+        buttons += `<button type="button" class="sbtn" id="btn-part-${key}" title="Refurb Raptor ${idx + 1} (${TUNING.NOSE_ENGINE_REFURB_COST} steel, ${dayCount(days)}). Restores 180 s life and 3 burns."${off ? " disabled" : ""}>${btnTxt}</button>`;
       }
     }
     const label = inBay && checkOpen(v, key) ? `Raptor ${idx + 1}<span>Check ${(e.checks || 0) + 1}/2</span>` : `Raptor ${idx + 1}`;
-    return `<tr class="${hot ? "hot" : ""}"><td class="p">${label}</td>`
+    const main = `<tr class="${hot ? "hot" : ""}${notes.length ? " has-sub" : ""}"><td class="p">${label}</td>`
       + `<td class="v${nowTxt ? (short ? " short" : "") : " dim"}">${esc(nowTxt ? `${nowTxt} kN` : "Not tested")} <small style="color:#9a9a9a;font-weight:400">${lifeTxt}</small></td>`
       + `<td class="v dim">${(e.dmg || 0) > 0 ? esc(`${spanText("thrust", engKnownReach(e))} kN`) : "No damage"}</td>`
       + `<td class="v">≥ ${gate} kN</td><td class="b">${bar}</td><td class="k">${buttons}</td></tr>`;
+    if (!notes.length) return main;
+    const sub = notes.map((n) => `<span class="c${n.short ? " short" : ""}">${esc(n.text)}</span>`).join(" ");
+    return `${main}<tr class="sub${hot ? " hot" : ""}"><td class="p"></td><td class="s" colspan="5">${sub}</td></tr>`;
   }
 
   function partsTableHtml(v) {
     const inBay = v.status === "in_bay" || v.status === "refurb";
     const meters = gateMeters(v);
-    const head = meters >= 1000 ? `Gate at ${meters / 1000} km` : meters ? `Gate at ${meters} m` : "Gate";
+    const head = isStage(v) ? "Pass gate" : (meters >= 1000 ? `Gate at ${meters / 1000} km` : meters ? `Gate at ${meters} m` : "Gate");
     if (isNose(v)) {
       const rows = [
         partRowHtml(v, "tank", inBay, 10000, true),
@@ -6981,6 +7803,7 @@
       return;
     }
     const nose = isNose(v);
+    const stage = isStage(v);
     const scrapped = v.status === "destroyed";
     const engineJob = !scrapped && G.factoryJob && G.factoryJob.kind === "engine" && G.factoryJob.vehicleId === v.id ? G.factoryJob : null;
     const structureJob = !scrapped && G.factoryJob && G.factoryJob.kind === "structure" && G.factoryJob.vehicleId === v.id ? G.factoryJob : null;
@@ -6993,11 +7816,16 @@
     const empty = !scrapped && v.needsDetank
       ? `<div class="empty-row"><span>Empty the tanks<b>${Math.floor(G.ch4)}</b><small>kg CH4</small><b>${Math.floor(G.lox)}</b><small>kg LOX</small></span><button type="button" class="sbtn" id="btn-empty" title="Empty the tanks. The scrubbed load leaves the tanks." aria-label="Empty the tanks">Empty</button></div>`
       : "";
+    const massRow = stage && !scrapped
+      ? `<div class="mass-row"><span>Dry mass <b>${(stageDryMassKg(v) / 1000).toFixed(1)} / ${(stageMaxDryKg(v) / 1000).toFixed(0)} t</b> · Est. LEO reserve <b>${estLeoReserveT(v).toFixed(1)} t</b></span>${v.stagePassed ? `<span class="pass-tag">QUALIFIED</span>` : `<span>Step ${v.fireStep || 0}/${stageRungsFor(v).length}</span>`}</div>`
+      : "";
     let under = "";
     if (scrapped) {
       const stateLine = v.retired ? `${v.name} is retired.` : `${v.name} is scrap.`;
       const noteLine = v.endNote ? ` ${v.endNote}` : "";
       under += `<p class="wait">${esc(stateLine + noteLine)}</p>`;
+    } else if (stage) {
+      under += `<p class="wait">${isBooster(v) ? "Super Heavy uses a 33-Raptor 2 cluster. Use +Mass kits above to trade payload reserve for margin on this booster." : "Ship uses a 6-Raptor 2 cluster (3 sea-level, 3 vacuum). Use +Mass kits above to trade payload reserve for margin."}</p>`;
     } else if (nose) {
       under += `<p class="wait">Nose SNs fly three Raptor 1 engines (2 of 3 must relight for landing). Raptor 2 waits for full-scale stages.</p>`;
     } else if (engineJob) under += `<p class="wait">Raptor thrust · ${dayCount(engineJob.daysLeft)} left</p>`;
@@ -7025,20 +7853,21 @@
       ? ensureEngines(v).map((e) => e.burns || 0).join("/")
       : String(TUNING.ENGINE_RESTARTS);
     const shorts = scrapped ? [] : knownShorts(v, gateMeters(v));
-    const mStr = gateMeters(v) >= 1000 ? `${gateMeters(v) / 1000} km` : `${gateMeters(v)} m`;
-    const miss = shorts.length ? `<span class="miss">${esc(shorts[0] === "life" ? "Raptor life" : partName(shorts[0]))} is short for ${mStr}.</span>` : "";
+    const mStr = stage ? "qualification" : (gateMeters(v) >= 1000 ? `${gateMeters(v) / 1000} km` : `${gateMeters(v)} m`);
+    const miss = shorts.length ? `<span class="miss">${esc(shorts[0] === "life" ? "Raptor life" : partLabelFor(v, shorts[0]))} is short for ${mStr}.</span>` : "";
     if (!scrapped && shapeOf(v) === "hopper" && G.permit >= 150) under += `<p class="wait">A hopper cannot fly the 150 m hop. Only a tank SN flies it.</p>`;
     if (!scrapped && v.status === "in_bay") {
       const busyBay = !!(v.refurbPart || bayPartBusy(v.id, bayTypeFor(v)));
-      const retSteel = nose ? TUNING.NOSE_RETIRE_STEEL : TUNING.RETIRE_STEEL;
+      const retSteel = isBooster(v) ? TUNING.BOOSTER_RETIRE_STEEL : isShip(v) ? TUNING.SHIP_RETIRE_STEEL : nose ? TUNING.NOSE_RETIRE_STEEL : TUNING.RETIRE_STEEL;
       const retireCard = `<div class="up"><div class="l1">Retire ${esc(v.name)}<small>+${retSteel} steel</small></div>`
         + `<button type="button" class="sbtn" id="btn-retire" title="Retire frees the bay berth." aria-label="Retire">Retire</button>`
         + `<div class="l2">Frees the berth and returns a quarter of build steel.</div></div>`;
       const burstCard = `<div class="up"><div class="l1">Test to burst<small>${dayCount(TUNING.BURST_DAYS)} · 0 steel</small></div>`
         + `<button type="button" class="sbtn" id="btn-burst" title="Test to burst" aria-label="Test to burst"${busyBay ? " disabled" : ""}>Burst</button>`
-        + `<div class="l2">Reveals built tank pressure and scraps the SN.</div></div>`;
-      under += nose ? `<div class="up-pair">${retireCard}${burstCard}</div>` : (retireCard + burstCard);
+        + `<div class="l2">Reveals built tank pressure and scraps the vehicle.</div></div>`;
+      under += (nose || stage) ? `<div class="up-pair">${retireCard}${burstCard}</div>` : (retireCard + burstCard);
     }
+    const engMassTxt = isBooster(v) ? `${TUNING.ENGINE_2_MASS_KG}×33` : isShip(v) ? `${TUNING.ENGINE_2_MASS_KG}×6` : nose ? `${TUNING.ENGINE_MASS_KG}×3` : String(engineMassKg(v));
     const html = `<div class="top">
         <span class="nm">${esc(v.name)}</span><span class="place">${esc(placeLabel(v))}</span>${miss}
         <button type="button" id="rocket-close">Close</button>
@@ -7046,17 +7875,17 @@
       <div class="sheet-body">
         <div class="plate${v.status === "in_bay" || v.status === "refurb" ? "" : " look"}">
           ${rocketCutaway(v)}
-          <div>${loadRow}${empty}${partsTableHtml(v)}${under}</div>
+          <div>${massRow}${loadRow}${empty}${partsTableHtml(v)}${under}</div>
         </div>
       </div>
       <div class="strip">
-        <span>Dry mass<b>${nose ? TUNING.NOSE_DRY_KG : 102000} kg</b></span>
+        <span>Dry mass<b>${stageDryMassKg(v)} kg</b></span>
         ${dryHop ? `<span>Flight mass<b>${dryHop.flightKg} kg</b></span>` : ""}
         <span>Thrust<b>${esc(thrustLabel)}</b></span>
         <span>Specific impulse<b>${engineIspS(v)} s</b></span>
-        <span>Engine mass<b>${nose ? `${TUNING.ENGINE_MASS_KG}×3` : engineMassKg(v)} kg</b></span>
+        <span>Engine mass<b>${engMassTxt} kg</b></span>
         <span>Burns<b>${esc(burnsLabel)}</b></span>
-        <button type="button" class="wl" data-wiki="flight">Flight numbers in the wiki</button>
+        <button type="button" class="wl" data-wiki="${stage ? "stages" : "flight"}">${stage ? "Stage rules in the wiki" : "Flight numbers in the wiki"}</button>
       </div>`;
     sheet.classList.add("open");
     sheet.setAttribute("aria-hidden", "false");
@@ -7085,6 +7914,10 @@
       if (check) check.onclick = () => startBayCheck(v.id, key);
       const btn = panel.querySelector(`#btn-part-${key}`);
       if (btn) btn.onclick = () => startPartRefurb(v.id, key);
+      const kitBtn = panel.querySelector(`#btn-kit-${key}`);
+      if (kitBtn) kitBtn.onclick = () => startMassKit(v.id, key, false);
+      const stripBtn = panel.querySelector(`#btn-strip-${key}`);
+      if (stripBtn) stripBtn.onclick = () => startMassKit(v.id, key, true);
     });
     const retire = panel.querySelector("#btn-retire");
     if (retire) retire.onclick = () => retireVehicle(v.id);
@@ -7120,10 +7953,26 @@
       const marg = !over && (fc.wind + (fc.band || 0)) > lim;
       return `<div class="${over ? "bad" : marg ? "job" : "ok"}">${esc(txt)}</div>`;
     }).join("");
+    const jobTag = (x) => {
+      const p = x.refurbPart || "";
+      const tag = p.indexOf("check:") === 0 ? "Chk" : p.indexOf("shop:") === 0 ? "Shop" : p.indexOf("kit:") === 0 ? "Kit" : p.indexOf("strip:") === 0 ? "Strip" : p === "burst" ? "Burst" : "Fix";
+      const bt = bayTypeFor(x);
+      const bayPre = (buildingOfType("high_bay") || buildingOfType("booster_bay"))
+        ? (bt === "booster_bay" ? "MGB " : bt === "high_bay" ? "HB " : "MB ") : "";
+      return `${bayPre}${x.name} ${tag}`;
+    };
+    const factoryRow = G.factoryJob ? (`<div class="h">Factory</div>` + days.map((d) => {
+      const off = d - G.day;
+      if (off >= G.factoryJob.daysLeft) return `<div></div>`;
+      const lbl = G.factoryJob.kind === "rocket"
+        ? (off === G.factoryJob.daysLeft - 1 ? `${G.factoryJob.vehicleName || "SN"} done` : (G.factoryJob.vehicleName || "Build"))
+        : (G.factoryJob.kind === "engine" ? "Raptor 2" : "Lighten");
+      return `<div class="job">${esc(lbl)}</div>`;
+    }).join("")) : "";
     const bayRow = `<div class="h">Bay</div>` + days.map((d) => {
       const off = d - G.day;
-      const jobs = liveFleet().filter((x) => x.refurbPart && x.refurbLeft > off).map((x) => `${x.name}:${x.refurbPart.slice(0, 4)}`);
-      return `<div class="${jobs.length ? "job" : ""}">${esc(jobs.join(" ") || "")}</div>`;
+      const jobs = liveFleet().filter((x) => x.refurbPart && x.refurbLeft > off).map(jobTag);
+      return `<div class="${jobs.length ? "job" : ""}">${esc(jobs.join(" · ") || "")}</div>`;
     }).join("");
     const padRow = `<div class="h">Pad</div>` + days.map((d) => {
       const off = d - G.day;
@@ -7131,7 +7980,6 @@
       let txt = "";
       if (on && (on.status === "proof" || on.status === "tanking") && on.testLeft > off) txt = on.status === "proof" ? "Cryo" : "Tank";
       else if (on && on.status === "inspect" && on.inspectLeft > off) txt = "Review";
-      else if (G.factoryJob && G.factoryJob.daysLeft > off && off === G.factoryJob.daysLeft - 1) txt = `Build:${G.factoryJob.vehicleName || "SN"}`;
       return `<div class="${txt ? "job" : ""}">${esc(txt)}</div>`;
     }).join("");
     const rangeRow = `<div class="h">Range</div>` + days.map((d) => {
@@ -7140,15 +7988,19 @@
     }).join("");
     const flightRow = `<div class="h">Flight</div>` + days.map((d) => {
       if (!v) return `<div></div>`;
+      if (isStage(v)) return `<button type="button" class="day-pick shut" disabled>No hops</button>`;
       const picked = v.plannedDay === d;
       const blocked = standDownOn(d) || d < busyInfo.day;
       const label = picked ? `Planned` : blocked ? `Busy` : `Plan D${d}`;
       return `<button type="button" class="day-pick${picked ? " pick" : blocked ? " shut" : ""}" data-plan-day="${d}"${blocked ? " disabled" : ""}>${esc(label)}</button>`;
     }).join("");
+    const hdr = rangeHeaderState();
+    const goBlockedToday = standDownOn(G.day) || hdr.lamp === "closed";
 
     let note = `Pad wind limit: ${lim} kn. `;
-    if (standDownOn(G.day)) note += `Range stand-down active — opens Day ${G.standDownUntil}. `;
-    if (v && v.plannedDay) note += `${v.name} is planned for Day ${v.plannedDay}. Skip lands on planned flight day and pauses at the GO call.`;
+    if (standDownOn(G.day)) note += `Range stand-down active; opens Day ${G.standDownUntil}. `;
+    if (v && isStage(v)) note += `${v.name} does not hop. Use the calendar to track bay work, pad tests, and clear weather for static fires.`;
+    else if (v && v.plannedDay) note += `${v.name} is planned for Day ${v.plannedDay}. Skip lands on planned flight day and pauses at the GO call.`;
     else if (v) note += `Click any open day in the Flight row to plan ${v.name}. Forecast error shrinks as the day gets closer (±6 → ±4 → ±3 → ±2 kn).`;
     else note += `Build an SN at Starfactory to schedule flights.`;
 
@@ -7159,9 +8011,9 @@
       <div class="plan-bar">
         <label>Vehicle <select id="plan-veh">${selOpts}</select></label>
         ${v && v.plannedDay ? `<button type="button" class="sbtn" id="plan-clear">Clear plan (Day ${v.plannedDay})</button>` : ""}
-        ${v && v.status === "ready" ? `<button type="button" class="sbtn shop-refurb" id="plan-go-now">Open GO call today</button>` : ""}
+        ${v && v.status === "ready" && !isStage(v) ? `<button type="button" class="sbtn shop-refurb" id="plan-go-now"${goBlockedToday ? ` disabled title="${esc(hdr.title)}"` : ""}>Open GO call today</button>` : ""}
       </div>
-      <div class="plan-cal">${headRow}${windRow}${bayRow}${padRow}${rangeRow}${flightRow}</div>
+      <div class="plan-cal">${headRow}${windRow}${factoryRow}${bayRow}${padRow}${rangeRow}${flightRow}</div>
       <div class="plan-note${standDownOn(G.day) ? " warn" : ""}">${esc(note)}</div>`;
 
     sheet.classList.add("open");
@@ -7211,6 +8063,7 @@
     const mLabel = call.meters >= 1000 ? `${call.meters / 1000} km` : `${call.meters} m`;
     const windTxt = fc.storm ? `Storm (${fc.wind} kn)` : (fc.exact ? `${fc.wind} kn (exact)` : `${fc.wind} ±${fc.band} kn`);
     const tankShort = G.ch4 + 0.5 < load.ch4 || G.lox + 0.5 < load.lox || loadRoom(v, load.ch4, load.lox).length > 0;
+    const stormLock = !!(fc.storm || wProb <= 0);
     const wCls = wPct < 60 ? "low" : wPct < 85 ? "mid" : "";
     const hCls = chanceTone(hCh.lo);
 
@@ -7228,20 +8081,16 @@
         <div class="go-stat"><b class="${wCls}">${wPct}%</b><span>Wind under ${lim} kn at T-0</span></div>
         <div class="go-stat"><b class="${hCls}">${chanceLabel(hCh.lo, hCh.hi)}</b><span>To land soft · if it flies</span></div>
       </div>
+      ${stormLock ? `<div class="plan-note warn">Wind is over the pad limit (0% GO odds). Scrub to the next open day.</div>` : ""}
       ${tankShort ? `<div class="plan-note warn">Ground or rocket tanks cannot hold ${load.ch4} kg CH4 / ${load.lox} kg LOX. Load tanks or Scrub.</div>` : ""}
       <div class="go-acts">
-        <button type="button" class="go-yes" id="btn-go-yes"${tankShort ? " disabled" : ""}>GO · load and count down</button>
+        <button type="button" class="go-yes" id="btn-go-yes"${tankShort || stormLock ? " disabled" : ""}>GO · load and count down</button>
         <button type="button" id="btn-go-scrub">Scrub · next open day</button>
       </div>`;
 
     sheet.classList.add("open");
     sheet.setAttribute("aria-hidden", "false");
-    panel.querySelector("#go-close").onclick = () => {
-      const prev = !!call.prevPaused;
-      G.goCall = null;
-      G.paused = prev;
-      renderChrome();
-    };
+    panel.querySelector("#go-close").onclick = () => holdGoCall();
     const yes = panel.querySelector("#btn-go-yes");
     if (yes) yes.onclick = () => resolveGoCall(true);
     const sc = panel.querySelector("#btn-go-scrub");
@@ -7288,9 +8137,12 @@
     mega_bay: { name: "Mid Bay", cost: 50, line: "One hall on its own plot.",
       gx: 12, gy: 2, pw: 10, ph: 12,
       buildings: [{ type: "mega_bay", gx: 15, gy: 6 }] },
-    high_bay: { name: "High Bay", cost: 60, line: "Tall hall for 10 km nose SNs.", requiresTank: true,
+    high_bay: { name: "High Bay", cost: 60, line: "Tall hall for 10 km nose SNs and Ships.", requiresTank: true,
       gx: 22, gy: 2, pw: 7, ph: 12,
       buildings: [{ type: "high_bay", gx: 24, gy: 6 }] },
+    booster_bay: { name: "Mega Bay", cost: 90, line: "Wide hall for 33-engine SH boosters.", requiresNose: true,
+      gx: 14, gy: 14, pw: 9, ph: 8,
+      buildings: [{ type: "booster_bay", gx: 16, gy: 16 }] },
     pad_orbital: { name: "Orbital Pad", cost: 40, line: "One pad on its own plot.",
       gx: 29, gy: 3, pw: 10, ph: 9,
       buildings: [{ type: "pad_orbital", gx: 35, gy: 6 }] },
@@ -7565,9 +8417,27 @@
     const x0 = b.gx * CELL, y0 = b.gy * CELL;
     const w = d.footprint.w * CELL, h = d.footprint.h * CELL;
     if (edge === "east") return [x0 + w, y0 + h / 2];
+    if (edge === "north") return [x0 + w / 2, y0];
     return [x0, y0 + h / 2];
   }
+  function spineJunction() {
+    return [21.5 * CELL, 7.0 * CELL];
+  }
+  function megaBaySpur(mega) {
+    const start = edgePoint(mega, "north");
+    const junc = spineJunction();
+    const corridorY = 13.5 * CELL;
+    return [start, [start[0], corridorY], [junc[0], corridorY], junc];
+  }
   function yardSegment(fromB, toB) {
+    if (fromB.type === "booster_bay" || toB.type === "booster_bay") {
+      const mega = fromB.type === "booster_bay" ? fromB : toB;
+      const other = mega === fromB ? toB : fromB;
+      const target = edgePoint(other, other.gx < mega.gx ? "east" : "west");
+      const pts = smoothRoad(megaBaySpur(mega).concat([target])).map((p) => ({ x: p[0], y: p[1] }));
+      if (mega !== fromB) pts.reverse();
+      return pts;
+    }
     const order = ["starfactory", "mega_bay", "high_bay", "pad_orbital"];
     const left = order.indexOf(fromB.type) <= order.indexOf(toB.type) ? fromB : toB;
     const right = left === fromB ? toB : fromB;
@@ -7581,11 +8451,15 @@
   }
   function drawSiteRoad() {
     const placed = ["starfactory", "mega_bay", "high_bay", "pad_orbital"].map((t) => buildingOfType(t)).filter(Boolean);
-    if (placed.length < 2) return;
+    const mega = buildingOfType("booster_bay");
+    if (placed.length + (mega ? 1 : 0) < 2) return;
     const metersX = 111320 * Math.cos(PAD_LAT * Math.PI / 180) * (GEO_E - GEO_W) / (MAP_W * CELL);
     const segs = [];
     for (let i = 0; i < placed.length - 1; i++) {
       segs.push(yardSegment(placed[i], placed[i + 1]).map((p) => [p.x, p.y]));
+    }
+    if (mega && placed.length) {
+      segs.push(smoothRoad(megaBaySpur(mega)));
     }
     function stroke(widthM, color) {
       ctx.strokeStyle = color;
@@ -7872,6 +8746,7 @@
     let top = "#8c4536", front = "#6d382c";
     if (def.id === "mega_bay") { top = "#3e5560"; front = "#2c3e46"; }
     if (def.id === "high_bay") { top = "#2e4664"; front = "#1e2f44"; }
+    if (def.id === "booster_bay") { top = "#28364a"; front = "#1a2433"; }
     if (def.id === "pad_orbital") { top = "#8a8680"; front = "#5c5148"; }
     if (mode === "ok") { top = "rgba(140,180,100,0.45)"; front = "rgba(100,140,70,0.45)"; }
     if (mode === "bad") { top = "rgba(180,80,70,0.45)"; front = "rgba(140,50,45,0.45)"; }
@@ -7885,17 +8760,18 @@
       const oh = level >= 2 ? 22 : 14;
       ctx.fillStyle = "#c0c0c8";
       ctx.fillRect(x + w / 2 - 7, y + h - depth - th - 4 - oh, 14, oh);
-    } else if (onScreen > 36 && (def.id === "mega_bay" || def.id === "high_bay")) {
+    } else if (onScreen > 36 && (def.id === "mega_bay" || def.id === "high_bay" || def.id === "booster_bay")) {
       const bayObj = buildingOfType(def.id);
       ctx.fillStyle = "#3a3028";
       const doors = bayCapacity(bayObj);
+      const dh = def.id === "booster_bay" ? 44 : def.id === "high_bay" ? 34 : 28;
       for (let i = 0; i < doors; i++) {
-        ctx.fillRect(x + 12 + i * (w / (doors + 0.4)), y + h - depth - (def.id === "high_bay" ? 36 : 30), w / (doors + 1.5), def.id === "high_bay" ? 34 : 28);
+        ctx.fillRect(x + 12 + i * (w / (doors + 0.4)), y + h - depth - dh - 2, w / (doors + 1.5), dh);
       }
-      if (def.id === "high_bay") {
+      if (def.id === "high_bay" || def.id === "booster_bay") {
         // Tall crane gantry bar across roof
         ctx.fillStyle = "#c4a15a";
-        ctx.fillRect(x + 6, y + 18, w - 12, 4);
+        ctx.fillRect(x + 6, y + 18, w - 12, def.id === "booster_bay" ? 6 : 4);
       }
       const n = bayLoad(bayObj);
       for (let i = 0; i < doors; i++) {
@@ -7921,7 +8797,7 @@
     }
     if (label && mode !== "ok" && mode !== "bad" && metersPerPx() < 600 && onScreen > 22) {
       let tag = def.short + (level > 1 ? " L" + level : "");
-      if (def.id === "mega_bay" || def.id === "high_bay") { const bo = buildingOfType(def.id); tag += ` ${bayLoad(bo)}/${bayCapacity(bo)}`; }
+      if (def.id === "mega_bay" || def.id === "high_bay" || def.id === "booster_bay") { const bo = buildingOfType(def.id); tag += ` ${bayLoad(bo)}/${bayCapacity(bo)}`; }
       ctx.font = "bold 11px system-ui";
       const tw = ctx.measureText(tag).width;
       ctx.fillStyle = "rgba(255,248,220,0.92)";
@@ -7988,12 +8864,14 @@
   }
 
   function drawRocketBody(x, y, color, engines, scale, angle, lengthScale, shape) {
-    const nose = shape === "nose";
+    const booster = shape === "booster";
+    const ship = shape === "ship";
+    const nose = shape === "nose" || ship;
     const tank = shape === "tank";
     const s = scale || 1;
     const grow = lengthScale == null ? 1 : lengthScale;
-    const len = (nose ? 46 : tank ? 40 : 28) * s * grow;
-    const thick = (engines === 9 ? 11 : (tank || nose) ? 14 : 7) * s;
+    const len = (booster ? 58 : ship ? 50 : nose ? 46 : tank ? 40 : 28) * s * grow;
+    const thick = (engines === 9 ? 11 : (tank || nose || booster) ? 14 : 7) * s;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
@@ -8007,6 +8885,9 @@
       ctx.lineTo(len - 6 * s, thick * 0.78);
       ctx.closePath();
       ctx.fill();
+    } else if (booster && grow > 0.35) {
+      ctx.fillStyle = "#3a424d";
+      ctx.fillRect(len, -thick / 2, 4 * s, thick);
     } else if (grow > 0.35) {
       ctx.beginPath();
       ctx.moveTo(len, -thick / 2);
@@ -8023,7 +8904,10 @@
     ctx.lineTo(0, thick * 0.22);
     ctx.closePath();
     ctx.fill();
-    if (nose && grow > 0.4) {
+    if (booster && grow > 0.4) {
+      ctx.fillStyle = "#485260";
+      ctx.fillRect(len - 8 * s, -thick * 1.15, 6 * s, thick * 2.3);
+    } else if (nose && grow > 0.4) {
       ctx.fillStyle = "#2b2f36";
       ctx.fillRect(len * 0.72, -thick * 0.95, 7 * s, thick * 1.9);
       ctx.fillRect(2 * s, -thick * 1.05, 10 * s, thick * 2.1);
@@ -8113,24 +8997,51 @@
     ctx.lineTo(w * (tank ? 0.62 : 1), leg);
     ctx.stroke();
     ctx.fillStyle = "#2a2a30";
-    ctx.beginPath();
-    ctx.moveTo(-w * 0.22, 0);
-    ctx.lineTo(w * 0.22, 0);
-    ctx.lineTo(w * 0.46, h * 0.38);
-    ctx.lineTo(-w * 0.46, h * 0.38);
-    ctx.closePath();
-    ctx.fill();
-    if (hopFlameOn(m)) {
-      const load = hopLoad(m.meters);
-      const weight = load ? load.flightKg * FLIGHT_G / 1000 : TUNING.ENGINE_THRUST_KN;
-      const used = Math.min(engineNowKn(v), weight);
-      const reach = (36 * used / TUNING.ENGINE_THRUST_KN) / Math.max(0.2, G.cam.zoom);
-      ctx.fillStyle = "rgba(255,140,40,0.9)";
+    if (nose) {
+      const offs = [-w * 0.28, 0, w * 0.28];
+      for (const ox of offs) {
+        ctx.beginPath();
+        ctx.moveTo(ox - w * 0.11, 0);
+        ctx.lineTo(ox + w * 0.11, 0);
+        ctx.lineTo(ox + w * 0.16, h * 0.24);
+        ctx.lineTo(ox - w * 0.16, h * 0.24);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (hopFlameOn(m)) {
+        const litFlags = m.kind === "land" && m.outcome && Array.isArray(m.outcome.relitFlags)
+          ? m.outcome.relitFlags : [true, true, true];
+        const reach = 38 / Math.max(0.2, G.cam.zoom);
+        ctx.fillStyle = "rgba(255,140,40,0.92)";
+        offs.forEach((ox, idx) => {
+          if (!litFlags[idx]) return;
+          ctx.beginPath();
+          ctx.moveTo(ox - 2.2 / G.cam.zoom, h * 0.24);
+          ctx.lineTo(ox, h * 0.24 + reach);
+          ctx.lineTo(ox + 2.2 / G.cam.zoom, h * 0.24);
+          ctx.fill();
+        });
+      }
+    } else {
       ctx.beginPath();
-      ctx.moveTo(-3 / G.cam.zoom, h * 0.38);
-      ctx.lineTo(0, h * 0.38 + reach);
-      ctx.lineTo(3 / G.cam.zoom, h * 0.38);
+      ctx.moveTo(-w * 0.22, 0);
+      ctx.lineTo(w * 0.22, 0);
+      ctx.lineTo(w * 0.46, h * 0.38);
+      ctx.lineTo(-w * 0.46, h * 0.38);
+      ctx.closePath();
       ctx.fill();
+      if (hopFlameOn(m)) {
+        const load = hopLoad(m.meters);
+        const weight = load ? load.flightKg * FLIGHT_G / 1000 : TUNING.ENGINE_THRUST_KN;
+        const used = Math.min(engineNowKn(v), weight);
+        const reach = (36 * used / TUNING.ENGINE_THRUST_KN) / Math.max(0.2, G.cam.zoom);
+        ctx.fillStyle = "rgba(255,140,40,0.9)";
+        ctx.beginPath();
+        ctx.moveTo(-3 / G.cam.zoom, h * 0.38);
+        ctx.lineTo(0, h * 0.38 + reach);
+        ctx.lineTo(3 / G.cam.zoom, h * 0.38);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -8352,6 +9263,7 @@
       const ask = document.getElementById("restart-ask");
       if (ask && ask.classList.contains("open")) { closeRestartAsk(); return; }
       if (motionKind("fire")) { finishFire(); return; }
+      if (G.goCall) { holdGoCall(); return; }
       if (G.plannerSheet) { G.plannerSheet = false; renderPlanner(); return; }
       if (G.wikiSheet) { G.wikiSheet = false; renderWiki(); return; }
       if (G.fleetSheet) { G.fleetSheet = false; renderFleetList(); return; }
@@ -8467,15 +9379,16 @@
     if (raw.sys && typeof raw.sys === "object") {
       for (const key of keys) {
         const s = raw.sys[key] && typeof raw.sys[key] === "object" ? raw.sys[key] : {};
+        const defStart = specFor(raw.shape, key).start;
         out[key] = {
-          rating: finite(s.rating, SYS[key].start),
+          rating: finite(s.rating, defStart),
           fat: Math.max(0, finite(s.fat, 0)),
           dmg: Math.max(0, finite(s.dmg, 0)),
           lo: optNum(s.lo),
           hi: optNum(s.hi),
           checks: clamp(Math.round(finite(s.checks, 0)), 0, 2),
-          buildMin: optNum(s.buildMin) != null ? optNum(s.buildMin) : finite(s.rating, SYS[key].start),
-          buildMax: optNum(s.buildMax) != null ? optNum(s.buildMax) : finite(s.rating, SYS[key].start),
+          buildMin: optNum(s.buildMin) != null ? optNum(s.buildMin) : finite(s.rating, defStart),
+          buildMax: optNum(s.buildMax) != null ? optNum(s.buildMax) : finite(s.rating, defStart),
           shopRefurbed: !!s.shopRefurbed,
         };
       }
@@ -8505,7 +9418,7 @@
     const map = { stage: "tank", fitting: "leak", engine: "thrust", check: "check:tank" };
     if (!part) return null;
     if (map[part]) return map[part];
-    if (ALL_SYS_KEYS.indexOf(part) >= 0 || part === "burst" || /^(?:check:|shop:)?(?:tank|leak|thrust|land|header|relight|e[0-2])$/.test(part)) return part;
+    if (ALL_SYS_KEYS.indexOf(part) >= 0 || part === "burst" || /^(?:check:|shop:|kit:|strip:)?(?:tank|leak|thrust|land|header|relight|e[0-2])$/.test(part)) return part;
     return null;
   }
   // Old names were "SN 3" and "Starhopper 2". They become SN3, and a landed hopper keeps its title.
@@ -8568,6 +9481,10 @@
       testLeft: v.testLeft || 0,
       engineLifeS: v.engineLifeS,
       engines: enginesSave(v),
+      massKits: isStage(v) ? Object.assign({}, ensureMassKits(v)) : null,
+      fireStep: Math.max(0, Math.round(v.fireStep || 0)),
+      selectedRung: Math.max(1, Math.round(v.selectedRung || 1)),
+      stagePassed: !!v.stagePassed,
       sys: sysSave(v),
       titled: !!v.titled,
       retired: !!v.retired,
@@ -8577,7 +9494,7 @@
       refurbPart: v.refurbPart || null,
       refurbLeft: v.refurbLeft || 0,
       inspectLeft: v.inspectLeft || 0,
-      inspectKind: v.inspectKind === "hop" ? "hop" : null,
+      inspectKind: (v.inspectKind === "hop" || v.inspectKind === "stage_step" || v.inspectKind === "stage_pass") ? v.inspectKind : null,
       hops: Math.max(0, Math.round(v.hops || 0)),
       hopMeters: storedHopMeters(v.name, v.hopMeters),
       plannedDay: v.plannedDay ? Math.round(v.plannedDay) : null,
@@ -8618,7 +9535,7 @@
     if (job.rocketId) out.rocketId = job.rocketId;
     if (job.vehicleId != null) out.vehicleId = job.vehicleId;
     if (job.vehicleName) out.vehicleName = String(job.vehicleName);
-    if (job.shape === "tank" || job.shape === "hopper" || job.shape === "nose") out.shape = job.shape;
+    if (job.shape === "tank" || job.shape === "hopper" || job.shape === "nose" || job.shape === "ship" || job.shape === "booster") out.shape = job.shape;
     return out;
   }
   function savePayload() {
@@ -8651,8 +9568,15 @@
       seed: wholeSeed(G.seed) ? G.seed : null,
       card: Object.assign({}, ensureCard()),
       noseCard: G.noseCard ? Object.assign({}, ensureNoseCard()) : null,
+      shipCard: G.shipCard ? Object.assign({}, ensureShipCard()) : null,
+      boosterCard: G.boosterCard ? Object.assign({}, ensureBoosterCard()) : null,
+      shipMfg: G.shipMfg ? Object.assign({}, ensureStageMfg("ship")) : null,
+      boosterMfg: G.boosterMfg ? Object.assign({}, ensureStageMfg("booster")) : null,
       tankLanded: !!G.tankLanded,
       noseLanded: !!G.noseLanded,
+      shipPassed: !!G.shipPassed,
+      boosterPassed: !!G.boosterPassed,
+      buildLine: G.buildLine === "booster" ? "booster" : "ship",
       standDownUntil: Math.max(0, Math.round(G.standDownUntil || 0)),
       windRevealedDay: Math.max(0, Math.round(G.windRevealedDay || 0)),
       jobSeq: Math.max(0, Math.round(G.jobSeq || 0)),
@@ -8664,7 +9588,7 @@
       speed: legalSpeed(G.speed),
       day: G.day,
       dayAcc: G.dayAcc,
-      paused: !!G.paused,
+      paused: G.goCall ? !!G.goCall.prevPaused : !!G.paused,
       money: G.money,
       steel: G.steel,
       ch4Level: G.ch4Level,
@@ -8686,6 +9610,7 @@
         starfactory: !!G.plots.starfactory,
         mega_bay: !!G.plots.mega_bay,
         high_bay: !!G.plots.high_bay,
+        booster_bay: !!G.plots.booster_bay,
         pad_orbital: !!G.plots.pad_orbital,
       },
       objectives,
@@ -8731,7 +9656,7 @@
         id: finite(v.id, 0),
         name: v.name ? starhopperName(String(v.name)) : "Starhopper",
         rocketId: v.rocketId || "article",
-        shape: v.shape === "nose" ? "nose" : v.shape === "tank" ? "tank" : "hopper",
+        shape: (v.shape === "ship" || v.shape === "booster" || v.shape === "nose" || v.shape === "tank") ? v.shape : "hopper",
         buildingId: v.buildingId == null ? null : finite(v.buildingId, null),
         status: v.status || "in_bay",
         engineTier: finite(v.engineTier, 1),
@@ -8745,6 +9670,11 @@
         testLeft: finite(v.testLeft, 0),
         engineLifeS: finite(v.engineLifeS, TUNING.ENGINE_FIRE_LIMIT_S),
         engines: loadEngines(v),
+        massKits: (v.shape === "ship" || v.shape === "booster") && v.massKits && typeof v.massKits === "object"
+          ? { tank: !!v.massKits.tank, leak: !!v.massKits.leak, thrust: !!v.massKits.thrust, land: !!v.massKits.land } : null,
+        fireStep: Math.max(0, Math.round(finite(v.fireStep, 0))),
+        selectedRung: Math.max(1, Math.round(finite(v.selectedRung, 1))),
+        stagePassed: !!v.stagePassed,
         sys: loadSys(v),
         titled: !!v.titled,
         retired: !!v.retired,
@@ -8754,7 +9684,7 @@
         refurbPart: oldPart(v.refurbPart),
         refurbLeft: finite(v.refurbLeft, 0),
         inspectLeft: finite(v.inspectLeft, 0),
-        inspectKind: v.inspectKind === "hop" ? "hop" : null,
+        inspectKind: (v.inspectKind === "hop" || v.inspectKind === "stage_step" || v.inspectKind === "stage_pass") ? v.inspectKind : null,
         hops: Math.max(0, Math.round(finite(v.hops, 0))),
         hopMeters: storedHopMeters(v.name ? starhopperName(String(v.name)) : "Starhopper", v.hopMeters),
         plannedDay: optNum(v.plannedDay) != null ? Math.round(Number(v.plannedDay)) : null,
@@ -8835,6 +9765,7 @@
       starfactory: !!plots.starfactory,
       mega_bay: !!plots.mega_bay,
       high_bay: !!plots.high_bay,
+      booster_bay: !!plots.booster_bay,
       pad_orbital: !!plots.pad_orbital,
     };
     const goals = data.objectives || {};
@@ -8868,12 +9799,21 @@
     }
     G.tankLanded = !!(data.tankLanded || goals.hop_150 || fleet.some((v) => v.shape === "tank" && (v.hops || 0) > 0));
     G.noseLanded = !!(data.noseLanded || goals.hop_10km);
+    G.shipPassed = !!(data.shipPassed || goals.pass_ship || fleet.some((v) => v.shape === "ship" && v.stagePassed));
+    G.boosterPassed = !!(data.boosterPassed || goals.pass_booster || fleet.some((v) => v.shape === "booster" && v.stagePassed));
+    G.buildLine = data.buildLine === "booster" ? "booster" : "ship";
     G.standDownUntil = Math.max(0, Math.round(finite(data.standDownUntil, 0)));
     G.windRevealedDay = Math.max(0, Math.round(finite(data.windRevealedDay, 0)));
     G.jobSeq = Math.max(0, Math.round(finite(data.jobSeq, 0)));
     G.noseCard = data.noseCard && typeof data.noseCard === "object" ? Object.assign({}, data.noseCard) : null;
+    G.shipCard = data.shipCard && typeof data.shipCard === "object" ? Object.assign({}, data.shipCard) : null;
+    G.boosterCard = data.boosterCard && typeof data.boosterCard === "object" ? Object.assign({}, data.boosterCard) : null;
+    G.shipMfg = data.shipMfg && typeof data.shipMfg === "object" ? Object.assign({}, data.shipMfg) : null;
+    G.boosterMfg = data.boosterMfg && typeof data.boosterMfg === "object" ? Object.assign({}, data.boosterMfg) : null;
     ensureCard();
     if (G.tankLanded || G.noseCard) ensureNoseCard();
+    if (G.noseLanded || G.shipCard) ensureShipCard();
+    if (G.noseLanded || G.boosterCard) ensureBoosterCard();
     ensureMfgData();
     fleet.forEach((v) => { if (isNose(v)) { ensureEngines(v); syncNoseThrust(v); } });
     const renamedNames = renameOldFleet(fleet, job);
@@ -9127,6 +10067,31 @@
         renderChrome();
         return G.tankLanded;
       },
+      setNoseLanded(flag) {
+        G.noseLanded = !!flag;
+        if (G.noseLanded) { ensureShipCard(); ensureBoosterCard(); }
+        renderChrome();
+        return G.noseLanded;
+      },
+      setBuildLine(line) {
+        G.buildLine = line === "booster" ? "booster" : "ship";
+        renderChrome();
+        return G.buildLine;
+      },
+      selectRung(name, step) {
+        const v = G.fleet.find((item) => item.name === name) || padHold();
+        if (!v || !isStage(v)) return false;
+        v.selectedRung = Number(step) || 1;
+        renderChrome();
+        return true;
+      },
+      startMassKit(name, key, strip) { return startMassKit(name, key, !!strip); },
+      stageFireChance(name, step) {
+        const v = G.fleet.find((item) => item.name === name) || padHold();
+        if (!v || !isStage(v)) return null;
+        const r = step ? stageRungsFor(v).find((x) => x.step === Number(step)) : selectedStageRung(v);
+        return stageFireChance(v, r);
+      },
       setStandDown(untilDay) {
         G.standDownUntil = Math.max(0, Math.round(Number(untilDay) || 0));
         renderChrome();
@@ -9263,6 +10228,13 @@
           noseCard: G.noseCard ? Object.assign({}, ensureNoseCard()) : null,
           tankLanded: !!G.tankLanded,
           noseLanded: !!G.noseLanded,
+          shipPassed: !!G.shipPassed,
+          boosterPassed: !!G.boosterPassed,
+          buildLine: G.buildLine,
+          shipCard: G.shipCard ? Object.assign({}, ensureShipCard()) : null,
+          boosterCard: G.boosterCard ? Object.assign({}, ensureBoosterCard()) : null,
+          shipMfg: G.shipMfg ? Object.assign({}, ensureStageMfg("ship")) : null,
+          boosterMfg: G.boosterMfg ? Object.assign({}, ensureStageMfg("booster")) : null,
           standDownUntil: G.standDownUntil || 0,
           windRevealedDay: G.windRevealedDay || 0,
           goCall: G.goCall ? { vehicleId: G.goCall.vehicleId, meters: G.goCall.meters, day: G.goCall.day } : null,
@@ -9296,6 +10268,11 @@
           fleet: G.fleet.map((v) => ({
             id: v.id, name: v.name, status: v.status, shape: shapeOf(v),
             engineLifeS: v.engineLifeS,
+            dryMassKg: stageDryMassKg(v),
+            massKits: isStage(v) ? Object.assign({}, ensureMassKits(v)) : null,
+            fireStep: v.fireStep || 0,
+            selectedRung: v.selectedRung || 1,
+            stagePassed: !!v.stagePassed,
             sys: sysSave(v),
             engines: enginesSave(v),
             plannedDay: v.plannedDay || null,

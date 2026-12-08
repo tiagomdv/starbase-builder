@@ -34,3 +34,4 @@
 | index-0.20.2-load.html | 0.20.2-load | Playable site before the bridge, the SN record, and styles inside the file. |
 | index-0.20.3-tidy.html | 0.20.3-tidy | Playable site before the hop chance on the card, the wider bay range, and refurb for manufacturing data. |
 | index-0.21.0-shop.html | 0.21.0-shop | Playable site before the High Bay, the three-Raptor nose article and its 10 km flight, the Flight Planner, the GO Call, and the fixes from 0.21.1. |
+| index-0.22.0-nose.html | 0.22.0-nose | Playable site before Mega Bay, the separate Ship and Super Heavy Booster lines, the rung-by-rung static fires, and the dry-mass kits. |

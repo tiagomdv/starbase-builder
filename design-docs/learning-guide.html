@@ -138,7 +138,7 @@
         real: [
           "Launch commits include a wind limit. A stronger mount can accept a little more wind. It does not make a storm safe."
         ],
-        game: "The top bar shows today's sky, wind speed, and range status (green for open, red for closed). Weather follows a deterministic 10-day cycle from the save seed, and a closed range scrubs burns without spending propellant or odds. Cryo proof and tanking can still run in high wind. A multi-day wind forecast and Hold button arrive in 0.22.0-nose."
+        game: "The top bar shows today's sky, forecast wind, and a 3-state range lamp (green open, amber marginal, red closed). From 50 m onward, the 7-day Flight Planner displays shrinking wind forecast error bands (±6 kn at D+3 down to ±2 kn on flight morning, with 9-in-10 coverage), and flight morning pauses at a manual GO/Scrub call. Calling GO into wind over the limit vents loaded propellant at T-0 with zero hardware damage; calling Scrub saves propellant and reveals real wind. Lost vehicles trigger a 5-day range stand-down (cold cryo and tanking tests still run)."
       },
       {
         id: "pad-and-bay",
@@ -148,7 +148,18 @@
         real: [
           "After a firing, crews roll the vehicle back under a roof. Inspection and part swaps take days. The stand needs its own recovery time too."
         ],
-        game: "A clean static fire keeps the rocket on the mount for 1 day of data review, after which it is ready to hop. A lit miss damages the tank and requires returning to Mid Bay for repair. Pad level 2 raises the thrust limit to 2600 kN, raises the wind limit to 28 knots, and cuts Raptor refurb time to 1 day."
+        game: "A clean static fire keeps the rocket on the mount for 1 day of data review (returning non-final Ship and Booster rungs to the mount for the next step, or setting hop vehicles ready for the Flight Planner and GO call). A lit miss damages the failing system and requires returning to Mid Bay (hoppers and tank SNs), High Bay (10 km nose SNs and Ships), or Mega Bay (Super Heavy boosters). High Bay unlocks after a soft 150 m tank landing (60 steel, 1–2 berths), and Mega Bay unlocks after a soft 10 km nose landing (90 steel, 1–2 berths). Pad level 2 raises the thrust limit to 2600 kN (required for multi-engine fires), raises the wind limit to 28 knots, and cuts Raptor refurb time to 1 day."
+      },
+      {
+        id: "nose-10km",
+        group: "Now",
+        title: "Header tank and 10 km relight",
+        lede: "After a belly flop, main tanks slosh away from the engine inlets. A small header tank feeds the Raptors while they spin-start and flip the vehicle upright for landing.",
+        real: [
+          "SN8 flew to 12.5 km on 9 December 2020 and lost methane header-tank pressure during the landing burn. SN9 flew to 10 km on 2 February 2021 and failed to relight one Raptor during the flip.",
+          "Neither failure mode can be fully proven on a static ground stand; only the flight profile closes both loops."
+        ],
+        game: "Live in 0.22.0-nose. Nose SNs fly three independent Raptors (each with 180 s life and 3 relight burns) plus two flight-only ratings: Header tank pressure (bar, gate 3.0 bar) and Relight response (s, gate under 1.10 s, evaluated via exact 2-of-3 binomial odds). High Bay Checks and Shop Refurbs narrow risk before flight, while a 10 km flight writes the exact readings."
       },
       {
         id: "rp1",
@@ -179,7 +190,7 @@
         real: [
           "Payload capacity is the mass you can deliver to a named orbit. A heavier engine buys thrust and spends payload capacity."
         ],
-        game: "On the rocket sheet. The sheet shows dry mass 102000 kg, including the Raptor, and the flight mass of the height you pick. The 1080 kg stage dry mass and the 27572 kg structural limit stay on the hidden launch. A test article carries no payload. The dry-mass cut waits until a flight uses dry mass. That button is off the sheet. The rocket does not fly the orbit yet."
+        game: "On the rocket sheet. Hoppers and tank SNs show 102000 kg dry mass; 3-Raptor 10 km nose SNs show 120000 kg dry mass and 134720 kg liftoff mass. Full-scale Ships (100000 kg base, 115000 kg ceiling) and Super Heavy boosters (220000 kg base, 250000 kg ceiling) support reversible dry-mass kits (+0.4 bar Tank, −0.10 kg/min Plumbing, +40 kN Thrust, +0.4 m/s Structure) that raise pass odds on that stage while reducing LEO payload reserve."
       },
       {
         id: "hop-orbit",

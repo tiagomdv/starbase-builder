@@ -2,8 +2,8 @@
 
 The master version table is `design-docs/program-roadmap-design.html`. This file holds the open backlog and design notes behind those rows. When a row ships or is dropped, remove it from the backlog and record the ship in `IMPLEMENTATION_LOG.md`.
 
-**Last shipped:** `0.22.0-nose` (High Bay, three-Raptor nose article and its 10 km flight with header tank and 2-of-3 relight, Flight Planner, manual GO call with a shrinking wind forecast, and a 5-day range stand-down).  
-**Next play row:** `0.23.0-stages`.
+**Last shipped:** `0.23.0-stages` (Mega Bay, separate Ship and Super Heavy Booster lines, progressive `3 → 7 → 14 → 33` static fires, reversible dry-mass kits, and 13-item Builder Critic pass).  
+**Next play row:** `0.24.0-stack`.
 
 ## Program arc
 
@@ -15,7 +15,6 @@ Phase 0 is paced to take roughly 90 real minutes at 1x speed from an empty yard 
 
 ## Open Phase 0 rows
 
-- **`0.23.0-stages`:** Unlocks Mega Bay and splits development into separate ship (High Bay) and booster (Mega Bay) articles. Teaches each stage using the four-system model, with progressive multi-engine booster static fires and the first margin-versus-dry-mass trade-offs. Passing both a ship and a booster unlocks the stack.
 - **`0.24.0-stack`:** Adds the Starship tower upgrade on the Orbital Pad to stack a passed ship on a passed booster, and activates the deluge plate and pumps. Running a heavy fire with the deluge down damages the pad and closes it for repair days.
 - **`0.25.0-suborbital`:** Flies the full stack and introduces stage separation via the hot-staging ring (a short ring fails separation and is named in the debrief). Introduces the first paying customer contract, which checks the pad's test and flight record before offering a sale.
 - **`0.26.0-orbit`:** Closes Phase 0 gameplay with an orbital flight and an orbit-capable contract.
@@ -28,7 +27,9 @@ Phase 0 is paced to take roughly 90 real minutes at 1x speed from an empty yard 
 Every main building is a single purchase on its own fixed plot; its sub-parts arrive with it and show up when you zoom in. The full part catalog lives in `design-docs/site-objects-design.html`.
 
 - **Starfactory:** Hall, roof crane, stack stand.
-- **Mid Bay:** Hall, service crane, and up to 4 berths. High Bay, Mega Bay, and the Sanchez yard are separate later mains.
+- **Mid Bay:** Hall, service crane, and up to 4 berths (hoppers and tank SNs).
+- **High Bay (live from `0.22.0-nose`):** Tall hall on plot `(22, 2)` with 1–2 berths for 10 km nose SNs and Ships (from `0.23.0-stages`), independent job queue.
+- **Mega Bay (live from `0.23.0-stages`):** Wide hall on plot `(14, 14)` (`90 steel`) with 1–2 berths (`+60 steel`) for 33-Raptor Super Heavy boosters, connected via a north road spur and running its own job queue. A second Mega Bay (`1.4.0-halls`) and the Sanchez yard are separate later mains.
 - **Orbital Pad:** Mount, flame trench, deluge plate, deluge pumps, and water tank, plus two separate upgrades: the tank farm (oxygen, methane, and a kerosene tank reserved for Phase 4) and the Starship tower (tower, chopsticks, ship arm, active at `0.24.0-stack` with catches arriving at `1.1.0-catch`). Quiet parts can be selected early but do not affect gameplay until their row arrives.
 - **Massey's (`6.2.0-stand`):** Inland test site on a ~930-acre parcel with ship cryo stand, booster cryo stand, static-fire stand, and methane farm. Until `6.2.0-stand`, cryo proofs stay on the Orbital Pad.
 
@@ -42,5 +43,5 @@ Later Phase 6 yard rules build on the same coast line:
 ## Economy, saves, and sound backlog
 
 - **Steel income:** Right now the yard starts at 0 steel and buys all steel with money at 1:1. A later row will decide whether daily steel supply ever returns.
-- **Saves (`8.4.0-saves`):** Minimal autosave is live on version 1. Multiple save slots, full flight history, and difficulty starts wait for `8.4.0-saves`.
+- **Saves (`8.4.0-saves`):** Autosave is live on version 2 (auto-migrating version 1 saves cleanly). Multiple save slots, full flight history, and difficulty starts wait for `8.4.0-saves`.
 - **Sound (`8.3.0-sound`):** The game is currently silent. Web Audio effects for builds, countdowns, fires, and landings (plus a persistent mute toggle) return at `8.3.0-sound`.
