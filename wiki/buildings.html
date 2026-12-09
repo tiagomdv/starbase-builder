@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Buildings · Starbase wiki — starbase-builder</title>
+  <style>
+:root{--bg:#1c2118;--panel:#2a2218;--panel2:#221c14;--border:#5a4830;--text:#e8d9b0;--muted:#a89878;--accent:#d4a84b;--link:#e8c56a;--code:#c4e08a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding:1.25rem 1.25rem 1rem}
+.hero{background:linear-gradient(180deg,#2a2218,#1c2118);border:1px solid var(--border);border-radius:.85rem;padding:1.1rem 1.25rem;margin-bottom:1rem}
+.hero h1{margin:.1rem 0 .4rem;font-size:1.55rem;color:#f5edd8}.hero p{margin:0;color:var(--muted);max-width:60rem}
+h2{font-size:1.15rem;color:#f5edd8;margin:1.8rem 0 .7rem;padding-bottom:.35rem;border-bottom:1px solid var(--border);scroll-margin-top:.75rem}
+h3{font-size:1rem;color:var(--accent);margin:0 0 .35rem}h4{font-size:.88rem;color:#f5edd8;margin:.9rem 0 .2rem}
+p,li{font-size:.9rem}a{color:var(--link)}code{font-family:ui-monospace,Menlo,monospace;color:var(--code);font-size:.86em}strong{color:#f5edd8}
+.toc{display:flex;flex-wrap:wrap;gap:.35rem;margin:.3rem 0 1rem}.toc a{font-size:.8rem;text-decoration:none;padding:.15rem .55rem;border:1px solid var(--border);border-radius:.4rem}
+.entry{display:grid;grid-template-columns:240px minmax(0,1fr);gap:1.1rem;background:var(--panel);border:1px solid var(--border);border-radius:.75rem;padding:1rem;margin:0 0 1rem;scroll-margin-top:.75rem}
+.entry.noimg{grid-template-columns:1fr}
+@media(max-width:760px){.entry{grid-template-columns:1fr}}
+.entry figure{margin:0 0 .6rem}.entry img{width:100%;height:auto;border:1px solid var(--border);border-radius:.5rem;background:#0a0a0a;display:block}
+.entry img.tall{max-height:330px;object-fit:contain}
+figcaption{color:var(--muted);font-size:.75rem;margin-top:.3rem}
+.short{background:var(--panel2);border-left:4px solid var(--accent);padding:.55rem .8rem;border-radius:.35rem;margin:.3rem 0 .6rem}
+.short b{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:.15rem}
+details{margin-top:.4rem}summary{cursor:pointer;color:var(--link);font-size:.85rem;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.5rem 0 .8rem}
+th,td{border:1px solid var(--border);padding:.38rem .5rem;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em}td{background:rgba(42,34,24,.45)}
+.pill{display:inline-block;font-size:10px;padding:1px 7px;border-radius:999px;border:1px solid #6a5638;background:#3a2e20;color:#e8c56a;margin-right:.3rem}
+.pill.plan{background:#1e1a14;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.5rem 0}
+.flow span{background:var(--panel);border:1px solid var(--border);border-radius:.45rem;padding:.3rem .6rem;font-size:.82rem}.flow i{color:var(--muted);font-style:normal}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.8rem}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:.65rem;padding:.8rem .95rem;text-decoration:none;color:var(--text);display:block}
+a.card:hover{border-color:var(--accent)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin:.5rem 0}
+.figs img{width:100%;border:1px solid var(--border);border-radius:.45rem}
+.src{color:var(--muted);font-size:.78rem}
+
+.wnav{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;padding:.6rem 1.25rem;background:#14180f;border-bottom:1px solid #3a3424;font-family:system-ui,sans-serif;position:relative;z-index:5}
+.wnav b{color:#d4a84b;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;margin-right:.5rem}
+.wnav a{color:#e8c56a;text-decoration:none;padding:.25rem .7rem;border:1px solid #5a4830;border-radius:999px;font-size:.82rem;background:#221c14}
+.wnav a.on{background:#d4a84b;color:#1c2118;border-color:#d4a84b;font-weight:600}
+.wnav .sp{flex:1}.wnav .tag{font-size:11px;color:#a89878}
+.wchg{max-width:1180px;margin:2rem auto 1.5rem;padding:0 1.25rem;color:#a89878;font:12px/1.5 system-ui,sans-serif}
+.wchg b{color:#d4a84b;font-weight:600}
+</style>
+</head>
+<body>
+<nav class="wnav"><b>Starbase wiki</b><a href="home.html" class="">Home</a><a href="buildings.html" class="on">Buildings</a><a href="vehicles.html" class="">Vehicles</a><a href="mechanics.html" class="">Mechanics</a><a href="history.html" class="">History</a><a href="roadmap.html" class="">Roadmap</a><span class="sp"></span><span class="tag">Live 0.23.0-stages</span></nav>
+<div class="wrap">
+<header class="hero"><h1>Buildings</h1><p>Every building in the yard, live or planned: what it costs, what it does, and the parts it carries. One of each is owned, each on a fixed plot along the Texas coast.</p></header>
+<div class="toc"><a href="#rules">How it works</a><a href="#plots">Plots</a><a href="#starfactory">Starfactory</a><a href="#mid-bay">Mid Bay</a><a href="#high-bay">High Bay</a><a href="#mega-bay">Mega Bay</a><a href="#pad">Orbital Pad</a><a href="#later">Later</a></div><section class="entry noimg" id="rules"><div>
+<h3>How buildings and parts work</h3><span class="pill">Live rule · parts planned</span>
+<div class="short"><b>In short</b>You buy a main building on its own fixed plot. Its parts and the road come with it. Upgrades add parts, never a second road.</div>
+<details><summary>Details</summary><p><strong>A main and its parts.</strong> A main building is one object you buy. A part is also one object, with its own id, its own seat on the main, and its own job. It is not a caption painted near the building. Zoomed out you see the main; zoomed in you see its parts. Selecting a part opens that part, and selecting empty ground on the main opens the main. The buy column lists mains only.</p>
+<p><strong>Born with the main.</strong> Placing the main creates its parts. You buy the pad, not the deluge plate. A part can be <em>quiet</em>: real and selectable, but it does nothing until its version turns it on, and its panel says what it will do in one sentence. A second pad, Massey’s, or a second Mega Bay is a separate main, never a part.</p>
+<p><strong>Works.</strong> Placing a main also places the works it needs: its road branch and, for Starfactory, the power plant. The game picks every seat, so the layout is fixed. The first main lays the shared road and each later main adds a branch that ends at its building.</p>
+<p><strong>What you see.</strong> Far: the main and its name. Near: the parts, each with a body; a name shows only for the part under the pointer and the selected part.</p>
+<p>Today the map draws mains and the road. The part list on each building below is the plan; parts are not drawn yet.</p></details>
+</div></section>
+<section class="entry noimg" id="plots"><div>
+<h3>Plots and the road</h3><span class="pill">Live</span>
+<div class="short"><b>In short</b>Buy steel with money (1:1, packs of 10 or 50) and spend it on plots. One of each building, each on a fixed seat.</div>
+<details><summary>Details</summary><table><tr><th>Plot</th><th>Cost</th><th>Plot box (grid)</th><th>Building seat</th><th>Opens</th></tr><tr><td>Starfactory</td><td>40 steel</td><td>10×12 at (0, 2)</td><td>4×3 at (2, 6)</td><td>Start</td></tr><tr><td>Mid Bay</td><td>50 steel</td><td>10×12 at (12, 2)</td><td>4×3 at (15, 6)</td><td>Start</td></tr><tr><td>High Bay</td><td>60 steel</td><td>7×12 at (22, 2)</td><td>4×3 at (24, 6)</td><td>Soft 150 m tank SN landing</td></tr><tr><td>Mega Bay</td><td>90 steel</td><td>9×8 at (14, 14)</td><td>5×4 at (16, 16)</td><td>Soft 10 km nose landing</td></tr><tr><td>Orbital Pad</td><td>40 steel</td><td>10×9 at (29, 3)</td><td>3×3 at (35, 6)</td><td>Start</td></tr></table><p>The road draws itself once 2 buildings are owned. It runs from the east edge of each building to the west edge of the next, bowing north, with a 16 m sand shoulder and a 9 m inner track. Mega Bay joins on a north spur along y = 13.5 into the spine at (21.5, 7.0). A rollout takes 0.5 to 1 day on the road plus 0.5 day to lift on or off the mount. All plots sit inside the red dashed coastal tract limit.</p></details>
+</div></section>
+<section class="entry" id="starfactory"><div><figure><img src="../design-docs/images/object-factory.jpg" alt="Starfactory"/><figcaption>Planned art: hall, crane, stack stand</figcaption></figure></div><div>
+<h3>Starfactory</h3><span class="pill">Live</span>
+<div class="short"><b>In short</b>Builds one vehicle at a time from steel and holds it until its bay takes it. After the 10 km landing it gets two tabs: Ship and Super Heavy.</div>
+<details><summary>Details</summary><table><tr><th>Builds</th><th>Steel</th><th>Days</th><th>Needs</th></tr><tr><td>Starhopper / tank SN</td><td>28</td><td>8–12</td><td>—</td></tr><tr><td>Nose prototype</td><td>40</td><td>12–16</td><td>High Bay</td></tr><tr><td>Ship</td><td>50</td><td>14–18</td><td>Soft 10 km landing</td></tr><tr><td>Super Heavy</td><td>75</td><td>16–22</td><td>Soft 10 km landing + Mega Bay</td></tr></table><p>Each line has its own factory card and manufacturing data: one shared card for Starhopper and tank SN, then a nose card, a Ship card, and a booster card. The panel shows the active card, build spread, and data.</p><h4>Parts</h4><table><tr><th>Part</th><th>Job now</th><th>Later</th></tr><tr><td>Hall</td><td>The body you see. Holds the build queue.</td><td>Stays the body</td></tr><tr><td>Crane</td><td>Quiet. Sits on the roof.</td><td>Moves a section into the stack stand</td></tr><tr><td>Stack stand</td><td>The vehicle under construction stands here.</td><td>Stays the stand</td></tr><tr><td>Power plant, road</td><td>Placed with the hall.</td><td>—</td></tr></table></details>
+</div></section>
+<section class="entry" id="mid-bay"><div><figure><img src="../design-docs/images/object-bay.jpg" alt="Mid Bay"/><figcaption>Planned art: hall, berth, service crane</figcaption></figure></div><div>
+<h3>Mid Bay</h3><span class="pill">Live</span>
+<div class="short"><b>In short</b>The first hall. Houses Starhoppers and tank SNs, and runs checks, refurbs, repairs, retirement, and test to burst. One job at a time.</div>
+<details><summary>Details</summary><table><tr><th>Job</th><th>Cost</th><th>Days</th></tr><tr><td>Check (up to 2 per system)</td><td>20 money</td><td>3</td></tr><tr><td>Shop Refurb, once per weak system</td><td>10–18 money</td><td>2–4</td></tr><tr><td>Weld repair</td><td>—</td><td>4–5</td></tr><tr><td>Seal repair</td><td>—</td><td>1</td></tr><tr><td>Leg repair</td><td>—</td><td>2</td></tr><tr><td>Raptor refurb</td><td>24 steel</td><td>2 (1 with pad level 2)</td></tr><tr><td>Retire</td><td>returns 7 steel</td><td>—</td></tr><tr><td>Test to burst</td><td>scraps the SN</td><td>1</td></tr></table><p>Berths: 1 at start, up to 4 at 30 steel each. In code the Mid Bay type id is still <code>mega_bay</code> from an old name; the real Mega Bay is <code>booster_bay</code>.</p><h4>Parts</h4><table><tr><th>Part</th><th>Job now</th><th>Later</th></tr><tr><td>Hall</td><td>The body. 1 to 4 berths.</td><td>Stays the hall for hoppers and tank SNs</td></tr><tr><td>Berth</td><td>Holds one parked vehicle.</td><td>Stays the slot</td></tr><tr><td>Service crane</td><td>Quiet. Spans the berths.</td><td>Animates bay work in a later art pass</td></tr><tr><td>Road</td><td>Placed with the hall.</td><td>—</td></tr></table></details>
+</div></section>
+<section class="entry" id="high-bay"><div><figure><img src="../design-docs/images/object-high-bay.jpg" alt="High Bay"/><figcaption>Concept</figcaption></figure></div><div>
+<h3>High Bay</h3><span class="pill">Live · 0.22.0-nose</span>
+<div class="short"><b>In short</b>A tall hall for nose prototypes and Ships. Opens after a tank SN lands softly at 150 m.</div>
+<details><summary>Details</summary><table><tr><th>Item</th><th>Value</th></tr><tr><td>Berths</td><td>1, up to 2 (40 steel)</td></tr><tr><td>Houses</td><td>Nose prototypes, Ships</td></tr><tr><td>Check</td><td>20 money, 3 days</td></tr><tr><td>Shop Refurb</td><td>10–20 money, +3 data</td></tr><tr><td>Per-Raptor refurb (nose)</td><td>10 steel, 2 days (1 with pad level 2)</td></tr><tr><td>Dry-mass kits</td><td>Ships</td></tr><tr><td>Retire</td><td>10 steel nose · 13 steel Ship</td></tr><tr><td>Test to burst</td><td>1 day</td></tr></table><p>Runs its own job queue, separate from Mid Bay and Mega Bay.</p><h4>Parts</h4><table><tr><th>Part</th><th>Job now</th><th>Later</th></tr><tr><td>Tall hall</td><td>The body.</td><td>Stays the hall</td></tr><tr><td>Berths</td><td>1 to 2.</td><td>—</td></tr><tr><td>Overhead gantry crane</td><td>Quiet.</td><td>Animates bay work</td></tr><tr><td>Road</td><td>Placed with the hall.</td><td>—</td></tr></table></details>
+</div></section>
+<section class="entry" id="mega-bay"><div><figure><img src="../design-docs/images/object-mega-bay.jpg" alt="Mega Bay"/><figcaption>Concept</figcaption></figure></div><div>
+<h3>Mega Bay</h3><span class="pill">Live · 0.23.0-stages</span>
+<div class="short"><b>In short</b>A wide hall for Super Heavy boosters only. Opens after a nose prototype lands softly from 10 km.</div>
+<details><summary>Details</summary><table><tr><th>Item</th><th>Value</th></tr><tr><td>Berths</td><td>1, up to 2 (60 steel)</td></tr><tr><td>Houses</td><td>Super Heavy boosters</td></tr><tr><td>Check</td><td>20 money, 3 days</td></tr><tr><td>Shop Refurb</td><td>14–22 money, +3 data</td></tr><tr><td>Dry-mass kits</td><td>Yes</td></tr><tr><td>Retire</td><td>returns 19 steel</td></tr><tr><td>Test to burst</td><td>1 day, +10 tank data</td></tr></table><p>Runs its own job queue. A second Mega Bay is a separate main at <code>1.4.0-halls</code>.</p><h4>Parts</h4><table><tr><th>Part</th><th>Job now</th><th>Later</th></tr><tr><td>Wide hall</td><td>The body.</td><td>Stays the hall</td></tr><tr><td>Berths</td><td>1 to 2.</td><td>—</td></tr><tr><td>Heavy crane</td><td>Quiet.</td><td>Animates bay work</td></tr><tr><td>North road spur</td><td>Placed with the hall, into the main spine.</td><td>—</td></tr></table></details>
+</div></section>
+<section class="entry" id="pad"><div><figure><img src="../design-docs/images/pad-base.jpg" alt="Orbital Pad"/><figcaption>As bought</figcaption></figure><figure><img src="../design-docs/images/pad-tanks.jpg" alt="Orbital Pad"/><figcaption>Tank farm upgrade</figcaption></figure><figure><img src="../design-docs/images/pad-tower.jpg" alt="Orbital Pad"/><figcaption>Starship tower upgrade</figcaption></figure></div><div>
+<h3>Orbital Pad</h3><span class="pill">Live</span>
+<div class="short"><b>In short</b>Holds one vehicle for cryo proof, tanking, static fire, and flights. Level 2 takes bigger engines and more wind. Two separate upgrades add the tank farm and the tower.</div>
+<details><summary>Details</summary><table><tr><th>Item</th><th>Level 1</th><th>Level 2 (40 steel)</th></tr><tr><td>Mount thrust limit</td><td>2000 kN</td><td>2600 kN</td></tr><tr><td>Wind limit</td><td>20 kn</td><td>28 kn</td></tr><tr><td>Raptor refurb</td><td>2 days</td><td>1 day</td></tr><tr><td>Multi-engine fires</td><td>No</td><td>Yes</td></tr></table><table><tr><th>Ground tank</th><th>Level 1</th><th>Level 2 (24 steel each)</th></tr><tr><td>Methane</td><td>1,218 kg</td><td>4,029 kg</td></tr><tr><td>Liquid oxygen</td><td>4,386 kg</td><td>14,502 kg</td></tr></table><p>Fill methane or LOX: 6 money a press. Cryo proof: 20 money, 1 day. Tanking: 1 day. Firing above the mount limit shows 0% and always misses. Any lost vehicle closes the range for 5 days.</p><h4>Parts as bought</h4><table><tr><th>Part</th><th>Where</th><th>Job</th></tr><tr><td>Mount</td><td>Center</td><td>Cryo proof, tanking, and fires use it today</td></tr><tr><td>Flame trench</td><td>Under the mount, opening east</td><td>Quiet until a closed trench can fail a fire</td></tr><tr><td>Deluge plate</td><td>In the trench</td><td>Quiet until <code>0.24.0-stack</code>. A heavy fire with the plate down damages the pad and closes it for repair days</td></tr><tr><td>Deluge pumps</td><td>Beside the plate</td><td>Quiet until <code>0.24.0-stack</code>. The plate does nothing with the pumps down</td></tr><tr><td>Water tank</td><td>West of the mount</td><td>Quiet until <code>0.24.0-stack</code>. Holds the deluge water</td></tr><tr><td>Road</td><td>—</td><td>Placed with the pad</td></tr></table><h4>Upgrade · Tank farm</h4><table><tr><th>Part</th><th>Where</th><th>Job</th></tr><tr><td>Oxygen tank</td><td>West of the mount</td><td>Holds LOX. Load LOX fills it</td></tr><tr><td>Methane tank</td><td>West of the mount</td><td>Holds methane. Load methane fills it</td></tr><tr><td>Kerosene tank</td><td>West of the mount</td><td>Waits for the Falcon story. Nothing buys it yet</td></tr></table><h4>Upgrade · Starship tower</h4><table><tr><th>Part</th><th>Where</th><th>Job</th></tr><tr><td>Tower</td><td>North of the mount</td><td>Goes up at <code>0.24.0-stack</code> and stacks the Ship. Catches at <code>1.1.0-catch</code></td></tr><tr><td>Chopsticks</td><td>On the tower</td><td>Quiet until catch and lift</td></tr><tr><td>Ship arm</td><td>On the tower</td><td>Quiet until a Ship is held at the tower</td></tr></table><p>The two upgrades are separate buys, not levels of one ladder. A second pad is its own main with the same choices.</p></details>
+</div></section>
+<section class="entry noimg" id="later"><div>
+<h3>Later mains and yard rules</h3><span class="pill plan">Planned</span>
+<div class="short"><b>In short</b>A second pad, a second Mega Bay, the Sanchez yard, and Massey’s inland test site. Phase 6 adds land, housing, and wetland rules.</div>
+<details><summary>Details</summary><table><tr><th>Main</th><th>Version</th><th>What it is</th></tr><tr><td>Pad 2</td><td>Later</td><td>Its own mount, tower, and tanks. Same parts as the first pad</td></tr><tr><td>Second Mega Bay</td><td><code>1.4.0-halls</code></td><td>Its own hall on the build site</td></tr><tr><td>Sanchez</td><td>Later</td><td>Its own hall on the build site</td></tr><tr><td>Massey’s</td><td><code>6.2.0-stand</code></td><td>Inland site on about 930 acres: ship cryo stand, booster cryo stand, static-fire stand, methane farm. Until then cryo proofs stay on the Orbital Pad</td></tr></table><table><tr><th>Yard rule</th><th>Version</th></tr><tr><td>Pad buffer, first housing, highway closures</td><td><code>6.0.0-yard</code></td></tr><tr><td>Goals, 30-day reviews, and one-time milestone payments rebalanced</td><td><code>6.1.0-rounds</code></td></tr><tr><td>Tank-pad acreage sets propellant and deluge capacity</td><td><code>6.3.0-farm</code></td></tr><tr><td>Protected wetland required before a second Orbital Pad</td><td><code>6.4.0-mitigation</code></td></tr><tr><td>Clinic and school once housing beds exist</td><td><code>6.5.0-town</code></td></tr></table></details>
+</div></section>
+
+</div>
+<footer class="wchg"><b>Changes</b><br>Changed 2026-12-09 by Claude Opus (Microsoft Copilot): created in the docs cleanup. Absorbs <code>design-docs/site-objects-design.html</code> (plots, road, part rule, every part table) and the buildings notes from <code>FUTURE_FEATURES.md</code>.</footer>
+</body>
+</html>

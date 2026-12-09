@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="420" style="background:#0a0a0a;font:10px ui-monospace,monospace" viewBox="0 0 160 420" role="img" aria-label="nose, a 10 km nose prototype with flaps and three Raptors">
+        <defs>
+          <linearGradient id="hull-shade" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#8a8a8a"/><stop offset="0.38" stop-color="#f7f7f7"/>
+            <stop offset="0.7" stop-color="#cfcfcf"/><stop offset="1" stop-color="#6e6e6e"/>
+          </linearGradient>
+          <clipPath id="clip-stage"><polygon points="80,10 112,72 112,268 48,268 48,72"/></clipPath>
+        </defs>
+        <polygon points="48,66 16,96 48,112" fill="#2a2a2a" stroke="#c8c8c8" stroke-width="1.2"/>
+        <polygon points="112,66 144,96 112,112" fill="#2a2a2a" stroke="#c8c8c8" stroke-width="1.2"/>
+        <polygon points="48,218 14,268 48,268" fill="#2a2a2a" stroke="#f2f2f2" stroke-width="1.3"/>
+        <polygon points="112,218 146,268 112,268" fill="#2a2a2a" stroke="#f2f2f2" stroke-width="1.3"/>
+        <polygon points="80,10 112,72 112,268 48,268 48,72" fill="#141414"/>
+        <polygon points="48,268 112,268 108,318 52,318" fill="#0c0c0c"/>
+        
+        <circle cx="80" cy="48" r="10" fill="#1b150c" stroke="#f2f2f2" stroke-width="1.5"/>
+        <text class="tag sm" text-anchor="middle" x="80" y="52" fill="#c4a15a">H</text>
+        <rect x="56" y="102" width="48" height="68" rx="7" fill="none" stroke="#f2f2f2" stroke-opacity="0.55"/>
+        <text class="tag sm" text-anchor="middle" x="80" y="140" fill="#f2f2f2" fill-opacity="0.7">LOX</text>
+        <rect x="56" y="180" width="48" height="68" rx="7" fill="none" stroke="#f2f2f2" stroke-opacity="0.55"/>
+        <text class="tag sm" text-anchor="middle" x="80" y="218" fill="#f2f2f2" fill-opacity="0.7">CH4</text>
+        <polygon points="80,10 112,72 112,268 48,268 48,72" fill="none" stroke="#f2f2f2" stroke-width="1.6"/>
+        <path d="M80 58 V305" fill="none" stroke="#e10600" stroke-width="2" stroke-dasharray="3 2"/>
+        <polygon points="48,268 112,268 108,318 52,318" fill="none" stroke="#f2f2f2" stroke-width="1.6"/>
+        <polygon points="50,318 68,318 72,382 44,382" fill="#18120e" stroke="#f2f2f2" stroke-width="1.5"/>
+        <polygon points="71,318 89,318 93,388 67,388" fill="#18120e" stroke="#f2f2f2" stroke-width="1.5"/>
+        <polygon points="92,318 110,318 116,382 88,382" fill="#18120e" stroke="#f2f2f2" stroke-width="1.5"/>
+        
+        
+      </svg>
