@@ -16,7 +16,7 @@ Each serial number (SN) tracks four hardware ratings in real units:
 - **Raptor:** sea-level thrust in kN, plus 180 seconds of engine life.
 - **Landing:** maximum touchdown speed the legs can survive in m/s.
 
-Damage from hard landings or missed fires can be repaired in Mid Bay, while fatigue stays for the life of the vehicle. Every test teaches the Starfactory card so the next SN leaves the hall stronger. Hoppers fly 25 m and 50 m hops. Once the 50 m permit is open and the factory card clears all four targets, Starfactory builds the full-width tank shape for 150 m hops. A soft 150 m tank landing unlocks High Bay and the 3-Raptor 10 km nose article, adding flight-only header-tank pressure and 2-of-3 Raptor relight ratings. Landing a 10 km nose article softly unlocks Mega Bay and splits Starfactory into full-scale Ship (6 Raptors) and Super Heavy Booster (33 Raptors) lines with progressive static fires and reversible dry-mass kits.
+Damage from hard landings or missed fires can be repaired in Mid Bay, while fatigue stays for the life of the vehicle. Every test teaches the Starfactory card so the next SN leaves the hall stronger. Hoppers fly 25 m and 50 m hops. Once the 50 m permit is open and the factory card clears all four targets, Starfactory builds the full-width tank shape for 150 m hops. A soft 150 m tank landing unlocks High Bay and the 3-Raptor 10 km nose prototype, adding flight-only header-tank pressure and 2-of-3 Raptor relight ratings. Landing a 10 km nose prototype softly unlocks Mega Bay and splits Starfactory into full-scale Ship (6 Raptors) and Super Heavy Booster (33 Raptors) lines with progressive static fires and reversible dry-mass kits.
 
 Goals, Wiki, and Fleet are always one click away. The Wiki reads live numbers straight from the game, with **In real life** notes wherever the game simplifies real hardware to keep a session quick.
 
@@ -26,7 +26,7 @@ Goals, Wiki, and Fleet are always one click away. The Wiki reads live numbers st
 
 - **Separate Ship & Booster stages, Mega Bay, progressive fires & dry-mass kits (`0.23.0-stages`):** Landing a 10 km nose SN softly unlocks Mega Bay (`90 steel`, plot `(14, 14)`, 1–2 berths) and switches Starfactory to a 2-tab line for Ship (`Ship 1`, 6 Raptors, `50 steel`, `14–18 days`, High Bay) and Super Heavy Booster (`SH 1`, 33 Raptors, `75 steel`, `16–22 days`, Mega Bay). Neither stage hops. Boosters step through progressive `3 → 7 → 14 → 33` engine static fires on Pad level 2 (paying `60 money` at 14 engines and `180 money` to pass at 33 engines), while Ships qualify on a 6-engine fire (`120 money`, with an optional 3-engine warmup). Inside High Bay or Mega Bay, reversible dry-mass kits (`+0.4 bar` Tank, `−0.10 kg/min` Plumbing, `+40 kN` Thrust, `+0.4 m/s` Structure) trade LEO payload reserve for margin on that stage.
 
-- **High Bay, 3-Raptor 10 km nose SN, Flight Planner & GO Call (`0.22.0-nose`):** Landing a tank SN softly at 150 m unlocks High Bay (60 steel, 1–2 berths) and 3-Raptor nose articles (40 steel, 12–16 days, 120,000 kg dry) for 10 km belly-flop, flip, and landing-burn flights. Adds two flight-only readings (header-tank pressure and independent 2-of-3 Raptor relight), a 7-day Flight Planner across all flights with shrinking wind forecast error bands (`±6` down to `±2 kn` from 50 m onward) and a manual GO/Scrub call, a 5-day range stand-down on lost vehicles, Save v2 with automatic v1 migration, and a 17-item Builder Critic hardening pass.
+- **High Bay, 3-Raptor 10 km nose SN, Flight Planner & GO Call (`0.22.0-nose`):** Landing a tank SN softly at 150 m unlocks High Bay (60 steel, 1–2 berths) and 3-Raptor nose prototypes (40 steel, 12–16 days, 120,000 kg dry) for 10 km belly-flop, flip, and landing-burn flights. Adds two flight-only readings (header-tank pressure and independent 2-of-3 Raptor relight), a 7-day Flight Planner across all flights with shrinking wind forecast error bands (`±6` down to `±2 kn` from 50 m onward) and a manual GO/Scrub call, a 5-day range stand-down on lost vehicles, Save v2 with automatic v1 migration, and a 17-item Builder Critic hardening pass.
 
 - **Fixes and repo sync (`0.21.1-fixes`):** Restored the sand and scrub terrain patches on the Gulf coast map, fixed the static fire preview so untested thrust is never leaked before a burn, made pad-limit overrides (such as Raptor 2 on Pad level 1) display 0% odds honestly, fixed `?test` shape overrides in `__sb.startBuild`, moved `countries.js` out of `design-docs/` to the repo root, and synced the roadmap, `AGENTS.md`, `site-objects-design.html`, and `learning-guide.html` with live rules.
 
@@ -38,9 +38,9 @@ Goals, Wiki, and Fleet are always one click away. The Wiki reads live numbers st
 
 ## Roadmap
 
-The full version table lives in [`design-docs/program-roadmap-design.html`](design-docs/program-roadmap-design.html).
+The full version table lives in [`wiki/roadmap.html`](wiki/roadmap.html).
 
-1. **Phase 0 (Starbase):** Starship development in Texas up to orbit: Raptor and methane, pad tests, four measurable systems, low hops, the tank hop, the shop and hop chance, the 10 km nose article, separate ship and booster stages, full stack, suborbital flight, and orbit.
+1. **Phase 0 (Starbase):** Starship development in Texas up to orbit: Raptor and methane, pad tests, four measurable systems, low hops, the tank hop, the shop and hop chance, the 10 km nose prototype, separate ship and booster stages, full stack, suborbital flight, and orbit.
 2. **Phase 1 (Recovery and catch):** Bring the booster back, catch it with the tower, inspect and refurbish it, and raise the factory rate.
 3. **Branch choice (any order):** Starlink satellites, the Moon and Mars (starting with an orbital depot), or the Falcon story at its real sites (California, Kwajalein, Cape Canaveral, Vandenberg, and 39A).
 4. **Later chapters:** Compute, yard expansion, longer flights, artwork and sound, and a multi-site fleet desk.
@@ -53,8 +53,10 @@ Tiago runs the project and is the only one who tests in the browser, commits, an
 
 - [`VERSION`](VERSION): live release label
 - [`AGENTS.md`](AGENTS.md): writing style, realism rules, and shipping workflow
-- [`FUTURE_FEATURES.md`](FUTURE_FEATURES.md): active backlog and open design notes
 - [`IMPLEMENTATION_LOG.md`](IMPLEMENTATION_LOG.md): shipped history by version
-- [`design-docs/program-roadmap-design.html`](design-docs/program-roadmap-design.html): master version table
-- [`design-docs/learning-guide.html`](design-docs/learning-guide.html): technical lessons
+- [`wiki/home.html`](wiki/home.html): the project wiki, start here
+  - [`wiki/buildings.html`](wiki/buildings.html), [`wiki/vehicles.html`](wiki/vehicles.html), [`wiki/mechanics.html`](wiki/mechanics.html): how the game works now
+  - [`wiki/history.html`](wiki/history.html): the Field guide, the real SpaceX story behind each rule
+  - [`wiki/roadmap.html`](wiki/roadmap.html): version table and backlog notes
+- [`design-docs/`](design-docs/): one design page per version, early studies, the version template, and images
 - [`archive/`](archive/): frozen snapshots of past releases

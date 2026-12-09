@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mechanics · Starbase wiki — starbase-builder</title>
+  <style>
+:root{--bg:#1c2118;--panel:#2a2218;--panel2:#221c14;--border:#5a4830;--text:#e8d9b0;--muted:#a89878;--accent:#d4a84b;--link:#e8c56a;--code:#c4e08a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding:1.25rem 1.25rem 1rem}
+.hero{background:linear-gradient(180deg,#2a2218,#1c2118);border:1px solid var(--border);border-radius:.85rem;padding:1.1rem 1.25rem;margin-bottom:1rem}
+.hero h1{margin:.1rem 0 .4rem;font-size:1.55rem;color:#f5edd8}.hero p{margin:0;color:var(--muted);max-width:60rem}
+h2{font-size:1.15rem;color:#f5edd8;margin:1.8rem 0 .7rem;padding-bottom:.35rem;border-bottom:1px solid var(--border);scroll-margin-top:.75rem}
+h3{font-size:1rem;color:var(--accent);margin:0 0 .35rem}h4{font-size:.88rem;color:#f5edd8;margin:.9rem 0 .2rem}
+p,li{font-size:.9rem}a{color:var(--link)}code{font-family:ui-monospace,Menlo,monospace;color:var(--code);font-size:.86em}strong{color:#f5edd8}
+.toc{display:flex;flex-wrap:wrap;gap:.35rem;margin:.3rem 0 1rem}.toc a{font-size:.8rem;text-decoration:none;padding:.15rem .55rem;border:1px solid var(--border);border-radius:.4rem}
+.entry{display:grid;grid-template-columns:240px minmax(0,1fr);gap:1.1rem;background:var(--panel);border:1px solid var(--border);border-radius:.75rem;padding:1rem;margin:0 0 1rem;scroll-margin-top:.75rem}
+.entry.noimg{grid-template-columns:1fr}
+@media(max-width:760px){.entry{grid-template-columns:1fr}}
+.entry figure{margin:0 0 .6rem}.entry img{width:100%;height:auto;border:1px solid var(--border);border-radius:.5rem;background:#0a0a0a;display:block}
+.entry img.tall{max-height:330px;object-fit:contain}
+figcaption{color:var(--muted);font-size:.75rem;margin-top:.3rem}
+.short{background:var(--panel2);border-left:4px solid var(--accent);padding:.55rem .8rem;border-radius:.35rem;margin:.3rem 0 .6rem}
+.short b{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:.15rem}
+details{margin-top:.4rem}summary{cursor:pointer;color:var(--link);font-size:.85rem;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.5rem 0 .8rem}
+th,td{border:1px solid var(--border);padding:.38rem .5rem;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em}td{background:rgba(42,34,24,.45)}
+.pill{display:inline-block;font-size:10px;padding:1px 7px;border-radius:999px;border:1px solid #6a5638;background:#3a2e20;color:#e8c56a;margin-right:.3rem}
+.pill.plan{background:#1e1a14;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.5rem 0}
+.flow span{background:var(--panel);border:1px solid var(--border);border-radius:.45rem;padding:.3rem .6rem;font-size:.82rem}.flow i{color:var(--muted);font-style:normal}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.8rem}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:.65rem;padding:.8rem .95rem;text-decoration:none;color:var(--text);display:block}
+a.card:hover{border-color:var(--accent)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin:.5rem 0}
+.figs img{width:100%;border:1px solid var(--border);border-radius:.45rem}
+.src{color:var(--muted);font-size:.78rem}
+
+.wnav{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;padding:.6rem 1.25rem;background:#14180f;border-bottom:1px solid #3a3424;font-family:system-ui,sans-serif;position:relative;z-index:5}
+.wnav b{color:#d4a84b;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;margin-right:.5rem}
+.wnav a{color:#e8c56a;text-decoration:none;padding:.25rem .7rem;border:1px solid #5a4830;border-radius:999px;font-size:.82rem;background:#221c14}
+.wnav a.on{background:#d4a84b;color:#1c2118;border-color:#d4a84b;font-weight:600}
+.wnav .sp{flex:1}.wnav .tag{font-size:11px;color:#a89878}
+.wchg{max-width:1180px;margin:2rem auto 1.5rem;padding:0 1.25rem;color:#a89878;font:12px/1.5 system-ui,sans-serif}
+.wchg b{color:#d4a84b;font-weight:600}
+</style>
+</head>
+<body>
+<nav class="wnav"><b>Starbase wiki</b><a href="home.html" class="">Home</a><a href="buildings.html" class="">Buildings</a><a href="vehicles.html" class="">Vehicles</a><a href="mechanics.html" class="on">Mechanics</a><a href="history.html" class="">History</a><a href="roadmap.html" class="">Roadmap</a><span class="sp"></span><span class="tag">Live 0.23.0-stages</span></nav>
+<div class="wrap">
+<header class="hero"><h1>Mechanics</h1><p>How a result is decided. Every part has a rating you can read before you commit; this page holds the rules behind every number on screen.</p></header>
+<div class="toc"><a href="#systems">Four systems</a><a href="#reading">What you know</a><a href="#chance">Chance</a><a href="#learning">Learning</a><a href="#pad-tests">Pad tests</a><a href="#fuel">Propellant</a><a href="#weather">Weather & GO</a><a href="#kits">Kits</a><a href="#money">Money & goals</a><a href="#time">Time & saves</a></div><section class="entry noimg" id="systems"><div>
+<h3>The four systems</h3><span class="pill">Live</span>
+<div class="short"><b>In short</b>Every SN has four ratings in real units. Each has a built number, damage the bay can fix, and fatigue that stays for life.</div>
+<details><summary>Details</summary><table><tr><th>System</th><th>Unit</th><th>Better</th><th>Written by</th><th>Repair</th></tr><tr><td>Tank</td><td>bar, burst pressure</td><td>Higher</td><td>Cryo proof</td><td>Weld, 4–5 days, no steel</td></tr><tr><td>Plumbing</td><td>kg/min, methane leak</td><td>Lower</td><td>Tanking run</td><td>Seal, 1 day</td></tr><tr><td>Raptor</td><td>kN thrust + seconds of life</td><td>Higher</td><td>Static fire</td><td>Refurb, 24 steel, 2 days (1 with pad level 2)</td></tr><tr><td>Landing</td><td>m/s the legs survive</td><td>Higher</td><td>Landing</td><td>Legs, 2 days</td></tr></table><p>Nose prototypes add header tank (bar) and relight (seconds). The pad cannot finish them; only the 10 km flight writes them. A Raptor has 180 seconds of life and 3 relights.</p></details>
+</div></section>
+<section class="entry noimg" id="reading"><div>
+<h3>What you know about a part</h3><span class="pill">Live</span>
+<div class="short"><b>In short</b>You never see the hidden rating. You see a build range, then a band from a bay check, then the exact number from a pad test.</div>
+<details><summary>Details</summary><table><tr><th>Source</th><th>What it shows</th></tr><tr><td>Build</td><td>The factory card plus or minus the build spread</td></tr><tr><td>Bay Check 1</td><td>Wide band: Tank 2.0 bar · Plumbing 1.20 kg/min · Raptor 140 kN · Landing 2.4 m/s</td></tr><tr><td>Bay Check 2</td><td>Tighter band: 0.8 bar · 0.45 kg/min · 50 kN · 1.0 m/s</td></tr><tr><td>Pad test</td><td>The exact number</td></tr></table><p>When a checked part sits below or across its target with no damage, the bay unlocks a one-time Shop Refurb (10 to 18 money in Mid Bay, 2 to 4 days). It pulls that build up to the factory card and writes +3 manufacturing data for future SNs. You can skip a test; the part then stays as it is until something writes it.</p></details>
+</div></section>
+<section class="entry noimg" id="chance"><div>
+<h3>Chance and the S-curve</h3><span class="pill">Live · since 0.21.0-shop</span>
+<div class="short"><b>In short</b>Every pad test and flight button shows its chance before you press it. More margin over the gate means more chance, on a smooth curve, not a cliff.</div>
+<details><summary>Details</summary><p>For each system: <code>z = margin ÷ scale</code> and <code>p = 1 / (1 + e<sup>−(1.5 + 2.2z)</sup>) × ceiling</code>. The ceiling starts at 0.94 on the pad, 0.92 at 25 m, 0.84 at 50 m, and 0.78 at 150 m and 10 km, and rises with manufacturing data. A flight multiplies all its systems. Chance never drops below 5%.</p><p>While a part is untested the button shows a range, worst to best, from what you know. The draw uses the save seed, so a reload plays the same result. A scrub never spends the chance.</p><p>Ship and booster rungs subtract a stress penalty that grows with engine count and shrinks for each rung already cleared (0.08 per cleared rung on the booster ladder; 0.16 on the Ship pass after its warmup). The nose relight needs 2 of 3 Raptors: <code>p²(3 − 2p)</code>.</p><p>Through <code>0.20.3-tidy</code> every test used fixed thresholds. <code>0.21.0-shop</code> replaced them with this curve.</p></details>
+</div></section>
+<section class="entry noimg" id="learning"><div>
+<h3>Factory learning and manufacturing data</h3><span class="pill">Live</span>
+<div class="short"><b>In short</b>Each test teaches the factory card, so the next SN leaves the hall stronger and closer to its card.</div>
+<details><summary>Details</summary><table><tr><th>Event</th><th>Data</th></tr><tr><td>Clean pad test</td><td>+4</td></tr><tr><td>Missed pad test</td><td>+6 to +8</td></tr><tr><td>Shop Refurb</td><td>+3 on that system</td></tr><tr><td>Soft hop</td><td>+6 on all systems</td></tr><tr><td>Failed hop</td><td>+12 on the culprit, +6 on the others</td></tr><tr><td>Mega Bay test to burst</td><td>+10 tank</td></tr></table><p>Data narrows the build spread and lifts the chance ceiling. A failed flight teaches the card forward and never moves it back. One clean campaign does not reach 100%; repeated data can take 25 m to 100% while 50 m and 150 m still carry risk.</p></details>
+</div></section>
+<section class="entry noimg" id="pad-tests"><div>
+<h3>Pad tests</h3><span class="pill">Live</span>
+<div class="short"><b>In short</b>Cryo proof, then tanking, then static fire, then the hop. A burn that lights can miss, and the debrief names the part.</div>
+<details><summary>Details</summary><table><tr><th>Test</th><th>Writes</th><th>A miss means</th></tr><tr><td>Cryo proof, 20 money, 1 day</td><td>Tank</td><td>Below the gate the tank bursts and the SN is scrap. On the curve tail above it, weld damage</td></tr><tr><td>Tanking, 1 day</td><td>Plumbing</td><td>Seal damage</td></tr><tr><td>Static fire</td><td>Raptor</td><td>Engine damage; the debrief names the short part</td></tr></table><p>Cryo proof and tanking run even when wind closes the range. Static fires and flights need an open range and enough ground propellant; otherwise they scrub with no damage. Firing above the pad mount limit, such as Raptor 2 on pad level 1, shows 0% and always misses.</p></details>
+</div></section>
+<section class="entry noimg" id="fuel"><div>
+<h3>Propellant</h3><span class="pill">Live</span>
+<div class="short"><b>In short</b>Methane and liquid oxygen. Fill the ground tanks, burns move fuel onto the rocket, and Vent dumps what is left.</div>
+<details><summary>Details</summary><p>Mix: 3.6 kg of LOX per kg of methane. A fill costs 6 money a press. A single-Raptor static fire uses 609 kg methane and 2,193 kg LOX; tanking loses 61 / 219 kg. Fuel aboard stays aboard; the rocket must be empty to return to its bay.</p><table><tr><th>Fluid</th><th>Used by</th><th>When</th></tr><tr><td>Liquid methane</td><td>Raptor on every Starship SN</td><td>From <code>0.12.0-raptor</code></td></tr><tr><td>Liquid oxygen</td><td>Merlin in the stand-in slices, then Raptor, then Merlin again in the Falcon story</td><td>Since <code>0.7.0-tanks</code></td></tr><tr><td>RP-1 (kerosene)</td><td>Merlin in the stand-in slices, later Falcon 1, Falcon 9, Heavy</td><td>Shipped <code>0.7.0-tanks</code>, left at <code>0.12.0-raptor</code>, back in phase 4</td></tr></table><p>Why these fluids: <a href="history.html">History</a>, cards <code>methalox</code>, <code>lox</code>, and <code>rp1</code>.</p></details>
+</div></section>
+<section class="entry noimg" id="weather"><div>
+<h3>Weather, Flight Planner, and GO call</h3><span class="pill">Live · since 0.22.0-nose</span>
+<div class="short"><b>In short</b>A 7-day planner shows wind and every job. On flight morning you make the GO or Scrub call.</div>
+<details><summary>Details</summary><table><tr><th>Forecast</th><th>Error band</th></tr><tr><td>3 days out</td><td>±6 kn</td></tr><tr><td>2 days out</td><td>±4 kn</td></tr><tr><td>1 day out</td><td>±3 kn</td></tr><tr><td>Morning</td><td>±2 kn</td></tr></table><p>Bands cover 9 in 10 days and apply from 50 m on; 25 m is exact. GO into wind over the pad limit scrubs at T-0 and vents the load without damage; Scrub keeps the propellant and reveals the real wind. Work that collides with a planned flight slips, and the log says so. A lost vehicle closes the range for 5 days; cold cryo and tanking tests still run.</p></details>
+</div></section>
+<section class="entry noimg" id="kits"><div>
+<h3>Dry-mass kits</h3><span class="pill">Live · 0.23.0-stages</span>
+<div class="short"><b>In short</b>Ship and Super Heavy only. Add margin to one system, pay for it in payload, and take it off again.</div>
+<details><summary>Details</summary><table><tr><th>Kit</th><th>Effect</th><th>Mass Ship / booster</th><th>Cost</th></tr><tr><td>Tank rings</td><td>+0.4 bar</td><td>4,000 / 8,000 kg</td><td>8 steel, 2 days</td></tr><tr><td>Heavy flanges</td><td>−0.10 kg/min</td><td>2,500 / 5,000 kg</td><td>6 steel, 2 days</td></tr><tr><td>Engine shroud</td><td>+40 kN</td><td>3,000 / 6,000 kg</td><td>8 steel, 2 days</td></tr><tr><td>Stiffened skirt</td><td>+0.4 m/s</td><td>3,500 / 7,000 kg</td><td>8 steel, 2 days</td></tr></table><p>Stripping a kit takes 2 days and no steel. Kits never change the built rating or the factory card.</p></details>
+</div></section>
+<section class="entry noimg" id="money"><div>
+<h3>Money, steel, goals, and reviews</h3><span class="pill">Live</span>
+<div class="short"><b>In short</b>You start with 150 money and no steel. Steel costs 1 money each. Goals pay once; reviews pay every 30 days.</div>
+<details><summary>Details</summary><table><tr><th>Goal</th><th>Pays</th></tr><tr><td>Buy the three plots</td><td>40</td></tr><tr><td>Build a rocket</td><td>20</td></tr><tr><td>House 2 vehicles in Mid Bay</td><td>70</td></tr><tr><td>Finish a static fire</td><td>60</td></tr><tr><td>Land a hop</td><td>60</td></tr><tr><td>Land a 25 m / 50 m / 150 m hop</td><td>20 / 40 / 60</td></tr><tr><td>Fly one tank SN twice</td><td>80</td></tr><tr><td>Clean static fire</td><td>80</td></tr><tr><td>Finish a refurb</td><td>40</td></tr><tr><td>Pad level 2</td><td>50</td></tr><tr><td>Nose static fire, 3 Raptors</td><td>60</td></tr><tr><td>Land a 10 km flight</td><td>120</td></tr><tr><td>14-engine booster fire</td><td>60</td></tr><tr><td>Pass a Ship</td><td>120</td></tr><tr><td>Pass a booster</td><td>180</td></tr></table><p>Steel comes in packs of 10 or lots of 50. Program reviews pay 12 money per clean test every 30 days. Whether daily steel supply ever returns is an open backlog item.</p></details>
+</div></section>
+<section class="entry noimg" id="time"><div>
+<h3>Time and saves</h3><span class="pill">Live</span>
+<div class="short"><b>In short</b>Days move at 1x or 3x, with Skip to the next planner event. The game autosaves.</div>
+<details><summary>Details</summary><p>Rollouts take 0.5 to 1 day on the road plus 0.5 day to lift. Saves are version 2 and load version 1 saves. Save slots and flight history wait for <code>8.4.0-saves</code>; sound waits for <code>8.3.0-sound</code>. <code>index.html?test</code> runs faster days and does not save.</p></details>
+</div></section>
+
+</div>
+<footer class="wchg"><b>Changes</b><br>Changed 2026-12-09 by Claude Opus (Microsoft Copilot): created in the docs cleanup. Absorbs the roadmap sections “How a result is decided” and “Fuel”.</footer>
+</body>
+</html>

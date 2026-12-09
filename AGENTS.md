@@ -11,6 +11,8 @@ Use one clear, natural voice across chat, UI labels, design docs, logs, commits,
 
 Keep prose direct and active. Say who does what ("The pad holds the rocket" rather than "The rocket is held by the pad"), stay in the present tense, and use numerals for counts, days, and costs. Vary sentence length naturally so paragraphs flow cleanly when read aloud.
 
+Call a vehicle an SN, a prototype, or its shape name (Starhopper, tank SN, nose prototype, Ship, Super Heavy). Never call it an "article".
+
 Name buttons, buildings, and files exactly as they appear on screen: Starfactory, Mid Bay, Orbital Pad, `index.html`. When a technical term is needed, explain it once in plain English the first time it shows up. Thrust, specific impulse, and pad level are fine once introduced; stacks of unexplained abbreviations are not.
 
 In the game UI, labels say what the player can do or what just happened ("Static fire", "Raptor needs 1555 kN"). Skip filler words like "simply", "just", "easily", or "obviously", and avoid slogans, exclamation marks, or jokes in place of facts. When something fails, name the exact part that fell short.
@@ -45,11 +47,12 @@ Start simple and accumulate fidelity over time. Do not over-engineer early visua
 
 Approved repo structure:
 - `VERSION`: one-line live release label
-- `README.md`, `AGENTS.md`, `FUTURE_FEATURES.md`, `IMPLEMENTATION_LOG.md`
+- `README.md`, `AGENTS.md`, `IMPLEMENTATION_LOG.md`
 - `index.html`: single-file live game (with inline CSS)
 - `geo-land.js`, `countries.js`: optional local coastline and border data loaded by `index.html` (the game still runs cleanly if either file is absent)
 - `archive/` and `archive/MANIFEST.md`: frozen snapshots (never edit archived HTML files in place)
-- `design-docs/`: HTML-only design artifacts (never `.md` and no live game scripts)
+- `wiki/`: the living docs, HTML only (home, buildings, vehicles, mechanics, history, roadmap)
+- `design-docs/`: HTML-only design history: version pages, the version template, early studies, and `images/` (never `.md` and no live game scripts)
 
 Keep personal or real financial data out of the repository.
 
@@ -63,13 +66,15 @@ Before shipping a change to `index.html`:
 3. Update the version label in `index.html` and `README.md`.
 4. Add a row to `archive/MANIFEST.md`.
 5. Append one new section to `IMPLEMENTATION_LOG.md`.
-6. Tag `v<version>` after merge if Tiago wants tags.
+6. Mark the row Shipped in `wiki/roadmap.html`, remove its backlog note, set the version page to Shipped, and bump the Live tag on the wiki pages.
+7. Check that every wiki entry the version touched matches what shipped.
+8. Tag `v<version>` after merge if Tiago wants tags.
 
 Small docs-only edits do not need a version bump unless they mark a milestone.
 
 ## Design pages
 
-Design docs in `design-docs/` are always browser-readable `.html` files (`<version>-<codename>-design.html`).
+Design docs in `design-docs/` are always browser-readable `.html` files (`<version>-<codename>-design.html`). Start each one from `design-docs/version-design-template.html`. A shipped page is closed: fix broken links only, never the text. The studies (`0.0.1-layout-aoe-3d.html`, `field-and-control.html`, `field-iterations.html`, `field-lab.html`) are closed too.
 
 Keep them visual and concise. Show the options side by side, state what is locked, and explain how to pick. Do the research before drawing, and do not dump raw research notes onto the page. Each option must be a genuinely distinct layout or composition, not the same column with a tweaked button. Keep prices and rules identical across options unless the row specifically tests a rule change.
 
@@ -81,7 +86,7 @@ Phase 0 covers Starship development at Starbase in Texas up to orbit. Shipped sl
 
 | Phase | Name | Focus |
 |-------|------|-------|
-| 0 | Starbase | Raptor and methane, pad tests, four measurable systems, hopper and tank hops, tidy pass, shop and hop chance, 10 km nose article in High Bay, ship and booster stages, full stack, suborbital test, orbit, then tracking, art, and final motion |
+| 0 | Starbase | Raptor and methane, pad tests, four measurable systems, hopper and tank hops, tidy pass, shop and hop chance, 10 km nose prototype in High Bay, ship and booster stages, full stack, suborbital test, orbit, then tracking, art, and final motion |
 | 1 | Recovery and catch | Booster return, tower catch, refurb with defect checks, factory rate |
 | 2 | Starlink | Own satellite launches (branch choice after Phase 1) |
 | 3 | Moon and Mars | Orbital depot, Moon site, Mars site (branch choice; requires catch) |
@@ -94,14 +99,22 @@ Phase 0 covers Starship development at Starbase in Texas up to orbit. Shipped sl
 
 Sites accumulate: Earth Starbase stays vital even after outer bases unlock.
 
-## Building and object record
+## Wiki
 
-`design-docs/site-objects-design.html` is the single source of truth for buildings (Starfactory, Mid Bay, Orbital Pad, and later sites) and the parts that come with each one. Whenever a part is added, dropped, renamed, or locked, update that page in the same pass with one part per line (name, location, job). Do not open a second object list or edit closed field docs.
+`wiki/` is the living reference. `home.html` holds the unlock ladder, the words we use, and the map of where every doc lives. `buildings.html` (every building, its plot, jobs, and parts, live or planned), `vehicles.html`, and `mechanics.html` (how a result is decided) hold the live numbers. `history.html` is the Field guide. `roadmap.html` is the version table plus backlog notes.
+
+Every wiki entry has an "In short" line for a quick read and a Details panel with the full numbers. When code changes a building, vehicle, rule, or number, update its entry in the same pass, and add an entry for anything new. The in-game Wiki is the short player version; write it from the wiki, not the other way round.
+
+## Who changed it
+
+Every page in `wiki/` or `design-docs/` that you change gets a dated line in its Changes footer: `Changed YYYY-MM-DD by <model> (<tool>): <what changed>`. Keep earlier lines; add the newest on top. Closed pages get the same line as an HTML comment at the bottom. Changes to `README.md`, `AGENTS.md`, and `index.html` are recorded in the log. Every new `IMPLEMENTATION_LOG.md` section starts with `**By:** <model> (<tool>)`, and every PR description names the models that did the work.
+
+Use the model's real name: Gemini (Neon), Grok 4.7 (grokbot), Claude Opus (Microsoft Copilot). When several models worked on one change, list them all.
 
 ## Log file rules
 
 - **`IMPLEMENTATION_LOG.md`** records what shipped, with **one section per `VERSION`**. Update the open section while working on a version; append a new section when a new version ships. Do not rewrite past shipped sections except to fix factual typos.
-- **`FUTURE_FEATURES.md`** is the active backlog only. Remove items once shipped or dropped, and append new out-of-scope ideas there so the current session stays focused.
+- **Backlog notes** at the bottom of `wiki/roadmap.html` are the active backlog only. Remove a note once its row ships or is dropped, and add new out-of-scope ideas there so the current session stays focused.
 
 ## What to avoid
 

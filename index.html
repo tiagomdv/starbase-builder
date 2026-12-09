@@ -914,7 +914,7 @@
     TANK_GATE_HOPPER: 5.5,
     TANK_GATE_TANK: 6.5,
     TANK_GATE_NOSE: 6.5,
-    // 0.22.0-nose: High Bay, 3-Raptor nose article, header/relight, and 5-day range stand-down.
+    // 0.22.0-nose: High Bay, 3-Raptor nose prototype, header/relight, and 5-day range stand-down.
     HIGH_BAY_COST: 60,
     HIGH_BAY_MAX: 2,
     HIGH_BAY_SLOT_COST: 40,
@@ -1078,7 +1078,7 @@
     land:   { name: "Stiffened skirt", delta: 0.4,   shipKg: 3500, boosterKg: 7000, steel: 8, days: 2 },
   };
 
-  // Real Falcon 1 figures for the wiki notes. Article numbers read TUNING and ROCKET_DEFS.
+  // Real Falcon 1 figures for the wiki notes. Wiki numbers read TUNING and ROCKET_DEFS.
   const REAL_REFS = {
     sources: {
       guide: {
@@ -2351,7 +2351,7 @@
     G.lastLesson = `${v.name} taught the factory ${joinWords(bits)}.`;
     log(G.lastLesson, "good");
   }
-  // An old rocket has no article count. The check uses its id, or 0, so the same check reads the same band.
+  // An old rocket has no SN count. The check uses its id, or 0, so the same check reads the same band.
   function articleForRead(v) {
     if (v && Number.isInteger(v.articleN)) return v.articleN;
     if (v && Number.isFinite(v.id)) return v.id;
@@ -2850,7 +2850,7 @@
     }
   }
 
-  // Any lost article on the pad or in flight closes the range for 5 days starting the next day.
+  // Any lost SN on the pad or in flight closes the range for 5 days starting the next day.
   function triggerStandDown(v, shortPart) {
     const opens = G.day + TUNING.STAND_DOWN_DAYS + 1;
     if (opens > (G.standDownUntil || 0)) G.standDownUntil = opens;
@@ -4296,7 +4296,7 @@
     25: { burn: 22, climb: 6, hover: 10, descent: 6, ch4: 551, lox: 1984, leak: 1.5, touch: 1.5 },
     50: { burn: 36, climb: 9, hover: 18, descent: 9, ch4: 982, lox: 3535, leak: 1.0, touch: 2.0 },
     150: { burn: 57, climb: 14, hover: 29, descent: 14, ch4: 1584, lox: 5702, leak: 0.6, touch: 2.5 },
-    // 0.22.0-nose: 10 km three-Raptor nose article profile. Lit time is climb (12 s) + landing burn (6 s).
+    // 0.22.0-nose: 10 km three-Raptor nose prototype profile. Lit time is climb (12 s) + landing burn (6 s).
     10000: { burn: 18, climb: 12, hover: 0, descent: 0, belly: 8, flip: 3, land: 6, high: true, dryKg: 120000, ch4: 3200, lox: 11520, leak: 0.4, touch: 3.0, floor: 1555 },
   };
   // Dry mass includes the Raptor(s). The flight mass adds the fixed load.
@@ -4376,7 +4376,7 @@
       fundNamed("hop_10km", "Land a 10 km flight");
       if (!G.noseLanded) {
         G.noseLanded = true;
-        log("The 10 km nose article landed softly. This milestone opens separate stages in 0.23.0-stages.", "good");
+        log("The 10 km nose prototype landed softly. This milestone opens separate stages in 0.23.0-stages.", "good");
       }
     }
     // The first soft landing of a tank pays the 150 m goal only. The second soft landing of that same tank pays 80.
@@ -6035,7 +6035,7 @@
         { value: "106517 kg", label: "50 m flight mass" },
         { value: "109286 kg", label: "150 m flight mass" },
       ]) + wikiReal([
-        `Starhopper, SN5, and SN6 were pure test articles with no orbital payload. Source: ${wikiSource("vehicles")}.`,
+        `Starhopper, SN5, and SN6 were pure test prototypes with no orbital payload. Source: ${wikiSource("vehicles")}.`,
       ]),
     };
   }
@@ -7402,7 +7402,7 @@
       return `<p class="card-line${cardMeets(key, card[key], noseMode) ? " met" : ""}"><b>${esc(partName(key))}</b><span>${esc(cur)} → ${esc(tgt)} ${esc(unit)}</span><span class="shop-meta">Spread ±${esc(sp)} ${esc(unit)} · Data ${mfg[key]}</span><i>${esc(gate)}</i></p>`;
     };
     let html = `<div class="sh sub">Next SN</div>`;
-    const lead = shape === "nose" ? `The next SN is a 10 km nose article (3 Raptors). ${nextSnName()} goes to High Bay.`
+    const lead = shape === "nose" ? `The next SN is a 10 km nose prototype (3 Raptors). ${nextSnName()} goes to High Bay.`
       : shape === "tank" ? `The next SN is a tank. ${nextSnName()} leaves in the tank shape.`
       : "The next SN is a hopper.";
     html += `<p class="card-lead">${esc(lead)}</p>`;
@@ -7482,7 +7482,7 @@
       const skirtN = "48,268 112,268 108,318 52,318";
       const hdrStroke = stroke("header");
       const engStroke = (i) => (v.refurbPart === `e${i}` || v.refurbPart === `shop:e${i}` || shorts.indexOf(`e${i}`) >= 0 ? "#e10600" : "#f2f2f2");
-      return `<svg class="ship" viewBox="0 0 160 420" role="img" aria-label="${esc(`${v.name}, a 10 km nose article with flaps and three Raptors`)}">
+      return `<svg class="ship" viewBox="0 0 160 420" role="img" aria-label="${esc(`${v.name}, a 10 km nose prototype with flaps and three Raptors`)}">
         <defs>
           <linearGradient id="hull-shade" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stop-color="#8a8a8a"/><stop offset="0.38" stop-color="#f7f7f7"/>

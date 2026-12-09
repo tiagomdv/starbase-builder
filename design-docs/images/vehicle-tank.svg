@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="420" style="background:#0a0a0a;font:10px ui-monospace,monospace" viewBox="0 0 160 420" role="img" aria-label="tank, a tank with a hat">
+      <defs>
+        <linearGradient id="hull-shade" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#8a8a8a"/><stop offset="0.38" stop-color="#f7f7f7"/>
+          <stop offset="0.7" stop-color="#cfcfcf"/><stop offset="1" stop-color="#6e6e6e"/>
+        </linearGradient>
+        <clipPath id="clip-stage"><polygon points="38,48 122,48 122,250 38,250"/></clipPath>
+        <clipPath id="clip-fitting"><polygon points="48,250 112,250 108,300 52,300"/></clipPath>
+        <clipPath id="clip-engine"><polygon points="62,300 98,300 112,392 48,392"/></clipPath>
+      </defs>
+      <polygon points="28,22 132,22 122,48 38,48" fill="#2a2a2a" stroke="#f2f2f2" stroke-width="1.4"/>
+      <polygon points="38,48 122,48 122,250 38,250" fill="#141414"/>
+      <polygon points="48,250 112,250 108,300 52,300" fill="#0c0c0c"/>
+      <polygon points="62,300 98,300 112,392 48,392" fill="#120e0c"/>
+      
+      
+      
+      <polygon points="40,232 26,262 40,250" fill="url(#hull-shade)" stroke="#0a0a0a" stroke-width="1"/>
+      <polygon points="120,232 134,262 120,250" fill="url(#hull-shade)" stroke="#0a0a0a" stroke-width="1"/>
+      <rect x="52" y="78" width="56" height="70" rx="8" fill="none" stroke="#f2f2f2" stroke-opacity="0.55"/>
+      <text class="tag sm" text-anchor="middle" x="80" y="118" fill="#f2f2f2" fill-opacity="0.7">LOX</text>
+      <rect x="52" y="158" width="56" height="70" rx="8" fill="none" stroke="#f2f2f2" stroke-opacity="0.55"/>
+      <text class="tag sm" text-anchor="middle" x="80" y="176" fill="#f2f2f2" fill-opacity="0.7">CH4</text>
+      <polygon points="38,48 122,48 122,250 38,250" fill="none" stroke="#f2f2f2" stroke-width="1.6"/>
+      <path d="M80 64 V250" fill="none" stroke="#e10600" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="80" cy="268" r="7" fill="#0a0a0a" stroke="#f2f2f2" stroke-width="1.4"/>
+      <path d="M80 275 V300" stroke="#e10600" stroke-width="2.4"/>
+      <polygon points="48,250 112,250 108,300 52,300" fill="none" stroke="#f2f2f2" stroke-width="1.6"/>
+      <polygon points="62,300 98,300 112,392 48,392" fill="none" stroke="#f2f2f2" stroke-width="1.6"/>
+      <path d="M60 352 H100 M54 382 H106" fill="none" stroke="#f2f2f2" stroke-opacity="0.22"/>
+      
+      
+      
+    </svg>

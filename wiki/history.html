@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Field guide — starbase-builder</title>
+  <title>History (Field guide) · Starbase wiki — starbase-builder</title>
   <style>
     :root {
       --bg: #10140f;
@@ -52,9 +52,19 @@
     .card h3 { margin: 0 0 0.35rem; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
     .card p { margin: 0.35rem 0; font-size: 0.95rem; }
     a { color: var(--accent); }
+  
+.wnav{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;padding:.6rem 1.25rem;background:#14180f;border-bottom:1px solid #3a3424;font-family:system-ui,sans-serif;position:relative;z-index:5}
+.wnav b{color:#d4a84b;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;margin-right:.5rem}
+.wnav a{color:#e8c56a;text-decoration:none;padding:.25rem .7rem;border:1px solid #5a4830;border-radius:999px;font-size:.82rem;background:#221c14}
+.wnav a.on{background:#d4a84b;color:#1c2118;border-color:#d4a84b;font-weight:600}
+.wnav .sp{flex:1}.wnav .tag{font-size:11px;color:#a89878}
+.wchg{max-width:1180px;margin:2rem auto 1.5rem;padding:0 1.25rem;color:#a89878;font:12px/1.5 system-ui,sans-serif}
+.wchg b{color:#d4a84b;font-weight:600}
+
   </style>
 </head>
 <body>
+<nav class="wnav"><b>Starbase wiki</b><a href="home.html" class="">Home</a><a href="buildings.html" class="">Buildings</a><a href="vehicles.html" class="">Vehicles</a><a href="mechanics.html" class="">Mechanics</a><a href="history.html" class="on">History</a><a href="roadmap.html" class="">Roadmap</a><span class="sp"></span><span class="tag">Live 0.23.0-stages</span></nav>
   <div class="app">
     <aside class="rail">
       <p class="mark">Starbase</p>
@@ -83,10 +93,10 @@
         title: "Falcon 1",
         lede: "Falcon 1 is the small rocket SpaceX flew first. One Merlin sits on the first stage. The job of this chapter is to learn that rocket before any larger one shows up.",
         real: [
-          "The real Falcon 1 flew from Omelek Island in the Kwajalein Atoll, not from Texas. In this game it is a stand-in on the Texas site for the first slices. From 0.12.0-raptor the rocket becomes a Starship development article. Falcon 1 comes back at its real site in the Falcon story.",
+          "The real Falcon 1 flew from Omelek Island in the Kwajalein Atoll, not from Texas. In this game it is a stand-in on the Texas site for the first slices. From 0.12.0-raptor the rocket becomes a Starship prototype. Falcon 1 comes back at its real site in the Falcon story.",
           "It was built to put a few hundred kilograms into low Earth orbit. That payload capacity arrives when the structure lab and the suborbital flight exist."
         ],
-        game: "The factory builds a test article. Falcon 9, Heavy, and Starship stay locked."
+        game: "The factory builds a prototype. Falcon 9, Heavy, and Starship stay locked."
       },
       {
         id: "merlin",
@@ -160,6 +170,16 @@
           "Neither failure mode can be fully proven on a static ground stand; only the flight profile closes both loops."
         ],
         game: "Live in 0.22.0-nose. Nose SNs fly three independent Raptors (each with 180 s life and 3 relight burns) plus two flight-only ratings: Header tank pressure (bar, gate 3.0 bar) and Relight response (s, gate under 1.10 s, evaluated via exact 2-of-3 binomial odds). High Bay Checks and Shop Refurbs narrow risk before flight, while a 10 km flight writes the exact readings."
+      },
+      {
+        id: "stages",
+        group: "Now",
+        title: "Ship, booster, and engine-count static fires",
+        lede: "Full-scale Starship is two stages: a Ship with 6 Raptors and a Super Heavy booster with 33. Neither hops. Each one proves itself on the ground, lighting more engines each time.",
+        real: [
+          "Booster 7 lit 14 Raptors in a static fire on 14 November 2022, then fired 31 of its 33 Raptors on 9 February 2023. Engine count went up one step at a time."
+        ],
+        game: "Live in 0.23.0-stages. A soft 10 km landing splits Starfactory into a Ship line (High Bay) and a Super Heavy line (Mega Bay), each with its own factory card. Ships fire 3 then 6 engines. Boosters fire 3, 7, 14, then 33. Each rung shows its chance first, and a clean rung makes the next one easier. Dry-mass kits add margin and cost payload, and they come off again."
       },
       {
         id: "rp1",
@@ -250,7 +270,7 @@
         real: [
           "Methane burns cleaner than kerosene, and it can be made on Mars from local carbon dioxide and water. That is why Starship uses it. The oxygen is the same fluid you already store."
         ],
-        game: "In the game from 0.12.0-raptor. One Raptor on the test article burns methane and liquid oxygen. Raise Raptor thrust steps from Raptor 1 to Raptor 2. The oxygen tank stays."
+        game: "In the game from 0.12.0-raptor. One Raptor on the prototype burns methane and liquid oxygen. Raise Raptor thrust steps from Raptor 1 to Raptor 2. The oxygen tank stays."
       },
       {
         id: "starship",
@@ -258,9 +278,9 @@
         title: "Starship",
         lede: "Starship is a ship and a booster, caught by a tower, and refueled from a depot in orbit. Moon and Mars flights draw from that depot.",
         real: [
-          "Starbase in Texas is where Starship was really developed. Phase 0 of this game is that story, from the first test article to orbit. Falcon never started there."
+          "Starbase in Texas is where Starship was really developed. Phase 0 of this game is that story, from the first Starhopper to orbit. Falcon never started there."
         ],
-        game: "Not in the game yet. The tower comes at 0.24.0-stack. The catch comes at 1.1.0-catch. The depot opens the Moon and Mars branch."
+        game: "Ship and Super Heavy are built and static-fired from 0.23.0-stages. The tower and the stack come at 0.24.0-stack. The catch comes at 1.1.0-catch. The depot opens the Moon and Mars branch."
       },
       {
         id: "compute",
@@ -313,5 +333,6 @@
     window.addEventListener("hashchange", () => show(location.hash.slice(1)));
     show(location.hash.slice(1) || "how-to-use");
   </script>
+<footer class="wchg"><b>Changes</b><br>Changed 2026-12-09 by Claude Opus (Microsoft Copilot): moved from <code>design-docs/learning-guide.html</code>, added the <code>stages</code> card, fixed the <code>starship</code> card, dropped “article”.</footer>
 </body>
 </html>

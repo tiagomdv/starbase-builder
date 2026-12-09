@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Starbase wiki · Starbase wiki — starbase-builder</title>
+  <style>
+:root{--bg:#1c2118;--panel:#2a2218;--panel2:#221c14;--border:#5a4830;--text:#e8d9b0;--muted:#a89878;--accent:#d4a84b;--link:#e8c56a;--code:#c4e08a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding:1.25rem 1.25rem 1rem}
+.hero{background:linear-gradient(180deg,#2a2218,#1c2118);border:1px solid var(--border);border-radius:.85rem;padding:1.1rem 1.25rem;margin-bottom:1rem}
+.hero h1{margin:.1rem 0 .4rem;font-size:1.55rem;color:#f5edd8}.hero p{margin:0;color:var(--muted);max-width:60rem}
+h2{font-size:1.15rem;color:#f5edd8;margin:1.8rem 0 .7rem;padding-bottom:.35rem;border-bottom:1px solid var(--border);scroll-margin-top:.75rem}
+h3{font-size:1rem;color:var(--accent);margin:0 0 .35rem}h4{font-size:.88rem;color:#f5edd8;margin:.9rem 0 .2rem}
+p,li{font-size:.9rem}a{color:var(--link)}code{font-family:ui-monospace,Menlo,monospace;color:var(--code);font-size:.86em}strong{color:#f5edd8}
+.toc{display:flex;flex-wrap:wrap;gap:.35rem;margin:.3rem 0 1rem}.toc a{font-size:.8rem;text-decoration:none;padding:.15rem .55rem;border:1px solid var(--border);border-radius:.4rem}
+.entry{display:grid;grid-template-columns:240px minmax(0,1fr);gap:1.1rem;background:var(--panel);border:1px solid var(--border);border-radius:.75rem;padding:1rem;margin:0 0 1rem;scroll-margin-top:.75rem}
+.entry.noimg{grid-template-columns:1fr}
+@media(max-width:760px){.entry{grid-template-columns:1fr}}
+.entry figure{margin:0 0 .6rem}.entry img{width:100%;height:auto;border:1px solid var(--border);border-radius:.5rem;background:#0a0a0a;display:block}
+.entry img.tall{max-height:330px;object-fit:contain}
+figcaption{color:var(--muted);font-size:.75rem;margin-top:.3rem}
+.short{background:var(--panel2);border-left:4px solid var(--accent);padding:.55rem .8rem;border-radius:.35rem;margin:.3rem 0 .6rem}
+.short b{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:.15rem}
+details{margin-top:.4rem}summary{cursor:pointer;color:var(--link);font-size:.85rem;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.5rem 0 .8rem}
+th,td{border:1px solid var(--border);padding:.38rem .5rem;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em}td{background:rgba(42,34,24,.45)}
+.pill{display:inline-block;font-size:10px;padding:1px 7px;border-radius:999px;border:1px solid #6a5638;background:#3a2e20;color:#e8c56a;margin-right:.3rem}
+.pill.plan{background:#1e1a14;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.5rem 0}
+.flow span{background:var(--panel);border:1px solid var(--border);border-radius:.45rem;padding:.3rem .6rem;font-size:.82rem}.flow i{color:var(--muted);font-style:normal}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.8rem}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:.65rem;padding:.8rem .95rem;text-decoration:none;color:var(--text);display:block}
+a.card:hover{border-color:var(--accent)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin:.5rem 0}
+.figs img{width:100%;border:1px solid var(--border);border-radius:.45rem}
+.src{color:var(--muted);font-size:.78rem}
+
+.wnav{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;padding:.6rem 1.25rem;background:#14180f;border-bottom:1px solid #3a3424;font-family:system-ui,sans-serif;position:relative;z-index:5}
+.wnav b{color:#d4a84b;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;margin-right:.5rem}
+.wnav a{color:#e8c56a;text-decoration:none;padding:.25rem .7rem;border:1px solid #5a4830;border-radius:999px;font-size:.82rem;background:#221c14}
+.wnav a.on{background:#d4a84b;color:#1c2118;border-color:#d4a84b;font-weight:600}
+.wnav .sp{flex:1}.wnav .tag{font-size:11px;color:#a89878}
+.wchg{max-width:1180px;margin:2rem auto 1.5rem;padding:0 1.25rem;color:#a89878;font:12px/1.5 system-ui,sans-serif}
+.wchg b{color:#d4a84b;font-weight:600}
+</style>
+</head>
+<body>
+<nav class="wnav"><b>Starbase wiki</b><a href="home.html" class="on">Home</a><a href="buildings.html" class="">Buildings</a><a href="vehicles.html" class="">Vehicles</a><a href="mechanics.html" class="">Mechanics</a><a href="history.html" class="">History</a><a href="roadmap.html" class="">Roadmap</a><span class="sp"></span><span class="tag">Live 0.23.0-stages</span></nav>
+<div class="wrap">
+<header class="hero"><h1>Starbase wiki</h1><p>How the game works today, what comes next, and where every doc lives. Each entry has a short version and a Details panel with the live numbers.</p></header>
+
+<div class="toc"><a href="#what">The game</a><a href="#loop">The loop</a><a href="#ladder">Unlock ladder</a><a href="#pages">Wiki pages</a><a href="#words">Words</a><a href="#map">Where things live</a><a href="#update">How to update</a></div>
+<h2 id="what">The game</h2>
+<p>Starbase Builder is a browser game about building and testing Starship prototypes at Starbase in Texas. You buy plots, build an SN at Starfactory, check it in a bay, prove it on the Orbital Pad, fly it, and use what broke to build the next one better. Phase 0 ends at orbit. After orbit you pick a branch: Starlink, the Moon and Mars, or the Falcon story at the real Falcon sites.</p>
+
+<h2 id="loop">The loop</h2>
+<div class="flow"><span>Buy steel</span><i>→</i><span>Starfactory builds an SN</span><i>→</i><span>Bay houses and checks it</span><i>→</i><span>Pad: cryo proof, tanking, static fire</span><i>→</i><span>Hop or flight</span><i>→</i><span>Debrief names the short part</span><i>→</i><span>Factory card learns</span></div>
+
+<h2 id="ladder">Unlock ladder</h2>
+<table><tr><th>Step</th><th>You do</th><th>It opens</th></tr><tr><td>1</td><td>Buy Starfactory, Mid Bay, and Orbital Pad</td><td>Starhopper builds, 25 m hops</td></tr><tr><td>2</td><td>Land a soft 25 m hop</td><td>The 50 m permit</td></tr><tr><td>3</td><td>Land a soft 50 m hop and bring the factory card to its four targets</td><td>Tank SN and 150 m hops</td></tr><tr><td>4</td><td>Land a tank SN softly at 150 m</td><td>High Bay and the 3-Raptor nose prototype</td></tr><tr><td>5</td><td>Land a nose prototype softly from 10 km</td><td>Mega Bay, the Ship line, and the Super Heavy line</td></tr><tr><td>6</td><td>Pass a Ship (6-engine fire) and a Super Heavy (33-engine fire)</td><td>Stacking at <code>0.24.0-stack</code>, next</td></tr><tr><td>7</td><td>Fly the stack, then make orbit</td><td><code>0.25.0-suborbital</code> and <code>0.26.0-orbit</code>, planned</td></tr></table>
+
+<h2 id="pages">Wiki pages</h2>
+<div class="grid">
+<a class="card" href="buildings.html"><h3>Buildings</h3>Every hall and pad: cost, plot, jobs, upgrades, the parts each one carries, and what comes later.</a>
+<a class="card" href="vehicles.html"><h3>Vehicles</h3>Starhopper, tank SN, nose prototype, Ship, and Super Heavy: cost, engines, gates, loads, and tests.</a>
+<a class="card" href="mechanics.html"><h3>Mechanics</h3>How a result is decided: the four systems, chance, learning, pad tests, propellant, weather, kits, money, time.</a>
+<a class="card" href="history.html"><h3>History</h3>The Field guide. The real SpaceX story behind each rule, one card per idea.</a>
+<a class="card" href="roadmap.html"><h3>Roadmap</h3>The version table, what ships next, the later phases, and the open backlog.</a>
+</div>
+
+<h2 id="words">Words</h2>
+<table><tr><th>Word</th><th>Meaning</th></tr><tr><td>SN</td><td>Serial number. Every vehicle is an SN: Starhopper 3, SN8, Ship 1, SH 2.</td></tr><tr><td>Prototype</td><td>Any SN built to be tested. The docs and the game never say “article”.</td></tr><tr><td>Factory card</td><td>What Starfactory builds to right now. Tests and refurbs teach it.</td></tr><tr><td>Gate</td><td>The number a system must beat for a test or a flight.</td></tr><tr><td>Band</td><td>The range a bay check shows. A pad test turns it into one number.</td></tr><tr><td>Manufacturing data</td><td>Points from tests and refurbs. They narrow the build spread and lift the chance ceiling.</td></tr><tr><td>Scrub</td><td>A burn that does not light: closed range or short tank. No damage, no chance spent.</td></tr><tr><td>Rung</td><td>One step of a multi-engine static fire on a Ship or Super Heavy.</td></tr><tr><td>Stand-down</td><td>5 days with the range closed after a vehicle is lost.</td></tr></table>
+
+<h2 id="map">Where things live</h2>
+<table><tr><th>Place</th><th>What it is</th><th>Edit?</th></tr><tr><td><code>wiki/</code></td><td>This wiki. The living docs: how the game works now and what comes next.</td><td>Yes, in the same pass as the code</td></tr><tr><td><code>design-docs/&lt;version&gt;-design.html</code></td><td>One design page per version: options, the pick, locked numbers. New pages start from <a href="../design-docs/version-design-template.html">the template</a>.</td><td>Only while that version is open</td></tr><tr><td><code>design-docs/</code> studies</td><td><a href="../design-docs/0.0.1-layout-aoe-3d.html">0.0.1-layout-aoe-3d</a>, <a href="../design-docs/field-and-control.html">field-and-control</a>, <a href="../design-docs/field-iterations.html">field-iterations</a>, <a href="../design-docs/field-lab.html">field-lab</a>: early layout and map studies.</td><td>No, history</td></tr><tr><td><code>design-docs/images/</code></td><td>Pictures for the wiki and the design pages.</td><td>Add, do not rename</td></tr><tr><td><code>IMPLEMENTATION_LOG.md</code></td><td>What shipped, one section per version.</td><td>Append only</td></tr><tr><td><code>archive/</code></td><td>Frozen copies of past <code>index.html</code> files and <code>MANIFEST.md</code>.</td><td>No</td></tr><tr><td><code>README.md</code> · <code>AGENTS.md</code></td><td>The player story · how we work and write.</td><td>Yes</td></tr></table>
+<p>Version pages: <a href="../design-docs/0.1.0-foundation-design.html"><code>0.1.0-foundation</code></a> · <a href="../design-docs/0.3.0-panel-design.html"><code>0.3.0-panel</code></a> · <a href="../design-docs/0.4.0-borderline-design.html"><code>0.4.0-borderline</code></a> · <a href="../design-docs/0.11.0-screen-design.html"><code>0.11.0-screen</code></a> · <a href="../design-docs/0.14.1-teeth-design.html"><code>0.14.1-teeth</code></a> · <a href="../design-docs/0.14.2-seed-design.html"><code>0.14.2-seed</code></a> · <a href="../design-docs/0.15.0-sheet-design.html"><code>0.15.0-sheet</code></a> · <a href="../design-docs/0.16.0-bay-design.html"><code>0.16.0-bay</code></a> · <a href="../design-docs/0.17.0-tidy-design.html"><code>0.17.0-tidy</code></a> · <a href="../design-docs/0.18.0-hop-design.html"><code>0.18.0-hop</code></a> · <a href="../design-docs/0.19.0-high-hop-design.html"><code>0.19.0-high-hop</code></a> · <a href="../design-docs/0.20.0-tank-design.html"><code>0.20.0-tank</code></a> · <a href="../design-docs/0.20.1-iterate-design.html"><code>0.20.1-iterate</code></a> · <a href="../design-docs/0.20.2-load-design.html"><code>0.20.2-load</code></a> · <a href="../design-docs/0.20.3-tidy-design.html"><code>0.20.3-tidy</code></a> · <a href="../design-docs/0.21.0-shop-design.html"><code>0.21.0-shop</code></a> · <a href="../design-docs/0.21.1-fixes-design.html"><code>0.21.1-fixes</code></a> · <a href="../design-docs/0.22.0-nose-design.html"><code>0.22.0-nose</code></a> · <a href="../design-docs/0.23.0-stages-design.html"><code>0.23.0-stages</code></a>. Rows <code>0.2.x</code>, <code>0.5.x</code>–<code>0.10.0</code>, <code>0.12.0</code>, <code>0.13.x</code>, and <code>0.14.0</code> shipped without a page. Their record is the log and the roadmap row.</p>
+
+<h2 id="update">How to update</h2>
+<table><tr><th>When</th><th>What to do</th></tr><tr><td>Before code</td><td>Write the version page from the template. Edit the roadmap row if the design changed it.</td></tr><tr><td>With the code</td><td>Update the wiki entry for every building, vehicle, rule, or number that changed, and add an entry for anything new. Add a History card when the row teaches a new real idea.</td></tr><tr><td>At ship</td><td>The versioning ritual in <code>AGENTS.md</code>: mark the roadmap row Shipped, set the version page to Shipped, bump the Live tag on the wiki pages.</td></tr><tr><td>Every time</td><td>Add a line to the Changes footer of each doc you touched: date, model, what changed. Start the log section with <strong>By:</strong>.</td></tr></table>
+
+</div>
+<footer class="wchg"><b>Changes</b><br>Changed 2026-12-09 by Claude Opus (Microsoft Copilot): created in the docs cleanup. Replaces the docs map and the earlier wiki draft.</footer>
+</body>
+</html>
