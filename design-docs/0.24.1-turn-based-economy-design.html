@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0.24.1-turn-based-economy · design — starbase-builder</title>
+  <style>
+    :root{--bg:#1c2118;--panel:#2a2218;--panel2:#221c14;--border:#5a4830;--text:#e8d9b0;--muted:#a89878;--accent:#d4a84b;--link:#e8c56a;--code:#c4e08a}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.55}
+    .wrap{max-width:1080px;margin:0 auto;padding:1.25rem 1.25rem 2rem}
+    header{background:linear-gradient(180deg,#2a2218,#1c2118);border:1px solid var(--border);border-radius:.85rem;padding:1.1rem 1.25rem;margin-bottom:1rem}
+    h1{margin:.3rem 0 .4rem;font-size:1.55rem;color:#f5edd8}
+    h2{font-size:1.12rem;color:#f5edd8;margin:1.8rem 0 .6rem;padding-bottom:.35rem;border-bottom:1px solid var(--border)}
+    h3{font-size:.95rem;color:var(--accent);margin:1rem 0 .3rem}
+    p,li{font-size:.9rem}a{color:var(--link)}code{font-family:ui-monospace,Menlo,monospace;color:var(--code);font-size:.86em}strong{color:#f5edd8}
+    .tags{display:flex;flex-wrap:wrap;gap:.35rem}
+    .tag{font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid #6a5638;background:#3a2e20;color:#e8c56a}
+    .tag.blue{background:#1e2a33;border-color:#3d5a70;color:#a9d0ef}.tag.muted{background:#1e1a14;color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.5rem 0 .9rem}
+    th,td{border:1px solid var(--border);padding:.38rem .5rem;text-align:left;vertical-align:top}
+    th{background:var(--panel2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em}td{background:rgba(42,34,24,.45)}
+    .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.7rem;margin:.5rem 0}
+    .opt{background:var(--panel);border:1px solid var(--border);border-radius:.6rem;padding:.7rem .9rem}
+    .opt.pick{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+    .opt h3{margin-top:0}.opt .why{color:var(--muted);font-size:.8rem}
+    .flow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.5rem 0}
+    .flow span{background:var(--panel);border:1px solid var(--border);border-radius:.45rem;padding:.3rem .6rem;font-size:.82rem}.flow i{color:var(--muted);font-style:normal}
+    .flow span.new{border-color:var(--accent);color:#f5edd8}
+    .note{background:var(--panel2);border-left:4px solid var(--accent);padding:.55rem .8rem;border-radius:.35rem;margin:.6rem 0}
+    .chg{color:var(--muted);font-size:12px;margin-top:2rem;border-top:1px solid var(--border);padding-top:.6rem}
+    .chg b{color:var(--accent)}
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="tags">
+      <span class="tag">Shipped</span>
+      <span class="tag blue">Target: 0.24.1-turn-based-economy</span>
+      <span class="tag muted">After 0.24.0-booster</span>
+      <span class="tag muted">Before 0.25.0-stack</span>
+      <span class="tag muted">2026-12-16</span>
+    </div>
+    <h1>Turn-based days and a program that costs money</h1>
+    <p>Time stops running on its own. A day moves only when you end it, and the Orbital Pad gets one action per day. Every day the program pays its crew, its big halls, and every extra rocket parked in a bay, so an idle day or a yard full of old SNs now costs money. Pad work costs money too, which makes a bay check worth its price again. If the money runs out, the game is over, unless you choose to keep going in debt.</p>
+    <p>Flow: Design → Design review → Build → Build review. This page is Shipped (2026-12-16) and closed. The design review in §8 and Tiago’s decisions are written into §4–§7. Numbers marked <em>tune</em> are first guesses the build pass may adjust, with the cash walk in §6 as the check.</p>
+  </header>
+
+  <h2>1. Scope</h2>
+  <p>A patch row between <code>0.24.0-booster</code> and <code>0.25.0-stack</code>. It changes how time and money work for every vehicle the game already has. No new vehicle, building, or test.</p>
+  <table>
+    <tr><th>In scope</th><th>Out of scope</th></tr>
+    <tr><td>
+      <ul>
+        <li>Days move only on End day, Skip, or a pad action (the 2026-12-07 plan, finally built)</li>
+        <li>One pad action per day</li>
+        <li>Daily overhead: crew plus each hall and the launch mount</li>
+        <li>Money costs on rollout and tanking; cheaper bay checks</li>
+        <li>Scrubs cost the pad’s day; a range fee only when you ignore a bad forecast; a T-0 scrub also leaves fatigue</li>
+        <li>Out of money: game over from day 30, or keep going in debt down to a credit limit</li>
+        <li>Flight Planner shows money per day; Skip shows what it will cost</li>
+        <li>Difficulty modes Easy, Medium, and Hard, picked at New game; for now they set only the starting program budget and the size of milestone funding</li>
+        <li>Milestone funding: a one-time grant at each big milestone, and a monthly budget that grows with the program</li>
+        <li>Game text says <strong>slot</strong> everywhere; the word “berth” goes</li>
+      </ul>
+    </td><td>
+      <ul>
+        <li>Factory comparison with the previous SN, and base vs current on the rocket window → <code>0.24.2-serial-comparison-and-wear</code></li>
+        <li>Several pad actions per day → not planned for now</li>
+        <li>Loans you take on purpose, investors, or a bank screen → not planned; debt is only the way to keep playing</li>
+        <li>Steel price changes → not planned; 1 money still buys 1 steel</li>
+        <li>A separate rocket model on the pad → backlog</li>
+        <li>Difficulty on other variables (overhead, interest, debt limit, weather, part spread, failure risk) → backlog, see §4.8</li>
+      </ul>
+    </td></tr>
+  </table>
+
+  <h2>2. What really happened</h2>
+  <p>A rocket program pays for itself every single day, whether or not anything flies. Most of that money is people.</p>
+  <table>
+    <tr><th>Real step</th><th>In the game</th></tr>
+    <tr><td>Starship spending was put at about $2 billion for 2023, with more than 1,800 people working directly at Starbase. That is roughly $5 million a day.</td><td>Daily overhead: the crew is paid every day, from day 1</td></tr>
+    <tr><td>By 2025 Starbase had more than 3,400 employees and contractors.</td><td>Overhead grows with the yard: each new hall and the launch mount add their own upkeep</td></tr>
+    <tr><td>NASA put a Shuttle scrub after tanking at up to about $1.2 million: roughly $500k of propellant and $700k of extra crew time.</td><td>A scrub costs the day's overhead and a range fee. A T-0 scrub already vents the load</td></tr>
+    <tr><td>Every tanking and detanking cycle puts a small thermal load on the tanks.</td><td>A T-0 scrub adds a little tank fatigue</td></tr>
+  </table>
+  <p class="note">Sources for these lines are listed in §9. The scrub figure for SpaceX itself is only a community estimate, so the game does not quote one.</p>
+
+  <h2>3. Options</h2>
+  <h3>3.1 How a day moves</h3>
+  <div class="opts">
+    <div class="opt pick"><h3>A · End day, plus one pad action per day · picked</h3><p>Shopping and starting jobs are free. A pad action ends the day.</p><p class="why">Tiago's rule from 2026-12-07. It makes the Flight Planner the real plan for the week.</p></div>
+    <div class="opt"><h3>B · Every action ends the day</h3><p>Starting a build or a bay check also ends the day.</p><p class="why">Feels slow and punishes clicking. Bay and factory work happen alongside pad work in real life.</p></div>
+  </div>
+  <h3>3.2 What overhead pays for</h3>
+  <div class="opts">
+    <div class="opt pick"><h3>A · Crew, big halls, and parked rockets · picked</h3><p>A crew cost, +1 a day for High Bay, Mega Bay, and the launch mount, and +1 for each extra rocket parked in a bay.</p><p class="why">Expanding the yard is a real choice. Early game stays cheap.</p></div>
+    <div class="opt"><h3>B · One flat cost per day</h3><p>The same amount every day, all game.</p><p class="why">Simple, but it is either too harsh early or meaningless late.</p></div>
+  </div>
+  <h3>3.3 When the money runs out</h3>
+  <div class="opts">
+    <div class="opt pick"><h3>A · Game over, with a keep-going-in-debt option · picked</h3><p>Tiago's call: the run can end, but the player can choose to continue in debt.</p><p class="why">The threat is real, and nobody loses a long save to one bad week.</p></div>
+    <div class="opt"><h3>B · Payroll late, no game over</h3><p>Jobs stall on days you cannot pay.</p><p class="why">Softer, but there is no real stake.</p></div>
+  </div>
+
+  <h2>4. Locked rules and numbers</h2>
+
+  <h3>4.1 Time</h3>
+  <p>The real-time day clock goes. The 1x and 3x buttons are removed and the header gets <strong>End day</strong>. <strong>Skip</strong> stays and jumps to the next event.</p>
+  <p>A day ends in exactly three ways: End day, Skip, or a pad action. When it ends, everything that works per day moves one step, in this order: factory builds, bay jobs, cryo proof and tanking results, data review and inspections, the launch mount work, the range stand-down, and the weather. Then overhead is paid, then interest if in debt, then the 30-day monthly budget, then the out-of-money check.</p>
+  <p><strong>Roads and lifts no longer run on the day clock.</strong> Today a rollout or lift advances by real time divided by <code>dayMs()</code>, which would never finish without a running clock. From this row they are fixed animations of about 2 real seconds <em>tune</em>, and their result lands with the day:</p>
+  <ul>
+    <li><strong>Factory → bay:</strong> free, does not end the day; the SN is in its slot at once.</li>
+    <li><strong>Bay → pad:</strong> a pad action; the animation plays, the day ends, and the SN is on the pad the next morning.</li>
+    <li><strong>Pad → bay:</strong> not a pad action; the animation plays, the pad is free at once, and the SN is in its slot at the end of the day.</li>
+    <li><strong>Lift onto and off the mount:</strong> part of the rollout and the return; no separate day.</li>
+  </ul>
+  <p>Fills, static fires, and hops keep playing in real seconds, and the day holds while they run, as today. <code>dayMs()</code>, <code>G.speed</code>, and <code>G.dayAcc</code> go.</p>
+
+  <h3>4.2 What costs the pad's day</h3>
+  <table>
+    <tr><th>Action</th><th>Uses the pad's day?</th><th>Notes</th></tr>
+    <tr><td>Roll to the pad</td><td>Yes</td><td>The rocket is on the pad the next morning</td></tr>
+    <tr><td>Cryo proof, tanking run</td><td>Yes</td><td>Result at the end of the day, as today (1 day each)</td></tr>
+    <tr><td>Static fire</td><td>Yes</td><td>The burn plays, then the day ends; data review the next day</td></tr>
+    <tr><td>Hop or 10 km flight</td><td>Yes</td><td>From the GO call on flight morning</td></tr>
+    <tr><td>A weather scrub of any of these</td><td>Yes</td><td>The crew turned up, so the day is spent (§4.4)</td></tr>
+    <tr><td>Return to the bay, vent, empty the tanks</td><td>No</td><td>The rocket is back in its slot at the end of the day; the pad is free at once</td></tr>
+    <tr><td>Buy plots, upgrades, steel, propellant; start a build, bay check, repair, kit, or the launch mount</td><td>No</td><td>Do as many as you like before ending the day</td></tr>
+    <tr><td>Skip cryo proof, skip tanking run</td><td>No</td><td>Skipping is a choice, not work on the pad, so it must never be the slow option</td></tr>
+    <tr><td>A blocked start (short ground tank, no room, full bay, needs the launch mount)</td><td>No</td><td>Nothing happens, nothing is paid, as today</td></tr>
+  </table>
+  <p>Once the pad action is used, every pad button shows <em>Pad used today · End day</em>. One pad action per day, as agreed.</p>
+
+  <h3>4.3 Daily overhead</h3>
+  <table>
+    <tr><th>Item</th><th>Per day <em>tune</em></th><th>From</th></tr>
+    <tr><td>Crew (covers Starfactory, Mid Bay, the pad, and the first slot of every bay)</td><td>2</td><td>Day 1</td></tr>
+    <tr><td>High Bay</td><td>+1</td><td>When bought</td></tr>
+    <tr><td>Mega Bay</td><td>+1</td><td>When bought</td></tr>
+    <tr><td>Launch mount</td><td>+1</td><td>When finished</td></tr>
+    <tr><td>Parked rocket: each occupied slot beyond the first in a bay</td><td>+1</td><td>While occupied</td></tr>
+  </table>
+  <p>The halls are fixed upkeep that grows with the yard. Parked rockets are the part the player controls: keeping an old SN costs 1 a day, and Retire gives a quarter of its steel back. Keep the SN that still teaches you something and scrap the rest. A rocket out on the pad still holds its slot, so it counts. First yard: 2 a day, 3 with two SNs in Mid Bay. Full Phase 0 yard: 5 a day plus parked rockets. The header shows it next to money: <em>Money 84 · −2/day</em>.</p>
+  <p>Starting money and the 30-day review are now the program budget. See §4.8.</p>
+
+  <h3>4.4 Pad and scrub costs</h3>
+  <table>
+    <tr><th>Item</th><th>Today</th><th>From this row <em>tune</em></th></tr>
+    <tr><td>Roll to the pad</td><td>Free</td><td>4 money</td></tr>
+    <tr><td>Cryo proof</td><td>20 money</td><td>20 money (no change)</td></tr>
+    <tr><td>Tanking run</td><td>Propellant only (61 kg CH4, 219 kg LOX)</td><td>8 money and the same propellant</td></tr>
+    <tr><td>Static fire, hop</td><td>Propellant</td><td>Propellant (no change)</td></tr>
+    <tr><td>Bay check</td><td>20 money</td><td>15 money</td></tr>
+    <tr><td>Weather scrub</td><td>Free, “Nothing is spent”</td><td>The pad's day. Plus a 3 money range fee only if the Planner showed that day amber or red (you ignored the forecast)</td></tr>
+    <tr><td>T-0 scrub at the GO call</td><td>Vents the load</td><td>Vents the load, plus 0.05 bar tank fatigue</td></tr>
+  </table>
+  <p>The point is the comparison the player makes in the bay. Finding a short part on the pad costs a rollout, a cryo proof, a tanking run (32 money), at least three days of overhead (6), and the propellant: about 38 money plus fuel. A bay check costs 15. So checking first is the cheap way, and skipping it is a gamble with a price.</p>
+  <p>Scrubs still never teach Experience and never use a seeded roll. The log line changes from <em>Nothing is spent</em> to <em>The pad’s day is spent</em>, or <em>The pad’s day and a 3 money range fee are spent. The forecast was amber.</em> A green forecast that turns bad is bad luck: no fee, and the log says so.</p>
+
+  <h3>4.5 Running out of money</h3>
+  <ol>
+    <li><strong>Days 1 to 29, payroll late:</strong> money never goes below 0. If overhead cannot be paid, the balance stays at 0 and the log says <em>Payroll is late</em>. Nothing else stops. The first failure should teach, not end the run.</li>
+    <li><strong>From day 30, out of money:</strong> at the end of a day, if paying overhead and interest leaves money below 0. A purchase alone can never take money below 0 outside debt; it is blocked as today.</li>
+    <li><strong>The screen:</strong> “Out of money” shows the day reached, the best flight, and the SNs built. Two buttons: <strong>Start over</strong> (back to the New game screen with the last mode picked) and <strong>Keep going in debt</strong>.</li>
+    <li><strong>In debt:</strong> money may go below 0. Overhead and costs still apply. Interest of <strong>1% of the debt per day</strong> <em>tune</em>, at least 1, is added at the end of each day. Goal pay, milestone funding, and the monthly budget go into the balance as usual, so they pay the debt down first.</li>
+    <li><strong>Credit limit −250</strong> <em>tune</em>: in debt, steel, propellant, and pad costs may deepen the debt down to −250. Past it they are blocked with <em>Credit limit reached</em>; only overhead and interest still move the balance.</li>
+    <li><strong>Locked in debt:</strong> plots, extra slots, pad and tank upgrades, and the launch mount. You can always try to earn your way out, but not expand on borrowed money.</li>
+    <li><strong>The run is marked:</strong> the save records the day the run went into debt. The Program tab shows <em>Debt run since Day N</em>, and it stays after the debt is paid off.</li>
+    <li><strong>Only once:</strong> after choosing debt, the screen does not come back for that run.</li>
+  </ol>
+
+  <h3>4.6 Flight Planner and Skip</h3>
+  <ul>
+    <li>The Planner gets a <strong>Money</strong> row labelled <em>if nothing else happens</em>: the balance at the end of each of the next 7 days, from overhead, interest, and the propellant of a planned flight. Goal pay and test costs are not forecast. Days that would go below 0 (or past the credit limit in debt) show red.</li>
+    <li>The Pad row shows which days already have a pad action planned, so the one-per-day rule is visible.</li>
+    <li>Skip shows its cost before you press it: <em>Skip to Day 31 · 4 days · −8 money</em>. From day 30, Skip stops early on the last day you can pay for, so it never walks you into game over.</li>
+    <li>The forecast colours (green, amber, red) on the Wind row also decide the range fee in §4.4, so the Planner shows <em>Range fee if scrubbed</em> on amber and red days.</li>
+  </ul>
+
+  <h3>4.7 Not changed</h3>
+  <ul>
+    <li>Every chance, data gain, and Experience rule. The weather table by day. One factory slot.</li>
+    <li>Launch mount: 80 steel and 6 days, but those 6 days now cost overhead too.</li>
+    <li>Propellant is still 6 money per full ground tank.</li>
+  </ul>
+
+  <h3>4.8 Program budget, milestone funding, and difficulty</h3>
+  <p><em>Added 2026-12-16 from Tiago's direction.</em> The company gives the program a <strong>starting budget</strong>: enough to build the first yard and fly the first hops without worrying about every coin. After that, money comes from <strong>milestone funding</strong> when the program proves itself, and from the <strong>monthly budget</strong> (the 30-day review) that keeps it running. The player picks how generous the company is at New game.</p>
+  <table>
+    <tr><th>Mode</th><th>Starting budget <em>tune</em></th><th>Milestone funding</th><th>Who it is for</th></tr>
+    <tr><td>Easy</td><td>450</td><td>×1.25</td><td>Learning the game; one bad week will not end it</td></tr>
+    <tr><td>Medium</td><td>350</td><td>×1</td><td>The intended run: room for one bad week early, then it gets tight as the yard grows</td></tr>
+    <tr><td>Hard</td><td>250</td><td>×0.75</td><td>Every check and every scrub has to be earned</td></tr>
+  </table>
+  <table>
+    <tr><th>Milestone</th><th>One-time grant at Medium <em>tune</em></th><th>Monthly budget base after it</th></tr>
+    <tr><td>Program start</td><td>Starting budget</td><td>30</td></tr>
+    <tr><td>Soft 150 m tank landing</td><td>+100</td><td>50</td></tr>
+    <tr><td>Soft 10 km landing</td><td>+150</td><td>70</td></tr>
+    <tr><td>A passed Ship</td><td>+60</td><td>90</td></tr>
+    <tr><td>A passed booster</td><td>+90</td><td>110</td></tr>
+  </table>
+  <ul>
+    <li>The monthly budget is still paid every 30 days: the base above plus 12 per clean test that month. A busy program grows, an idle one shrinks (see the review in §8).</li>
+    <li>Milestone grants come on top of today's goal pay. The log says <em>The company releases 100 milestone funding</em>, so it reads differently from investor goal pay. Grants are scaled by the mode; goal pay and the monthly budget are not, for now.</li>
+    <li>The mode is chosen on the New game screen, defaults to Medium, is saved with the run, and cannot change mid-run. The header shows it next to the day. Old saves load as Medium with no grants paid back.</li>
+    <li>Grants are rounded to whole money: Hard pays 75, 113, 45, and 68; Easy pays 125, 188, 75, and 113.</li>
+    <li>Everything else is the same in every mode for now: overhead, pad costs, interest, credit limit, and every chance.</li>
+  </ul>
+  <p><strong>Later (backlog, not this row):</strong> difficulty can grow to other variables, each one a separate dial the mode sets: daily overhead, interest and the debt limit, weather severity and forecast error, part build spread, failure risk on the S-curves, and Experience gain. Each would get its own row when it is worth testing on its own.</p>
+
+  <h2>5. Wiki entries to update</h2>
+  <table>
+    <tr><th>Page</th><th>Change</th></tr>
+    <tr><td><code>wiki/mechanics.html</code></td><td>New entry “Time and money”: how a day ends, the pad action rule, overhead table, pad and scrub costs, game over and debt</td></tr>
+    <tr><td><code>wiki/buildings.html</code></td><td>Upkeep per day on High Bay, Mega Bay, the launch mount, and parked rockets; “slot” in every bay entry; rollout and tanking costs on the Orbital Pad</td></tr>
+    <tr><td><code>wiki/home.html</code></td><td>Words: “End day”, “Pad action”, “Overhead”, “Parked rocket”, “Slot”, “Milestone funding”, “Debt run”, “Credit limit”</td></tr>
+    <tr><td>In-game Wiki</td><td>“Time at Starbase” rewritten for End day and Skip; new short page “Money and overhead” (budget, modes, milestone funding, overhead, debt); “berth” replaced by “slot” on Mid Bay, High Bay, and Mega Bay</td></tr>
+  </table>
+
+  <h2>6. Save and economy</h2>
+  <ul>
+    <li>Save stays version 2. Remove <code>speed</code> and <code>dayAcc</code>. New: <code>G.padActionDay</code> (last day the pad was used), <code>G.debt = { on, sinceDay }</code>, <code>G.gameOverSeen</code>, <code>G.monthBase</code> (current monthly budget base), <code>G.mode</code> (<code>easy</code>, <code>medium</code>, <code>hard</code>), and <code>G.grants</code> (which milestone grants are paid).</li>
+    <li>Old saves load as Medium with money unchanged (no top-up), no debt, the pad free today, and the monthly base set from the milestones already reached, without paying their grants. Vehicles that were mid-road arrive at once.</li>
+    <li>Test hooks: <code>endDay(n)</code> replaces <code>step()</code> as the way scripts move days; <code>step()</code> keeps playing animations only. <code>snap()</code> adds <code>overhead</code>, <code>padUsedToday</code>, <code>debt</code>, <code>mode</code>, and <code>monthBase</code>. New hooks <code>setMode(m)</code> and <code>setMoney(n)</code> for the debt and game-over tests.</li>
+  </ul>
+  <h3>Cash walk to <em>Pass a booster</em></h3>
+  <p>A model of a full Phase 0 campaign to day 124: four hopper and tank SNs, both halls, one nose to 10 km, one booster through 3, 7, 14, and 33 engines with the launch mount in between, and one Ship to its 6-engine pass. Overhead and grants are as in §4.3 and §4.8; two old SNs are retired after the tank landings. A <strong>rough</strong> run adds a failed cryo proof, a lost SN, a failed nose fire, a failed 7-engine fire, and a failed Ship fire, each with its repair and repeat. It is a sanity check for the build, not a promise.</p>
+  <table>
+    <tr><th>Mode</th><th>Run</th><th>Lowest balance</th><th>Money at <em>Pass a booster</em></th><th>Debt?</th></tr>
+    <tr><td>Easy 450</td><td>tidy / rough</td><td>233 / 173</td><td>895 / 719</td><td>never / never</td></tr>
+    <tr><td><strong>Medium 350</strong></td><td><strong>tidy / rough</strong></td><td><strong>126 / 28</strong></td><td><strong>695 / 519</strong></td><td><strong>never / never</strong></td></tr>
+    <tr><td>Hard 250</td><td>tidy / rough</td><td>−17 / −135</td><td>495 / 319</td><td>day 115 / day 49</td></tr>
+  </table>
+  <p><strong>What it shows:</strong> the tightest point is no longer the first two weeks but the build-up after the 150 m landing, when High Bay, Mega Bay, a nose, a booster, the launch mount, and a Ship all land within about 40 days. Medium survives a rough campaign with a thin margin, which is the intended tension. Hard dips into debt just before <em>Pass a ship</em> even on a tidy run unless the player skips a check or retires an SN earlier, and a rough Hard run needs the debt option. That is what Hard is for.</p>
+  <p><strong>Long game, full yard, monthly base 110:</strong> 0 clean tests a month −40, 3 clean tests −4, 6 clean tests +32, 10 clean tests +80. A busy program grows, an idle one slowly shrinks.</p>
+  <p class="note">Earlier walks on this page (start 150 to 230, grants +60 and +90) are replaced by this one; their history is in the Changes footer.</p>
+
+  <h2>7. Browser test for Tiago</h2>
+  <ol>
+    <li>New game: the day does not move while you read the screen. Money shows −2/day after buying Mid Bay.</li>
+    <li>Buy, start a build, and start a bay check on the same day: the day stays. Roll to the pad: the day ends and 4 money is paid.</li>
+    <li>With the pad used, every pad button reads “Pad used today · End day”. Return to the bay still works.</li>
+    <li>Tanking costs 8 money; a bay check costs 15. Skip tanking does not use the pad’s day.</li>
+    <li>Roll an SN from the factory to Mid Bay: it is in its slot at once and the day does not move. Roll it to the pad: a short animation, then the day ends.</li>
+    <li>Park a second SN in Mid Bay: overhead goes from −2/day to −3/day. Retire one: back to −2/day.</li>
+    <li>Try a static fire on a day the Planner shows amber or red: the scrub spends the day and 3 money, and gives no Experience. On a green day that turns bad: the day is spent, no fee, and the log calls it bad luck.</li>
+    <li>Open the Flight Planner: the Money row says “if nothing else happens”, counts down by the overhead, and red days show where you would run out.</li>
+    <li>Press Skip: it shows days and cost first, and stops on the last day you can pay for.</li>
+    <li>New game screen offers Easy, Medium, and Hard; Medium is picked by default. Start a Hard game: starting budget is 250 and the header shows Hard. A soft 150 m tank landing logs a milestone grant (75 on Hard, 100 on Medium) and the next monthly budget pays a base of 50.</li>
+    <li>Bay panels and the upgrade button say slot, never berth.</li>
+    <li>Before day 30, run money to 0 with End day: it stays at 0 and the log says “Payroll is late”; no game over.</li>
+    <li>After day 30, run money to 0 with End day: “Out of money” appears. Pick Keep going in debt: money goes negative, 1% interest is added each day, plots and upgrades are locked, steel and propellant are not. Buy steel until the balance reaches −250: further buys say “Credit limit reached”. A goal payment reduces the debt. The Program tab says “Debt run since Day N”.</li>
+    <li>Start over from the game-over screen: back to the New game screen, with the last mode picked.</li>
+    <li>Load an old 0.24 save: it loads as Medium, days no longer move on their own, no debt, no grants paid back.</li>
+    <li><code>index.html?test</code> runs with no console errors.</li>
+  </ol>
+
+  <h2>8. Review findings</h2>
+  <p><strong>Design made by:</strong> Claude Opus (Microsoft Copilot), 2026-12-16.<br><strong>Design reviewed by:</strong> Claude Opus (Microsoft Copilot), 2026-12-16, checked against the shipped <code>0.24.0-booster</code> code. Same model as the design, so a second critic pass by another model is still worth it.</p>
+  <p><strong>Review lens (Tiago, 2026-12-16):</strong> real-life numbers are flavour only. Every number has to make sense inside the game and keep it challenging and fun. So this review tunes against the game's own economy (goal pay, the review, pad fees, build times), not against dollars.</p>
+  <p><strong>Verdict: keep the design, fix one blocker and two high findings before build.</strong> Turn-based days, one pad action per day, and overhead that grows with the yard are a good core: each day becomes a decision, idle time hurts, and the bay check finally has a reason to exist. The problem is the long game.</p>
+
+  <h3>Fix before build</h3>
+  <p><strong>Blocker: once the goals are paid, the program can only lose money.</strong> Goals pay once. After them, the only repeatable income is the 30-day review: 30 plus 12 per clean test. Against a month of overhead that gives:</p>
+  <table>
+    <tr><th>Yard</th><th>Overhead per month</th><th>Review, 3 clean tests</th><th>Review, 6 clean tests</th><th>Review, 10 clean tests</th></tr>
+    <tr><td>First yard (2/day)</td><td>60</td><td>+6</td><td>+42</td><td>+90</td></tr>
+    <tr><td>With High Bay (3/day)</td><td>90</td><td>−24</td><td>+12</td><td>+60</td></tr>
+    <tr><td>Full Phase 0 yard (5/day)</td><td>150</td><td>−84</td><td>−48</td><td>0</td></tr>
+  </table>
+  <p>With one pad action a day and multi-day test chains, 10 clean tests a month is close to the ceiling. So a full yard bleeds money even when the player plays well, and the booster campaign would push every tidy run into debt. That is not challenge, it is a slow forced loss. <strong>Fix:</strong> the review base grows with the program. <em>Investors fund what works.</em> Base 30, plus 20 for each milestone reached: soft 150 m tank landing, soft 10 km landing, a passed Ship, a passed booster (up to 110) <em>tune</em>. With the full yard that gives −4 at 3 clean tests, +32 at 6, +80 at 10. A busy program grows, and an idle or failing one shrinks. That is the pressure we want.</p>
+
+  <p><strong>High: roads and lifts run on the day clock.</strong> In the code, a rollout or a lift advances by real time divided by <code>dayMs()</code> (0.5 to 1 day per road, 0.5 per lift). With no running clock they would never finish. <strong>Fix:</strong> roads and lifts become fixed animations of a few real seconds, and their result counts at the end of the day: roll to pad means on the pad tomorrow; return to bay means in the slot tomorrow, with the pad free at once. The data review and inspections stay as day counts and move on End day. Write this in §4.1 so the build does not have to guess.</p>
+
+  <p><strong>High: game over can land in the first two weeks.</strong> The cash walk's lowest point is 13 money around day 16, before the first static fire pays. One failed cryo proof there means game over on a new player's first evening, before they have learned anything. The game is about learning from failure, so the first failure should not end the run. <strong>Fix:</strong> no game over before the first review on day 30. Until then overhead stops at 0 and the log says <em>Payroll is late</em>. From day 30 the full rule applies. This costs nothing to build and keeps the stake real.</p>
+
+  <h3>Make it more fun</h3>
+  <ul>
+    <li><strong>Parked rockets.</strong> The header text says a rocket parked in a bay costs money, but §4.3 only charges the halls. Pick one. <strong>Recommendation:</strong> +1 per day for each slot that is <em>occupied</em> beyond the first in that hall, not for each hall. Then a yard full of old SNs is a real cost, and Retire (which gives steel back) becomes a real decision. That fits the iteration idea: you keep the SN that teaches you something and scrap the rest. Halls themselves stay free to own once bought.</li>
+    <li><strong>The range fee.</strong> A weather scrub already costs the day, and End day costs the same day for nothing. So 3 money is the only difference, which makes the fee feel like a tax. <strong>Recommendation:</strong> keep the fee but tie it to the forecast. No fee if the Planner showed the day as red or amber; the fee only bites when you ignore a bad forecast, or when a green forecast turns out wrong (then it is bad luck, and the log says so). That makes the forecast band matter, which is what the 50 m forecast mechanic was for.</li>
+    <li><strong>Debt has no floor.</strong> §4.5 lets steel and propellant purchases go below 0, but also says a purchase can never take money below 0. Clarify: in debt, steel and propellant may deepen the debt down to a credit limit of <strong>−250</strong> <em>tune</em>. Past it, only overhead and interest move the balance. That keeps the "earn your way out" path without infinite borrowing.</li>
+    <li><strong>Interest.</strong> 2% a day compounds fast: at −200 it is 4 a day, almost the whole overhead again, and with the blocker above that is a death spiral. <strong>Recommendation:</strong> 1% a day, at least 1. Readable, still painful.</li>
+    <li><strong>Skipped tests.</strong> Skip cryo proof and Skip tanking are free choices today. Say in §4.2 that they do not use the pad's day. Otherwise skipping becomes the slow option, which is backwards.</li>
+    <li><strong>Planner Money row.</strong> The Planner only plans flights, so "pad costs you have planned" has nothing to read. Show overhead per day plus the planned flight's propellant only, and label it <em>if nothing else happens</em>.</li>
+  </ul>
+
+  <h3>Small fixes</h3>
+  <ul>
+    <li>§4.4 example: rollout 4 + cryo proof 20 + tanking 8 = 32, plus 3 days of overhead at 2 = 38 and the propellant, not "about 44".</li>
+    <li>§2 and §9: keep them as <em>In real life</em> flavour, one line per mechanic, with no dollar figures in the game text. The game's numbers come from the cash walk in §6.</li>
+    <li>§6 cash walk: re-run it with the review growth and the slot upkeep, and walk on to <em>Pass a booster</em>, before locking numbers in the build.</li>
+  </ul>
+
+  <h3>Decisions after the review · Tiago, 2026-12-16</h3>
+  <ul>
+    <li><strong>Starting money is the program budget</strong>: a reasonable amount up front, set by an Easy, Medium, or Hard mode. Added as §4.8. Raised on 2026-12-16 to Easy 450, Medium 350, Hard 250 so the budget feels like a real program budget (see the cash walk in §6).</li>
+    <li><strong>Milestone bonus funding</strong> as milestones are hit. This replaces the review's “base grows by 20 per milestone” with a one-time grant plus a higher monthly base (§4.8). Same effect on the long game, and the milestone feels like news.</li>
+    <li><strong>Difficulty on other variables</strong> later, one dial at a time. Logged as backlog in §4.8.</li>
+    <li><strong>Word choice:</strong> the game mixed “berth” (bay panels, Add berth) and “slot” (sidebar, code). Everything says <strong>slot</strong> from this row.</li>
+  </ul>
+  <p>The review's other findings (rollouts on the day clock, no game over before day 30, occupied-slot upkeep, the forecast-tied range fee, debt limit, 1% interest, skipped tests, Planner label) are still to be written into §4–§7 before build.</p>
+
+  <h3>Design sign-off test</h3>
+  <p>The design is ready for build when: a tidy run never goes into debt from day 1 to <em>Pass a booster</em>; a run that fails its first cryo proof survives to day 30; a full yard with 6 clean tests a month stays slightly positive; and an idle full yard loses about a month's review in a month. If all four hold in the cash walk, the economy is challenging without being a trap.</p>
+
+  <h3>Review applied · ready for build · Claude Opus (Microsoft Copilot), 2026-12-16</h3>
+  <table>
+    <tr><th>Finding</th><th>Where it is now</th></tr>
+    <tr><td>Long game only loses money</td><td>§4.8 milestone grants and a monthly base that grows to 110</td></tr>
+    <tr><td>Roads and lifts on the day clock</td><td>§4.1 fixed animations; results land with the day</td></tr>
+    <tr><td>Game over in the first two weeks</td><td>§4.5 payroll late before day 30</td></tr>
+    <tr><td>Parked rockets vs halls</td><td>§4.3 both, explicitly: halls are fixed upkeep, each extra occupied slot +1</td></tr>
+    <tr><td>Range fee felt like a tax</td><td>§4.4 fee only on amber or red forecast days</td></tr>
+    <tr><td>Debt had no floor; 2% interest spiral</td><td>§4.5 credit limit −250, 1% a day</td></tr>
+    <tr><td>Skipped tests used the pad's day</td><td>§4.2 they do not</td></tr>
+    <tr><td>Planner Money row had nothing to read</td><td>§4.6 overhead, interest, and planned propellant, “if nothing else happens”</td></tr>
+    <tr><td>§4.4 example sum</td><td>Fixed: about 38 money plus fuel</td></tr>
+    <tr><td>Cash walk to <em>Pass a booster</em></td><td>§6, all three modes, tidy and rough</td></tr>
+  </table>
+  <p><strong>Sign-off results:</strong> a tidy Medium run never goes into debt (lowest 126) ✓. A run that fails its first cryo proof survives to day 30 ✓ (payroll late). A full yard with 6 clean tests a month is +32 ✓. An idle full yard loses 40 a month, a bit over a third of the monthly budget, rather than a whole month's budget; that is softer than the target, but it still bleeds, and parked rockets add to it, so it is accepted for build. Grants were raised from +60/+90 to <strong>+100/+150</strong> for the 150 m and 10 km landings so Medium survives a rough campaign.</p>
+  <p><strong>Open for the build pass:</strong> confirm the cash walk in the real game with the headless test (one tidy Medium campaign to <em>Pass a booster</em>), and tune only the numbers marked <em>tune</em>. Same-model review: a critic pass by another model is still welcome before or after the build.</p>
+
+  <h3>Build notes · Claude Opus (Microsoft Copilot), 2026-12-16</h3>
+  <p>Built as written, with five small differences logged in <code>IMPLEMENTATION_LOG.md</code>: a rocket returning from the pad is in its slot when the animation ends; the Planner Money row does not forecast propellant (it is paid when the ground tanks are filled); Skip also stops on monthly budget days; once a run chooses debt it stays a debt run; Pause stays and only holds animations.</p>
+  <p><strong>Cash walk in the real game</strong> (scripted tidy campaign, no failures, no weather): lowest balance Easy 274, Medium 174, Hard 74, all around Day 12, never in debt; money at <em>Pass a booster</em> on Day 115: 955, 754, 555. Kinder than the model in §6 because a scripted run never misses. Tiago's playtest decides whether Hard needs a nudge; if so, tune the grants or the monthly base first.</p>
+
+  <h3>Build review · Claude Opus (Microsoft Copilot), 2026-12-16</h3>
+  <p><strong>Verdict: ready for Tiago's browser test.</strong> The build follows §4–§7 with the five differences in the build notes. Four fixes were made in review: buttons greyed out in debt even though borrowing was allowed; a reload during a fire or flight lost the pad's day for nothing; the Planner still offered today after the pad was used; and the in-game Mega Bay page showed the old check cost. Scripted checks were added for each.</p>
+  <p><strong>Watch in the playtest:</strong> Hard never went into debt in the scripted tidy campaign. If it still feels comfortable in real play, lower the Hard grant multiplier or budget first.</p>
+  <p>Same-model review: a critic pass by another model is still welcome.</p>
+
+  <h3>Shipped · 2026-12-16</h3>
+  <p>Shipped on Tiago’s request after the build review. The Hard-mode balance stays a watch item for the playtest. This page is now closed.</p>
+
+  <h2>9. Sources</h2>
+  <ul>
+    <li>Starship spending of about $2 billion in 2023 and 1,800+ direct Starbase staff: reporting on Elon Musk's April 2023 statements.</li>
+    <li>Starbase workforce of more than 3,400 employees and contractors: 2025 reporting on the city of Starbase.</li>
+    <li>Shuttle scrub after tanking of up to about $1.2 million, split into propellant and workforce, and the thermal load of tanking cycles: NASA statements reported for Space Shuttle scrubs.</li>
+  </ul>
+
+  <p class="chg"><b>Changes</b><br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): marked Shipped and closed.<br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): build review appended; page moved to Build review.<br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): built; page moved to Build; build notes and the real-game cash walk added to §8.<br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): design review written into §4–§7 (rollouts as animations, payroll late before day 30, parked-rocket upkeep, forecast-tied range fee, credit limit −250, 1% interest, skipped tests, Planner label); milestone grants raised to +100 and +150; cash walk redone to <em>Pass a booster</em> for all modes; page marked Ready for build.<br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): starting budgets raised to Easy 450, Medium 350, Hard 250 after a tidy and rough cash walk; the word “slot” confirmed for bay spaces.<br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): added §4.8 program budget, milestone funding, and Easy/Medium/Hard modes with a backlog note for other difficulty dials; scope, §6, and §7 updated; “berth” replaced by “slot”; Tiago’s decisions recorded in §8.<br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): design review appended in §8, focused on game balance and fun rather than real-life numbers. Rules in §4–§7 not changed yet.<br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): first design, from Tiago's ideas of 2026-12-16 (pad costs, cheaper checks, days that move only on actions, daily overhead, scrub costs, game over with a debt option, one pad action per day).</p>
+</div>
+</body>
+</html>
