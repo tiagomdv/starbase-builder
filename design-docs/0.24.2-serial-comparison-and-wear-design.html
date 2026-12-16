@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0.24.2-serial-comparison-and-wear · design — starbase-builder</title>
+  <style>
+    :root{--bg:#1c2118;--panel:#2a2218;--panel2:#221c14;--border:#5a4830;--text:#e8d9b0;--muted:#a89878;--accent:#d4a84b;--link:#e8c56a;--code:#c4e08a}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.55}
+    .wrap{max-width:1080px;margin:0 auto;padding:1.25rem 1.25rem 2rem}
+    header{background:linear-gradient(180deg,#2a2218,#1c2118);border:1px solid var(--border);border-radius:.85rem;padding:1.1rem 1.25rem;margin-bottom:1rem}
+    h1{margin:.3rem 0 .4rem;font-size:1.55rem;color:#f5edd8}
+    h2{font-size:1.12rem;color:#f5edd8;margin:1.8rem 0 .6rem;padding-bottom:.35rem;border-bottom:1px solid var(--border)}
+    h3{font-size:.95rem;color:var(--accent);margin:1rem 0 .3rem}
+    p,li{font-size:.9rem}a{color:var(--link)}code{font-family:ui-monospace,Menlo,monospace;color:var(--code);font-size:.86em}strong{color:#f5edd8}
+    .tags{display:flex;flex-wrap:wrap;gap:.35rem}
+    .tag{font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid #6a5638;background:#3a2e20;color:#e8c56a}
+    .tag.blue{background:#1e2a33;border-color:#3d5a70;color:#a9d0ef}.tag.muted{background:#1e1a14;color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.5rem 0 .9rem}
+    th,td{border:1px solid var(--border);padding:.38rem .5rem;text-align:left;vertical-align:top}
+    th{background:var(--panel2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em}td{background:rgba(42,34,24,.45)}
+    .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.7rem;margin:.5rem 0}
+    .opt{background:var(--panel);border:1px solid var(--border);border-radius:.6rem;padding:.7rem .9rem}
+    .opt.pick{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+    .opt h3{margin-top:0}.opt .why{color:var(--muted);font-size:.8rem}
+    .flow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.5rem 0}
+    .flow span{background:var(--panel);border:1px solid var(--border);border-radius:.45rem;padding:.3rem .6rem;font-size:.82rem}.flow i{color:var(--muted);font-style:normal}
+    .flow span.new{border-color:var(--accent);color:#f5edd8}
+    .note{background:var(--panel2);border-left:4px solid var(--accent);padding:.55rem .8rem;border-radius:.35rem;margin:.6rem 0}
+    .chg{color:var(--muted);font-size:12px;margin-top:2rem;border-top:1px solid var(--border);padding-top:.6rem}
+    .chg b{color:var(--accent)}
+
+    .mock{background:#0a0a0a;border:1px solid #333;color:#f2f2f2;padding:14px 16px;margin:12px 0;font-size:12px;line-height:1.35}
+    .mock .mk-top{display:flex;gap:8px;align-items:baseline}.mock .mk-top b{font-size:15px}.mock .mk-top span{color:#9a9a9a}.mock .mk-top i{margin-left:auto;color:#9a9a9a;font-style:normal}
+    .mock .mk-tabs,.mock .mk-filters{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+    .mock .mk-tabs span{border:1px solid #444;padding:3px 8px;font:600 11px ui-monospace,Menlo,monospace;color:#b8b8b8}
+    .mock .mk-tabs span.on,.mock .mk-filters span.on{border-color:#c4a15a;background:#1a150b;color:#f2f2f2}
+    .mock .mk-filters span{border:1px solid #333;padding:1px 6px;color:#9a9a9a}.mock .mk-filters em{color:#444;font-style:normal}
+    .mock .mk-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px;margin-top:10px;border-top:1px solid #2a2a2a;padding-top:10px}
+    .mock .mk-row{border:1px solid #2f2f2f;background:#0e0e0e;padding:6px 8px;margin-bottom:6px}.mock .mk-row.on{border-color:#f2f2f2;box-shadow:inset 3px 0 #e10600}
+    .mock .mk-row b{font-size:13px}.mock .mk-row small{float:right;font:600 11px ui-monospace,Menlo,monospace;color:#9a9a9a}.mock .mk-row div{color:#9a9a9a}
+    .mock .mk-dots{display:flex;gap:3px;margin-top:4px}.mock .mk-dots i{font:700 9px ui-monospace,monospace;font-style:normal;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;color:#0a0a0a}
+    .mock i.g{background:#8fbc6a}.mock i.r{background:#e10600;color:#fff}.mock i.s{background:#555;color:#ddd}
+    .mock .red{color:#ff8e88!important}
+    .mock .mk-card{border:1px solid #333;padding:10px}.mock .mk-h b{font-size:15px;margin-right:8px}.mock .mk-h span{color:#9a9a9a}
+    .mock .mk-end{margin-top:4px}
+    .mock .mk-line{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.mock .mk-line span{border-left:3px solid #8fbc6a;padding:1px 6px;background:#111}.mock .mk-line span.r{border-color:#e10600}
+    .mock .mk-t{width:100%;margin-top:8px;border-collapse:collapse}.mock .mk-t th,.mock .mk-t td{border-bottom:1px solid #222;padding:3px 4px;text-align:left;font-size:12px}.mock .mk-t th{color:#9a9a9a;font-weight:600}
+    .mock .mk-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.mock .mk-two b{display:block;color:#c4a15a;font-size:11px;margin-bottom:2px}
+    .mock .mk-cap{color:#777;font-size:11px;margin:8px 0 0}
+    @media (max-width:640px){.mock .mk-split,.mock .mk-two{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="tags">
+      <span class="tag">Shipped</span>
+      <span class="tag blue">Target: 0.24.2-serial-comparison-and-wear</span>
+      <span class="tag muted">After 0.24.1-turn-based-economy</span>
+      <span class="tag muted">Before 0.25.0-stack</span>
+      <span class="tag muted">2026-12-16</span>
+    </div>
+    <h1>What changed since the last SN, what wear has taken, and what every SN did</h1>
+    <p>Two screens get clearer. Starfactory shows how each new SN compares with the previous one on the same line, and what is still missing for the next step. The rocket window stops talking about gates and shows each part as it was built and as it is now, after wear. The Fleet window becomes the program's memory: a service record for every SN, active or gone, and the program's records per line.</p>
+    <p>Flow: Design → Design review → Build → Build review. This page is Shipped (2026-12-16) and closed. The design review in §8 is written into §4–§7. No numbers to tune: this row changes what the player reads, not how the game decides.</p>
+  </header>
+
+  <h2>1. Scope</h2>
+  <p>A display-only patch row. No chance, cost, Experience, or data rule changes.</p>
+  <table>
+    <tr><th>In scope</th><th>Out of scope</th></tr>
+    <tr><td>
+      <ul>
+        <li>A build record on every new SN: the factory card and spread it was built from</li>
+        <li>Starfactory: compare the new SN with the previous SN on the same line, as a preview while building and as a record when it is done</li>
+        <li>Starfactory: a plain “still missing for the next step” line, with where the factory learns each part</li>
+        <li>Rocket window: Base, Current, and Wear per part; the gate column, gate numbers, and gate sentences go</li>
+        <li>Fleet window: three tabs (Active, Past SNs, Records), a service record per SN with a test timeline, what it taught the factory, and what it cost; filters by line and outcome</li>
+        <li>A per-SN history from this row on: test events, days, money spent on it</li>
+      </ul>
+    </td><td>
+      <ul>
+        <li>A separate rocket model on the pad → backlog</li>
+        <li>Comparing SNs across lines (a nose with a hopper) → not planned; different cards</li>
+        <li>A history graph of the card over time → backlog</li>
+        <li>Replaying a past flight → not planned</li>
+        <li>Rebuilding history for SNs from before this row → not possible; the data was never kept</li>
+        <li>Any change to how the factory card learns → not planned</li>
+      </ul>
+    </td></tr>
+  </table>
+
+  <h2>2. The idea</h2>
+  <p>Every serial carries small changes from the one before. The question a player asks when an SN rolls out is “is this one better than the last, and is it good enough for the next step yet?” Today the answer is spread over the factory card, the log, and the rocket window. Tiago asked for the answer in one place (2026-12-16). His own question in a playtest, “what is missing?”, is the case this row is for.</p>
+  <p class="note">In real life, each Starship serial was a little different from the last, and the next step only came once the changes held. Flavour only; no numbers come from it.</p>
+
+  <h2>3. Options</h2>
+  <h3>3.1 What the comparison compares</h3>
+  <div class="opts">
+    <div class="opt pick"><h3>A · The factory card each SN was built from · picked</h3><p>The card value and spread at the moment the SN was finished.</p><p class="why">The player knows these numbers exactly. An SN's own rating stays hidden inside its spread until it is measured, so comparing ratings would leak secrets or compare guesses.</p></div>
+    <div class="opt"><h3>B · Each SN's measured values</h3><p>Compare what tests wrote on the two SNs.</p><p class="why">A fresh SN has no readings yet, so the comparison would be empty exactly when it matters.</p></div>
+  </div>
+  <h3>3.2 Where the gates go</h3>
+  <div class="opts">
+    <div class="opt pick"><h3>A · Out of the rocket window, into the hop card and the factory · picked</h3><p>The pad's hop card already lists what lowers the odds. The factory card says what the next step needs.</p><p class="why">Tiago's request. Each screen answers one question: the rocket window is health, the pad is odds, the factory is progress.</p></div>
+    <div class="opt"><h3>B · Keep a small gate column</h3><p>One column with the gate for the selected flight.</p><p class="why">This is what the player asked to remove.</p></div>
+  </div>
+  <h3>3.3 Units or percent</h3>
+  <div class="opts">
+    <div class="opt pick"><h3>A · Units first, percent in brackets, and a word · picked</h3><p>“Plumbing 0.50 kg/min · better by 0.05 (9%)”.</p><p class="why">The rest of the game speaks in units. The word matters because a lower leak is better, so a minus sign alone would read backwards.</p></div>
+    <div class="opt"><h3>B · Percent only</h3><p>“Plumbing −9%”.</p><p class="why">Shorter, but −9% looks like a loss when it is a gain.</p></div>
+  </div>
+
+  <h3>3.4 What the Fleet window is for</h3>
+  <div class="opts">
+    <div class="opt pick"><h3>A · A service record per SN, plus program records · picked</h3><p>Each SN gets one card: its life on a timeline, its numbers, what it taught, what it cost, and how it ended.</p><p class="why">Tiago's idea that failures teach more needs a place to see it: which SN taught what, and what it cost to learn.</p></div>
+    <div class="opt"><h3>B · A longer list</h3><p>More words on each row of today's list.</p><p class="why">Cheap, but the list is already hard to read past ten SNs.</p></div>
+  </div>
+
+  <h2>4. Locked rules</h2>
+
+  <h3>4.1 Build record</h3>
+  <ul>
+    <li>When Starfactory finishes an SN, it writes <code>v.build = { line, day, card, spread }</code>: the card value and the current spread of every system on that line at that moment.</li>
+    <li>Lines: Starhopper and tank SN share one line (they share one card), then nose, Ship, and Super Heavy.</li>
+    <li>The program keeps the last record per line in <code>G.lastBuild[line]</code>, with the SN's name, so the comparison still works after the previous SN is retired or lost.</li>
+    <li>SNs built before this row have no record. Their rocket window says <em>No build record (built before 0.24.2)</em>, and the next SN on that line compares with nothing.</li>
+  </ul>
+
+  <h3>4.2 Starfactory: compare with the previous SN</h3>
+  <p><strong>While building</strong>, the Build card shows a preview against the last SN on that line, from today's card: <em>Compared with SN4: Plumbing better by 0.05. Tank, Raptor, and Landing the same.</em> The card can still move during the build, because tests keep teaching it, so the preview says <em>from today's card. The SN takes the card as it is on the day it is finished.</em></p>
+  <p><strong>When the SN is done</strong>, the log gets one line and Starfactory shows a <em>Last build</em> block until the next build starts:</p>
+  <table>
+    <tr><th>SN5 vs SN4, as built</th><th></th></tr>
+    <tr><td>Tank</td><td>6.8 bar · same</td></tr>
+    <tr><td>Plumbing</td><td>0.50 kg/min · better by 0.05 (9%)</td></tr>
+    <tr><td>Raptor</td><td>1564 kN · better by 10 kN (0.6%)</td></tr>
+    <tr><td>Landing</td><td>2.7 m/s · same</td></tr>
+    <tr><td>Spread</td><td>Plumbing ±0.15 → ±0.12 · the rest the same</td></tr>
+  </table>
+  <ul>
+    <li>Better and worse follow each system: higher is better for tank, Raptor, landing, and header; lower is better for plumbing and relight.</li>
+    <li>“Same” means the card did not move by at least one grid step.</li>
+    <li>The first SN on a line says <em>First SN on this line. Nothing to compare yet.</em></li>
+    <li>A tank SN after a Starhopper compares on the same card and says so: <em>SN5 is the first tank shape; compared with SN4 Starhopper.</em></li>
+    <li>The log line is short: <em>SN5 vs SN4: Plumbing better by 0.05, Raptor better by 10 kN. Still missing for the tank shape: Plumbing 0.10.</em></li>
+  </ul>
+
+  <h3>4.3 Starfactory: still missing for the next step</h3>
+  <p>Under the card rows, one block names the next step, what is still short on the card, and where the factory learns it. It is written from the targets the card already uses, so it can never disagree with the card.</p>
+  <table>
+    <tr><th>Line</th><th>Next step</th><th>Short means</th></tr>
+    <tr><td>Starhopper</td><td>Tank shape</td><td>Card below a tank-shape target, or the 50 m permit not open</td></tr>
+    <tr><td>Tank SN, after the 150 m landing</td><td>Nose prototype (needs High Bay)</td><td>Card below a nose target</td></tr>
+    <tr><td>Nose</td><td>10 km flight</td><td>Card below a nose target</td></tr>
+    <tr><td>Ship, Super Heavy</td><td>Qualification</td><td>Card below a stage target</td></tr>
+  </table>
+  <p>Example: <em>Next step: the tank shape. Still missing: Plumbing 0.55 → 0.40 (0.15 to go). The factory learns plumbing from tanking runs.</em> When nothing is short: <em>Nothing is missing. The next SN leaves in the tank shape.</em></p>
+  <table>
+    <tr><th>Part</th><th>The factory learns it from</th></tr>
+    <tr><td>Tank</td><td>Cryo proofs and bursts</td></tr>
+    <tr><td>Plumbing</td><td>Tanking runs, and leaks in flight</td></tr>
+    <tr><td>Raptor</td><td>Static fires and flights</td></tr>
+    <tr><td>Landing</td><td>Landings</td></tr>
+    <tr><td>Header tank, relight</td><td>The 10 km flight only</td></tr>
+  </table>
+  <p class="note">Bay checks narrow what the player knows about one SN, but they do not teach the factory card. The block says so once, under the table, so nobody runs checks hoping to move the card.</p>
+
+  <h3>4.4 Rocket window: Base, Current, Wear</h3>
+  <p>The parts table becomes:</p>
+  <table>
+    <tr><th>Part</th><th>Base</th><th>Current</th><th>Wear</th><th></th></tr>
+    <tr><td>Tank</td><td>6.6–7.2 bar</td><td>6.5–7.1 bar</td><td>−0.1 fatigue</td><td>bay buttons</td></tr>
+    <tr><td>Plumbing</td><td>0.48 kg/min</td><td>0.53 kg/min</td><td>+0.05 damage (repairable)</td><td>bay buttons</td></tr>
+    <tr><td>Raptor</td><td>Not tested</td><td>Not tested</td><td>175 of 180 s life</td><td>bay buttons</td></tr>
+    <tr><td>Landing</td><td>2.7 m/s</td><td>2.7 m/s</td><td>None</td><td>bay buttons</td></tr>
+  </table>
+  <ul>
+    <li><strong>Base</strong> is what the player knows of the part as built: the build spread until a check narrows it, the exact number once a test writes it. Dry-mass kits are not in Base.</li>
+    <li><strong>Current</strong> is Base after wear, plus any installed kit. It is the number the tests use.</li>
+    <li><strong>Wear</strong> splits fatigue (stays) and damage (a repair takes it away). It replaces the old <em>Best refurb</em> column: Current without the damage is what a repair gives back. For the Raptor it also shows seconds of life, and burns on a nose SN.</li>
+    <li>The bar under each row shows Current as a share of Base once both are exact, like the cutaway fill today. Before that it stays empty, so a band never shows a health it does not have.</li>
+    <li><strong>Gone from the rocket window:</strong> the <em>Gate at 50 m</em> and <em>Pass gate</em> column, the margin bar's gate tick, and the gate sentences (<em>band crosses the target</em>, <em>is short for 50 m</em>, <em>lowers lift-off odds at this height</em>, and the hop-burn line).</li>
+    <li><strong>Kept:</strong> a part that tests already show short for the selected flight is still drawn in red in the table and on the cutaway, with no number. Its tooltip names the flight: <em>Short for the 150 m hop. The pad shows the odds.</em> (or <em>Short for qualification</em> on a stage). The red stays because it is the warning that saves an SN.</li>
+    <li><strong>Nose SNs:</strong> each of the three Raptor rows shows its own Base, Current, and Wear, with seconds of life and relight burns in Wear. Header tank and relight show <em>Measured on the 10 km flight</em> in Base and Current until that flight writes them, and keep the flight-only divider row.</li>
+    <li><strong>Stages:</strong> the same four rows as today; an installed dry-mass kit shows in Current as <em>+kit</em> and in the part label, never in Base.</li>
+    <li>Check results stay as a sub-line (<em>The check reads it built at 6.6–7.2 bar</em>), because that is about Base, not a gate.</li>
+  </ul>
+
+  <h3>4.5 Where the gate information lives now</h3>
+  <ul>
+    <li><strong>Pad hop card and static-fire card:</strong> the odds and the parts that lower them, as today. These already name the part and the band; no change.</li>
+    <li><strong>Starfactory card:</strong> the target per part and the new “still missing” block (§4.3).</li>
+    <li><strong>In-game Wiki:</strong> the gate tables per height stay on the Flight page.</li>
+  </ul>
+
+  <h3>4.6 Fleet window</h3>
+  <p><em>Added 2026-12-16 on Tiago's request.</em> Today the Fleet window is two plain lists: active SNs, and past SNs with a tag, the hop count, and the end note. Clicking a past SN opens a rocket window that has nothing left to show. From this row the window has three tabs and a record view.</p>
+
+  <div class="mock" aria-label="Mock-up of the Past SNs tab">
+    <div class="mk-top"><b>Fleet</b><span>3 active · 6 past</span><i>Close</i></div>
+    <div class="mk-tabs"><span>Active</span><span class="on">Past SNs</span><span>Records</span></div>
+    <div class="mk-filters"><span class="on">All</span><span>Hopper and tank</span><span>Nose</span><span>Ship</span><span>Booster</span><em>|</em><span>Lost</span><span>Retired</span></div>
+    <div class="mk-split">
+      <div class="mk-list">
+        <div class="mk-row on"><b>SN4</b><small class="red">Lost</small><div>Tank · 4 days · 150 m hop</div><div class="mk-dots"><i class="g">C</i><i class="g">T</i><i class="g">F</i><i class="r">H</i></div></div>
+        <div class="mk-row"><b>SN3 Starhopper</b><small>Retired</small><div>Hopper · 30 days · best 50 m</div><div class="mk-dots"><i class="g">C</i><i class="g">T</i><i class="g">F</i><i class="g">H</i><i class="s">·</i><i class="g">H</i><i class="r">F</i><i class="g">F</i></div></div>
+        <div class="mk-row"><b>SN2</b><small class="red">Lost</small><div>Hopper · 9 days · cryo proof</div><div class="mk-dots"><i class="r">C</i></div></div>
+      </div>
+      <div class="mk-card">
+        <div class="mk-h"><b>SN4</b><span>Tank SN · built Day 52 · lost Day 56</span></div>
+        <div class="mk-end red">Tank gave way at 6.6 bar on the 150 m hop.</div>
+        <div class="mk-line"><span class="g">Day 53 Cryo proof held</span><span class="g">Day 54 Tanking clean</span><span class="g">Day 55 Static fire held</span><span class="r">Day 56 150 m hop: tank</span></div>
+        <table class="mk-t">
+          <tr><th>Part</th><th>Base</th><th>Last known</th></tr>
+          <tr><td>Tank</td><td>6.6 bar</td><td class="red">6.6 bar, burst</td></tr>
+          <tr><td>Plumbing</td><td>0.38 kg/min</td><td>0.38 kg/min</td></tr>
+          <tr><td>Raptor</td><td>1571 kN</td><td>1571 kN · 170 s left</td></tr>
+          <tr><td>Landing</td><td>2.6–3.0 m/s</td><td>not tested</td></tr>
+        </table>
+        <div class="mk-two"><div><b>Taught the factory</b>Tank +0.3 bar (the burst)<br>Raptor +4 kN<br>+1 Experience to the tank line</div><div><b>Cost</b>28 steel to build<br>44 money on the pad and in the bay<br>Built from the card: vs SN3, Plumbing better by 0.07</div></div>
+      </div>
+    </div>
+    <p class="mk-cap">Dots: C cryo proof · T tanking · F static fire · H hop or flight · K bay check · R repair or refurb · S scrub · X retired or lost. Green clean, red miss, grey scrub or bay work. Mock-up for the build pass; colours and spacing follow the game's existing dark panels. Not a screenshot.</p>
+  </div>
+
+  <h4>Tabs</h4>
+  <table>
+    <tr><th>Tab</th><th>What it shows</th></tr>
+    <tr><td><strong>Active</strong></td><td>One row per live SN: name, line, where it is and what it is doing, a <em>next</em> line, its worst wear, and <em>+1/day parked</em> when it costs overhead. The next line is built only from what the game already says elsewhere: <code>placeLabel</code>, <code>worstLifeLine</code>, <code>rollNeedsMount</code> (<em>Needs the launch mount</em>), <code>padUsedToday</code> (<em>Pad used today</em>), and the bay panel's wait lines (<em>Repair in Mid Bay: 2 days left</em>). If none applies, the row shows place and wear only. The Fleet window never works out a next step of its own. Click opens the rocket window, as today. A small <em>Record</em> link opens its service record.</td></tr>
+    <tr><td><strong>Past SNs</strong></td><td>Compact rows, newest first: name, Lost or Retired, line, days in service, and how far it got (best flight or last test), with a strip of coloured test dots. Click opens the service record on the right. Filters by line and by outcome.</td></tr>
+    <tr><td><strong>Records</strong></td><td>Per line: SNs built, lost, retired; clean tests out of all tests; best flight; money and steel spent. Program firsts with their day: first static fire, first hop, 150 m, 10 km, passed Ship, passed booster, launch mount. A first that the Goals show as done but that happened before this row reads <em>Done before 0.24.2</em>.</td></tr>
+  </table>
+
+  <h4>Service record</h4>
+  <ul>
+    <li><strong>Header:</strong> name, line, built day, end day and how it ended (lost, retired, or still active), days in service.</li>
+    <li><strong>End line:</strong> today's end note, in red for a loss.</li>
+    <li><strong>Timeline:</strong> every event with its day and result, from one fixed list of kinds: <code>build</code>, <code>proof</code>, <code>tanking</code>, <code>fire</code> (rung and engines on stages), <code>hop</code> (height; 10 km is <em>flight</em>), <code>scrub_weather</code>, <code>scrub_go</code>, <code>scrub_t0</code>, <code>check</code>, <code>repair</code>, <code>refurb</code>, <code>kit</code>, <code>retire</code>, <code>lost</code>. Green clean, red miss, grey scrub or bay work. The dots on the list row are the same events, shortened (legend under the mock-up). Every place that writes a <code>testDays</code> row or a scrub log line also writes the event, so the two cannot drift.</li>
+    <li><strong>Parts:</strong> Base and last known value per part (§4.4 rules, frozen at the end). A part that broke it says so in red.</li>
+    <li><strong>Taught the factory:</strong> the sum of every lesson it wrote on the card, per part, and the Experience it gave (0.24 rules). This is where “failure teaches more” becomes visible.</li>
+    <li><strong>Cost:</strong> steel and money. Steel: the build, repairs, engine refurbs, and dry-mass kits, minus the steel returned if retired. Money: rollouts, cryo proofs, tanking, checks, shop refurbs, and range fees. Propellant is not counted, because it is paid when the ground tanks are filled.</li>
+    <li><strong>As built:</strong> the comparison line from §4.2 against the SN before it.</li>
+  </ul>
+
+  <h4>Where the numbers come from (build rules)</h4>
+  <ul>
+    <li><strong><code>teachFrom(v, key, measured, hard, mode)</code></strong> replaces every direct call to <code>teach()</code>. It calls <code>teach()</code> unchanged and adds the move to <code>v.taught[key]</code>. Today lessons are not tied to a vehicle, stage tests write no lesson line, and some hopper paths only log when not a stage, so summing log lines would undercount. The record must never parse the log.</li>
+    <li><strong>Experience</strong> comes from the existing <code>programLesson(v)</code> (+1 when the SN taught its line by failing) and the build itself; the record shows both.</li>
+    <li><strong><code>chargeFor(v, money, steel)</code></strong> wraps every cost that belongs to one SN: rollout, cryo proof, tanking, checks, shop refurbs, repairs, engine refurbs, kits, and the range fee inside <code>scrubDay()</code>. It pays through <code>payMoney()</code> as today (so debt and the credit limit still apply) and adds to <code>v.spent = { money, steel }</code>. Plots, slots, upgrades, the launch mount, steel and propellant purchases are program costs and stay outside it.</li>
+    <li><strong>Firsts</strong> are written in the same place the goal or milestone is paid, into <code>G.firsts[key] = day</code>.</li>
+  </ul>
+
+  <h4>Layout</h4>
+  <ul>
+    <li>The Fleet window widens from 740 px to about <strong>960 px</strong> (and never more than the screen). From 900 px up, list on the left and record on the right. Below 900 px, the list fills the window and a record opens over it with a <strong>Back</strong> button.</li>
+    <li>The list stays usable at 1280×800 with 30 past SNs: compact rows scroll, the record stays in view.</li>
+  </ul>
+
+  <h4>Rules</h4>
+  <ul>
+    <li>Reading the Fleet window is free and never uses the pad's day.</li>
+    <li>The timeline keeps the last 40 events per SN; older ones fold into <em>+N earlier events</em> with their counts. Records keep every SN.</li>
+    <li>SNs built before this row show what exists today (tag, hops, end note) and <em>Service record starts at 0.24.2</em>.</li>
+    <li>Save size: 40 events per SN is about 2 KB, so 30 past SNs stay well inside browser storage.</li>
+  </ul>
+
+  <h3>4.7 Not changed</h3>
+  <ul>
+    <li>Every chance, cost, data rule, Experience rule, and target.</li>
+    <li>The cutaway drawing, apart from reading Base and Current from the same helpers.</li>
+    <li>The 0.24.1 economy: comparisons and the rocket window are free to read and never use the pad's day.</li>
+  </ul>
+
+  <h2>5. Wiki entries to update</h2>
+  <table>
+    <tr><th>Page</th><th>Change</th></tr>
+    <tr><td><code>wiki/buildings.html</code></td><td>Starfactory: the build record, the comparison, and the “still missing” block</td></tr>
+    <tr><td><code>wiki/vehicles.html</code></td><td>The rocket window: Base, Current, Wear; where the gates are now. The Fleet window: tabs, service record, records</td></tr>
+    <tr><td><code>wiki/mechanics.html</code></td><td>One line: bay checks narrow what you know, tests teach the card</td></tr>
+    <tr><td>In-game Wiki</td><td>Starfactory page and the part pages read Base and Current</td></tr>
+  </table>
+
+  <h2>6. Save</h2>
+  <ul>
+    <li>Save stays version 2. New: <code>v.build</code> per vehicle and <code>G.lastBuild</code> per line; <code>v.history</code> (up to 40 events of <code>{ day, kind, result, note }</code>), <code>v.builtDay</code>, <code>v.endDay</code>, <code>v.spent</code> (<code>{ money, steel }</code>), <code>v.taught</code> (sum per part, written by <code>teachFrom</code>), and <code>G.firsts</code> (day per program first). All are optional; old saves load without them.</li>
+    <li>Test hooks: <code>snap()</code> adds <code>build</code> per vehicle and <code>lastBuild</code>; a new hook <code>compareLast(line)</code> returns the comparison rows; <code>record(name)</code> returns one service record (timeline, taught, spent).</li>
+  </ul>
+
+  <h2>7. Browser test for Tiago</h2>
+  <ol>
+    <li>New game, build SN1: Starfactory says “First SN on this line. Nothing to compare yet.”</li>
+    <li>Run a tanking run on SN1, then start SN2: the Build card previews “Compared with SN1: Plumbing better by …”, from today's card.</li>
+    <li>SN2 finishes: one log line and a Last build block with each part as better, worse, or same, in units with percent in brackets.</li>
+    <li>The card is short on plumbing: the block says “Still missing: Plumbing … to go. The factory learns plumbing from tanking runs.” and notes that bay checks do not teach the card.</li>
+    <li>Open SN2's rocket window: Part, Base, Current, Wear. No gate column and no gate sentences.</li>
+    <li>Fire SN2 and fail a test: the damaged part shows damage in Wear, and Current drops; a repair brings Current back to Base minus fatigue.</li>
+    <li>Select a hop the SN is known to be short for: the part is red in the table and the cutaway, with no number, and the tooltip names the flight (“Short for the 150 m hop”). The pad's hop card still shows the odds and why.</li>
+    <li>Build the first tank SN: it compares with the last Starhopper and says so.</li>
+    <li>Load an old 0.24.1 save: old SNs say “No build record”; the next SN compares with nothing.</li>
+    <li>Open Fleet: three tabs. Active rows show the next useful action and <em>+1/day parked</em> on a parked SN.</li>
+    <li>Lose an SN on a hop: on Past SNs it is newest, red Lost, with a red last dot. Its record shows the timeline with days, the part that broke it in red, what it taught the factory, and what it cost.</li>
+    <li>Run a Ship or booster through its static fires: its record shows what it taught the stage card, even though stage tests write no lesson line in the log.</li>
+    <li>Repair a booster and install a kit: its record counts the steel for both, not only the build.</li>
+    <li>Narrow the browser below 900 px: Past SNs shows the list; a record opens over it with Back.</li>
+    <li>Open a nose SN's rocket window: three Raptor rows with their own life and burns; header and relight say “Measured on the 10 km flight”.</li>
+    <li>Retire an SN: its record shows the steel returned. Filter Past SNs by line and by Lost or Retired.</li>
+    <li>Records tab: counts per line, clean tests out of all tests, best flight, money and steel spent, and program firsts with their days; on an old save, earlier firsts say “Done before 0.24.2”.</li>
+    <li>On an old save, older past SNs say <em>Service record starts at 0.24.2</em>.</li>
+    <li><code>index.html?test</code> runs with no console errors.</li>
+  </ol>
+
+  <h2>8. Review findings</h2>
+  <p><strong>Design made by:</strong> Claude Opus (Microsoft Copilot), 2026-12-16.<br><strong>Design reviewed by:</strong> Claude Opus (Microsoft Copilot), 2026-12-16, checked against the shipped <code>0.24.1-turn-based-economy</code> code. Same model as the design, so a critic pass by another model is still worth it.</p>
+  <p><strong>Verdict: keep the design. Fix one blocker and three high findings before build.</strong> The three parts answer three clear questions: is this SN better than the last (factory), how healthy is it (rocket window), and what did it do (Fleet). The choice to compare factory cards rather than hidden ratings is right: an SN's ratings are rolled when Starfactory finishes it, from the card at that moment, so the card is exactly what the player is entitled to know.</p>
+
+  <h3>Fix before build</h3>
+  <p><strong>Blocker: “Taught the factory” would miss most lessons.</strong> The service record plans to sum what each SN taught, but lessons are not tied to a vehicle in the code. <code>teach()</code> moves the card and only adds to a program-wide total. Stage tests call <code>teach()</code> without <code>logLesson()</code>, and several hopper paths only log when not a stage. Summing the log lines would undercount Ships and boosters badly. <strong>Fix:</strong> every call site passes the vehicle through one wrapper, <code>teachFrom(v, key, measured, hard, mode)</code>, which calls <code>teach()</code> and adds the move to <code>v.taught[key]</code>. Write this in §4.6 so the build does not try to parse the log.</p>
+
+  <p><strong>High: money spent per SN has no hook.</strong> Pad and bay costs go through <code>payMoney(cost)</code>, which does not know which SN it is for, and the range fee is taken inside <code>scrubDay()</code>. <strong>Fix:</strong> one helper, <code>chargeFor(v, money, steel)</code>, used for rollout, cryo proof, tanking, checks, shop refurbs, repairs, kits, and range fees. Also count <strong>steel</strong> for repairs and kits, not only the build, or a booster's cost reads far too low.</p>
+
+  <p><strong>High: the Fleet window is too narrow for a list and a record.</strong> Today it is at most 740 px wide. A list plus a record with a parts table and two columns will not fit at 1280×800 without cramping. <strong>Fix:</strong> widen to about 960 px; under 900 px the record opens over the list with a Back button.</p>
+
+  <p><strong>High: “next useful action” on Active rows could drift from the real rules.</strong> If the Fleet window works out its own next step, it will disagree with the bay and pad panels sooner or later. <strong>Fix:</strong> build it only from helpers that already exist (<code>placeLabel</code>, <code>worstLifeLine</code>, <code>rollNeedsMount</code>, <code>padUsedToday</code>, the wait lines of the bay panel). If none applies, show the place and wear only.</p>
+
+  <h3>Make it better</h3>
+  <ul>
+    <li><strong>Records tab, keep it short.</strong> Drop “average days from build to first test”: it is hard to explain and rarely useful. Keep per line: built, lost, retired, clean tests out of all tests, best flight, money and steel spent. Program firsts stay.</li>
+    <li><strong>Old firsts.</strong> Goals already say which firsts happened but not when. Show them as <em>Done before 0.24.2</em> rather than leaving them empty.</li>
+    <li><strong>Timeline kinds.</strong> Name every event the game makes: cryo proof, tanking, static fire (with rung), hop or flight (height), weather scrub, scrub at the GO call, T-0 scrub, bay check, repair, shop refurb, kit, Retire, loss. A fixed list keeps the dots and the timeline in step.</li>
+    <li><strong>Nose rows.</strong> The nose has three Raptor rows and two flight-only parts. Say in §4.4 that each Raptor row shows its own Base, Current, and Wear (life and burns), and that header and relight show <em>Measured on the 10 km flight</em> until then.</li>
+    <li><strong>Red without a number.</strong> Keep it, but make the tooltip name the flight: <em>Short for the 150 m hop. The pad shows the odds.</em> Otherwise the red does not say what it is red for.</li>
+    <li><strong>Save size.</strong> 40 events per SN is fine: about 2 KB per SN, so 30 past SNs stay well inside browser storage.</li>
+  </ul>
+
+  <h3>Small fixes</h3>
+  <ul>
+    <li>§4.2 preview: also say <em>The SN takes the card as it is on the day it is finished</em>, because that is how the code works and it explains why the preview can change.</li>
+    <li>§4.3 table: the tank SN after the 150 m landing really builds the nose only once High Bay is owned. Say <em>Nose prototype (needs High Bay)</em>.</li>
+    <li>§4.6 mock-up: the dot letters (C, T, F, H) need a small legend.</li>
+  </ul>
+
+  <h3>Decision for Tiago</h3>
+  <p>The row now does three things, so the name undersells it. <strong>Recommendation:</strong> rename to <code>0.24.2-serial-comparison-wear-and-fleet-records</code>. Keep the old name if you prefer short names.</p>
+
+  <h3>Decision · Tiago, 2026-12-16</h3>
+  <p>Keep the current name, <code>0.24.2-serial-comparison-and-wear</code>, even though the row also covers the Fleet window.</p>
+
+  <h3>Design sign-off test</h3>
+  <p>Ready for build when: §4.6 names <code>teachFrom</code> and <code>chargeFor</code>; the Fleet width rule is written; Active rows use only existing helpers; and the nose rows are covered in §4.4.</p>
+
+  <h3>Review applied · ready for build · Claude Opus (Microsoft Copilot), 2026-12-16</h3>
+  <table>
+    <tr><th>Finding</th><th>Where it is now</th></tr>
+    <tr><td>“Taught the factory” would miss most lessons</td><td>§4.6 <code>teachFrom</code>; the record never parses the log</td></tr>
+    <tr><td>No hook for money per SN</td><td>§4.6 <code>chargeFor</code>, money and steel, debt rules kept</td></tr>
+    <tr><td>Fleet window too narrow</td><td>§4.6 Layout: about 960 px; record over the list below 900 px</td></tr>
+    <tr><td>Next action could drift</td><td>§4.6 Active tab: existing helpers only</td></tr>
+    <tr><td>Records too long; old firsts empty</td><td>§4.6 Records: average days dropped; “Done before 0.24.2”</td></tr>
+    <tr><td>Timeline kinds</td><td>§4.6 fixed list of 14 kinds, written with <code>testDays</code> and scrub lines</td></tr>
+    <tr><td>Nose rows, red tooltip</td><td>§4.4</td></tr>
+    <tr><td>Preview wording, nose needs High Bay, dot legend</td><td>§4.2, §4.3, mock-up caption</td></tr>
+    <tr><td>Browser test</td><td>§7: stage lessons, steel on repairs and kits, narrow layout, nose rows</td></tr>
+  </table>
+  <p><strong>Sign-off:</strong> all four conditions are met. Same-model review: a critic pass by another model is still welcome before or after the build.</p>
+
+  <h3>Build notes · Claude Opus (Microsoft Copilot), 2026-12-16</h3>
+  <p>Built as written, with three small differences logged in <code>IMPLEMENTATION_LOG.md</code>: steel costs, the range fee, and steel back on retire are recorded next to the existing payment (<code>noteSpend</code>) because they do not go through <code>payMoney()</code>, with the same totals; the Active tab's <em>Record</em> opens the record beside the list; the parts table keeps a fifth <em>Health</em> column for the bar. Every direct <code>teach()</code> call (23) now goes through <code>teachFrom</code>. Scripted checks and render checks of all three Fleet tabs during a full campaign pass with no script errors.</p>
+
+  <h3>Build review · Claude Opus (Microsoft Copilot), 2026-12-16</h3>
+  <p><strong>Verdict: ready for Tiago's browser test.</strong> The build follows §4–§7 with the three differences in the build notes. Two fixes were made in review: the Fleet window was rebuilt every 0.3 s while rockets moved, which reset the list's scroll and also ran while the window was closed; and the <em>Last build</em> block was lost on reload. Both now have scripted checks.</p>
+  <p>Checked and left as is: no direct <code>teach()</code> call is left; every loss and retire writes its event; each SN's costs are counted once; debt rules still apply; the next-step block, the rocket window's red parts, and the pad odds agree; history stays capped at 40 events per SN.</p>
+  <p>Same-model review: a critic pass by another model is still welcome.</p>
+
+  <h3>Shipped · 2026-12-16</h3>
+  <p>Shipped on Tiago’s request after the build review. This page is now closed.</p>
+
+  <p class="chg"><b>Changes</b><br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): marked Shipped and closed.<br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): build review appended; page moved to Build review.<br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): built; page moved to Build; build notes added to §8.<br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): design review written into §4–§7 (teachFrom, chargeFor with steel, Fleet width and narrow layout, Active rows from existing helpers, shorter Records, fixed timeline kinds, nose rows, named red tooltip, small fixes); name kept on Tiago’s decision; page marked Ready for build.<br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): design review appended in §8, checked against 0.24.1 code. Rules in §4–§7 not changed yet.<br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): added the Fleet window (§3.4, §4.6) on Tiago's request: Active, Past SNs, and Records tabs, a service record per SN, and the history fields it needs; scope, §5, §6, and §7 updated.<br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): first design, from Tiago's ideas of 2026-12-16 (compare each new SN with the previous one, say what is still missing, and show base vs current instead of gates in the rocket window).</p>
+</div>
+</body>
+</html>

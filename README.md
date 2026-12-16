@@ -22,7 +22,11 @@ Goals, Wiki, and Fleet are always one click away. The Wiki reads live numbers st
 
 ## Status
 
-**Live release:** `0.24.0-booster` (next up: `0.25.0-stack`).
+**Live release:** `0.24.2-serial-comparison-and-wear` (next up: `0.25.0-stack`).
+
+- **Serial comparison, wear, and fleet records (`0.24.2-serial-comparison-and-wear`):** Starfactory compares each new SN with the last one on its line (better, worse, or the same per part, in units with percent) and says what the next step still needs from the card and which test teaches it. The rocket window shows Base, Current, and Wear per part instead of gates; a part known to be short stays red with a tooltip naming the flight. The Fleet window has Active, Past SNs, and Records tabs, with a service record per SN: timeline, parts, what it taught the factory, and what it cost.
+
+- **Turn-based days and program budget (`0.24.1-turn-based-economy`):** Days move only on End day, Skip, or a pad action, with one pad action per day. The program pays daily overhead (crew, High Bay, Mega Bay, the launch mount, and every extra rocket parked in a bay), rollout and tanking cost money, bay checks are cheaper, and a weather scrub spends the pad's day, with a range fee when you ignored an amber or red forecast. New game offers Easy, Medium, and Hard starting budgets (450 / 350 / 250); milestones release funding and raise the monthly budget. Before Day 30 payroll is only late; after that, running out of money ends the run unless you keep going in debt (1% a day, credit down to −250, no expansion while below 0). Bays now say slot instead of berth.
 
 - **Booster development and process learning (`0.24.0-booster`):** Super Heavy and Mega Bay open at the soft 150 m tank landing, and Starfactory's Booster tab shares the one build slot with the nose line, then the Ship line. The Orbital Pad gets level 3, the launch mount (`80 steel`, `6 days`, empty pad, pad closed while it goes up, `50 money` goal); booster fires at 14 and 33 engines need it, and a booster can wait in Mega Bay with its cleared fires. Builds, bay checks, and repairs of 1.5 days or more learn: each doubling of Experience cuts 15% off, down to a floor, and a real test miss adds one extra Experience to the line that built the vehicle. Scrubs teach nothing. A new Program tab in Goals and a Process learning Wiki page show it.
 
@@ -46,6 +50,10 @@ The full version table lives in [`wiki/roadmap.html`](wiki/roadmap.html).
 2. **Phase 1 (Recovery and catch):** Bring the booster back, catch it with the tower, inspect and refurbish it, and raise the factory rate.
 3. **Branch choice (any order):** Starlink satellites, the Moon and Mars (starting with an orbital depot), or the Falcon story at its real sites (California, Kwajalein, Cape Canaveral, Vandenberg, and 39A).
 4. **Later chapters:** Compute, yard expansion, longer flights, artwork and sound, and a multi-site fleet desk.
+
+**Next:** `0.25.0-stack` (tower, stacking, full-stack wet dress rehearsal).
+
+**Future feature:** more difficulty dials beyond the starting budget, set by the mode one at a time: daily overhead, interest and the debt limit, weather and forecast error, part build spread, failure risk, and Experience gain.
 
 ## How it is built
 
