@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0.24.0-booster · design — starbase-builder</title>
+  <style>
+    :root{--bg:#1c2118;--panel:#2a2218;--panel2:#221c14;--border:#5a4830;--text:#e8d9b0;--muted:#a89878;--accent:#d4a84b;--link:#e8c56a;--code:#c4e08a}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.55}
+    .wrap{max-width:1080px;margin:0 auto;padding:1.25rem 1.25rem 2rem}
+    header{background:linear-gradient(180deg,#2a2218,#1c2118);border:1px solid var(--border);border-radius:.85rem;padding:1.1rem 1.25rem;margin-bottom:1rem}
+    h1{margin:.3rem 0 .4rem;font-size:1.55rem;color:#f5edd8}
+    h2{font-size:1.12rem;color:#f5edd8;margin:1.8rem 0 .6rem;padding-bottom:.35rem;border-bottom:1px solid var(--border)}
+    h3{font-size:.95rem;color:var(--accent);margin:1rem 0 .3rem}
+    p,li{font-size:.9rem}a{color:var(--link)}code{font-family:ui-monospace,Menlo,monospace;color:var(--code);font-size:.86em}strong{color:#f5edd8}
+    .tags{display:flex;flex-wrap:wrap;gap:.35rem}
+    .tag{font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid #6a5638;background:#3a2e20;color:#e8c56a}
+    .tag.blue{background:#1e2a33;border-color:#3d5a70;color:#a9d0ef}.tag.muted{background:#1e1a14;color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.5rem 0 .9rem}
+    th,td{border:1px solid var(--border);padding:.38rem .5rem;text-align:left;vertical-align:top}
+    th{background:var(--panel2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em}td{background:rgba(42,34,24,.45)}
+    .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.7rem;margin:.5rem 0}
+    .opt{background:var(--panel);border:1px solid var(--border);border-radius:.6rem;padding:.7rem .9rem}
+    .opt.pick{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+    .opt h3{margin-top:0}.opt .why{color:var(--muted);font-size:.8rem}
+    .flow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.5rem 0}
+    .flow span{background:var(--panel);border:1px solid var(--border);border-radius:.45rem;padding:.3rem .6rem;font-size:.82rem}.flow i{color:var(--muted);font-style:normal}
+    .flow span.new{border-color:var(--accent);color:#f5edd8}
+    .note{background:var(--panel2);border-left:4px solid var(--accent);padding:.55rem .8rem;border-radius:.35rem;margin:.6rem 0}
+    .chg{color:var(--muted);font-size:12px;margin-top:2rem;border-top:1px solid var(--border);padding-top:.6rem}
+    .chg b{color:var(--accent)}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="tags">
+      <span class="tag">Shipped</span>
+      <span class="tag blue">Target: 0.24.0-booster</span>
+      <span class="tag muted">After 0.23.0-stages</span>
+      <span class="tag muted">2026-12-09</span>
+      <span class="tag muted">Revised 2026-12-15</span>
+    </div>
+    <h1>Booster development and process learning</h1>
+    <p>Ship and booster are developed side by side. Super Heavy opens earlier and walks the same path as every SN: build, bay check, pad tests, then its engine-count fires on a new launch mount. And from this row, the program itself learns: every job you repeat gets faster, and a job that goes wrong teaches twice as much as one that goes right.</p>
+    <p>Flow: Design → Design review → Build → Build review. This page is Shipped (2026-12-16) and closed. Both design reviews and the build review are in §8; where the build differs from §4–§7, §8 and the implementation log say how. Numbers marked <em>tune</em> are first guesses for the build pass.</p>
+  </header>
+
+  <h2>1. Scope</h2>
+  <p><strong>Phase 0 goal:</strong> a full prototype game that works end to end, from the first Starhopper to stacking to orbit, fun and realistic, with every process improving through iterations. Expansion comes after orbit.</p>
+  <table>
+    <tr><th>In scope</th><th>Out of scope</th></tr>
+    <tr><td>
+      <ul>
+        <li>Mega Bay and the Super Heavy line open at the soft 150 m tank landing</li>
+        <li>Orbital Pad level 3: the launch mount</li>
+        <li>Booster fires at 14 and 33 engines need the launch mount</li>
+        <li>Process learning for builds, bay checks, and repairs of 1.5 days or more</li>
+        <li>One History card</li>
+      </ul>
+    </td><td>
+      <ul>
+        <li>Stacking, tower, full-stack wet dress rehearsal, deluge → <code>0.25.0-stack</code></li>
+        <li>Stacking as a learned process → <code>0.25.0-stack</code></li>
+        <li>Second pad → later yard row</li>
+        <li>Spin prime, thrust rams, thrust puck, test tanks → not planned; too fine for phase 0</li>
+        <li>Booster variants with fewer engines → not planned; one Super Heavy shape</li>
+      </ul>
+    </td></tr>
+  </table>
+
+  <h2>2. What really happened</h2>
+  <p>No Super Heavy ever hopped. Booster work started while the ship side was still flying 10 km prototypes, and every booster test happened on the ground.</p>
+  <table>
+    <tr><th>Real step</th><th>When</th><th>In the game</th></tr>
+    <tr><td>BN1 stacked as a production pathfinder, between SN10 and SN15</td><td>March 2021</td><td>Mega Bay opens before the 10 km flights</td></tr>
+    <tr><td>B3, first booster cryo proof and static fire</td><td>July 2021</td><td>Booster rung 1, 3 engines</td></tr>
+    <tr><td>Booster 4 on the orbital launch mount for cryo tests</td><td>December 2021</td><td>Pad level 3, the launch mount</td></tr>
+    <tr><td>Ships tested on the suborbital pads while boosters used the launch mount</td><td>2022</td><td>One pad for now; ships and boosters queue for it</td></tr>
+    <tr><td>B7 fireball during an engine test on the launch mount</td><td>11 July 2022</td><td>Real-life note on the booster card</td></tr>
+    <tr><td>B7 at 14 engines, then 31 of 33</td><td>14 November 2022 → 9 February 2023</td><td>Booster rungs 3 and 4, on the launch mount</td></tr>
+    <tr><td>Ship 24 ran 8 engine tests before its 6-engine fire; Ship 25 needed one</td><td>2022 → 2023</td><td>Process learning: the second campaign goes faster</td></tr>
+  </table>
+  <p>Sources: <a href="https://abovetenthousand.com/en/rockets/super-heavy/super-heavy-bn1-b6/">Above Ten Thousand, Super Heavy BN1–B6</a> · <a href="https://www.space.com/spacex-starship-super-heavy-booster-7-engine-fire">Space.com, B7 fire</a> · <a href="https://www.space.com/spacex-starship-super-heavy-14-engine-test-fire">Space.com, 14 engines</a> · <a href="https://nextspaceflight.com/starship/hardware/25/">Next Spaceflight, Ship 24</a> · <a href="https://nextspaceflight.com/starship/hardware/28/">Ship 25</a> · <a href="https://en.wikipedia.org/wiki/List_of_Super_Heavy_boosters">List of Super Heavy boosters</a>.</p>
+  <p>New History card: <code>booster-dev</code>. The learning curve gets its own card: <code>learning-curve</code> (Wright's law: each doubling of units built cuts the time per unit by a fixed share).</p>
+
+  <h2>3. Options</h2>
+  <h3>3.1 Where the booster tests</h3>
+  <div class="opts">
+    <div class="opt pick"><h3>A · Launch mount upgrade · picked</h3><p>Orbital Pad level 3. One pad for everything, so ships and boosters queue for it.</p><p class="why">The queue is a real decision. When it hurts, a second pad becomes the obvious next buy in a later row.</p></div>
+    <div class="opt"><h3>B · Second pad now</h3><p>A suborbital pad for hops and ships, the Orbital Pad for boosters.</p><p class="why">More realistic, but one more building before the core loop is finished.</p></div>
+  </div>
+  <h3>3.2 When process learning starts</h3>
+  <div class="opts">
+    <div class="opt pick"><h3>A · In 0.24 · picked</h3><p>Builds, bay checks, and the longer repairs learn from this row. Stacking joins at 0.25.</p><p class="why">The booster campaign is where the player first watches the program speed up.</p></div>
+    <div class="opt"><h3>B · In 0.25 with stacking</h3><p>All of process learning ships with the stack.</p><p class="why">One big row instead of two readable ones.</p></div>
+  </div>
+  <h3>3.3 What a process learns</h3>
+  <div class="opts">
+    <div class="opt pick"><h3>A · Time · picked</h3><p>Each process gets faster with reps. Chance stays with the parts, as today.</p><p class="why">No double counting: parts already learn through manufacturing data. The first process with its own risk is stacking at 0.25.</p></div>
+    <div class="opt"><h3>B · Time and risk</h3><p>Each process also gets its own mishap chance that falls with reps.</p><p class="why">Adds a second failure layer on every test before the core loop is done.</p></div>
+  </div>
+
+  <h2>4. Locked rules and numbers</h2>
+  <h3>4.1 Unlock ladder after this row</h3>
+  <div class="flow"><span>Soft 150 m tank landing</span><i>→</i><span>High Bay</span><span class="new">+ Mega Bay + Super Heavy line</span></div>
+  <div class="flow"><span>Soft 10 km nose landing</span><i>→</i><span>Ship line</span></div>
+  <p>Starfactory keeps <strong>one build slot</strong>. From the 150 m landing, the nose line and the Super Heavy line both sit in it and the player picks what to build next. The nose line is never replaced, because it is the way to 10 km. The Ship tab appears at the 10 km landing. In code, Mega Bay is <code>booster_bay</code>: its plot moves from <code>requiresNose</code> to <code>requiresTank</code>. <code>mega_bay</code> is the old id for Mid Bay; leave it alone.</p>
+  <div class="flow"><span>Passed Ship</span><span>+ passed Super Heavy</span><i>→</i><span><code>0.25.0-stack</code></span></div>
+
+  <h3>4.2 Super Heavy path</h3>
+  <table>
+    <tr><th>Step</th><th>Where</th><th>Needs</th><th>Change</th></tr>
+    <tr><td>Build</td><td>Starfactory, Booster tab</td><td>Mega Bay</td><td>Opens at the 150 m tank landing instead of 10 km</td></tr>
+    <tr><td>Check</td><td>Mega Bay</td><td>—</td><td>None</td></tr>
+    <tr><td>Cryo proof, tanking</td><td>Orbital Pad</td><td>Pad level 2</td><td>None</td></tr>
+    <tr><td>Rungs 1 and 2: 3 and 7 engines</td><td>Orbital Pad</td><td>Pad level 2</td><td>None</td></tr>
+    <tr><td>Rungs 3 and 4: 14 and 33 engines</td><td>Orbital Pad</td><td><strong>Pad level 3</strong></td><td>New requirement. On level 2 these rungs show “Needs the launch mount”, not 0%. The gate is checked <strong>before rollout</strong> and on the fire button, and it is a plain lock, never a <code>"pad"</code> short: it can never turn into a burn or tank damage.</td></tr>
+  </table>
+  <p>The booster card, ladder, odds, data, and pay stay exactly as in <code>0.23.0-stages</code>. The Ship path does not change. The pad thrust limit (2000/2600 kN) and the flat 2400 kN stage mount load stay as they are; the launch mount is its own gate, not a new thrust number.</p>
+  <p>A booster that cleared 7 engines on level 2 can vent and go back to Mega Bay. It keeps every cleared rung and resumes at 14 engines once the mount is done.</p>
+
+  <h3>4.3 Orbital Pad level 3 · launch mount</h3>
+  <table>
+    <tr><th>Item</th><th>Value</th><th>Why</th></tr>
+    <tr><td>Needs</td><td>Pad level 2 and Mega Bay owned</td><td>Only boosters need it</td></tr>
+    <tr><td>Cost</td><td>80 steel <em>tune</em></td><td>Twice level 2; a big step like the real mount</td></tr>
+    <tr><td>Build time</td><td>6 days, pad closed <em>tune</em></td><td>The first upgrade that costs pad time; a real queue choice</td></tr>
+    <tr><td>Start</td><td>Pad empty and idle. The Flight Planner shows the 6 closed days before you confirm</td><td>No vehicle can be stuck on a pad under construction</td></tr>
+    <tr><td>Unlocks</td><td>Booster rungs at 14 and 33 engines; the stack at <code>0.25.0-stack</code></td><td>—</td></tr>
+    <tr><td>Wind limit</td><td>28 kn, same as level 2</td><td>No new rule</td></tr>
+    <tr><td>Goal</td><td>“Build the launch mount”, 50 money <em>tune</em></td><td>Same as the level 2 goal</td></tr>
+    <tr><td>Map</td><td>Same seat; the mount part reads “Launch mount”</td><td>Planned art later at <code>0.29.0-picture</code></td></tr>
+  </table>
+
+  <h3>4.4 Process learning</h3>
+  <p>A <strong>process</strong> is one kind of job. Each process earns <strong>Experience</strong>. Its time follows a learning curve: each doubling of effective reps cuts the time by 15%, down to a floor.</p>
+  <p><code>effective reps = 1 + Experience</code><br><code>time = base × max(floor, (effective reps)<sup>−0.234</sup>)</code> &nbsp;(0.85 per doubling; −0.234 = log₂ 0.85). The first job takes the base time.</p>
+  <table>
+    <tr><th>Process</th><th>Counts per</th><th>Base</th><th>Floor <em>tune</em></th></tr>
+    <tr><td>Build</td><td>Line: Starhopper/tank, nose, Ship, Super Heavy</td><td>Today's rolled build days</td><td>55%</td></tr>
+    <tr><td>Bay check</td><td>Whole program</td><td>3 days</td><td>1 day</td></tr>
+    <tr><td>Repairs of 1.5 days or more: refurb after a failed fire (4–5 days), leg repair (2 days)</td><td>Repair kind</td><td>Today's days</td><td>50%, at least 1 day</td></tr>
+  </table>
+  <p>Rollout, lift, cryo proof, tanking, the data review, the 1-day leak fix, and the Raptor refurb after a clean fire (already 1 day on level 2) do <strong>not</strong> learn. At 0.5–1 day they round back to the same time, so they would show progress the player never feels.</p>
+  <table>
+    <tr><th>Rule</th><th>Value</th></tr>
+    <tr><td>Completed job</td><td>+1 Experience to that process</td></tr>
+    <tr><td>Failure teaches more</td><td>A resolved technical miss (failed fire, burst, hard landing, lost vehicle) gives +1 extra Experience to the <strong>build line</strong> of that vehicle. A build whose SN failed counts 2; a clean one counts 1. At most one bonus per vehicle</td></tr>
+    <tr><td>Teaches nothing</td><td>Scrubs (weather, short tank), cancellations, and blocked starts: 0 Experience</td></tr>
+    <tr><td>Rounding</td><td>Round the final time once, to the nearest 0.5 day; never below the floor</td></tr>
+    <tr><td>Chance</td><td>Not changed by process learning. Parts keep learning through manufacturing data, as today; a miss already gives more data than a clean run</td></tr>
+    <tr><td>Where you see it</td><td>Every learning job button shows the current time, and the “was” time once it has dropped: “Check · 2.5 days (was 3)”. A new <strong>Program</strong> tab in Goals lists every process with its Experience and time.</td></tr>
+  </table>
+  <p class="note">Example: the Super Heavy line starts at 16–22 days. The second booster builds in 13.5–18.5 days, or 12.5–17 if the first one failed a test. After 4 boosters (Experience 4) it builds in about 11–15 days. The second bay check takes 2.5 days instead of 3.</p>
+
+  <h3>4.5 Not changed</h3>
+  <ul>
+    <li>The four systems, factory cards, chance, and manufacturing data.</li>
+    <li>Money costs of jobs. Process learning saves days, not money.</li>
+    <li>Heavy fires do not damage the pad yet. The deluge arrives at <code>0.25.0-stack</code>.</li>
+  </ul>
+
+  <h2>5. Wiki entries to update</h2>
+  <table>
+    <tr><th>Page</th><th>Entry</th><th>Change</th></tr>
+    <tr><td><a href="../wiki/home.html">Home</a></td><td>Unlock ladder, Words</td><td>Mega Bay and the Super Heavy line at step 4; Ship line stays at step 5; add “Process” and “Experience”</td></tr>
+    <tr><td><a href="../wiki/buildings.html">Buildings</a></td><td>Plots, Mega Bay, Orbital Pad</td><td>Mega Bay opens at the 150 m landing (also the in-game <code>wikiMegaBay</code> text); pad level 3 table; empty-pad rule; mount part name</td></tr>
+    <tr><td><a href="../wiki/vehicles.html">Vehicles</a></td><td>Summary table, Super Heavy</td><td>New unlock; rungs 3 and 4 need the launch mount; B7 real-life note</td></tr>
+    <tr><td><a href="../wiki/mechanics.html">Mechanics</a></td><td>New entry “Process learning”; Money and goals; Time</td><td>Formula, floors, which jobs learn, failure bonus to the build line, scrubs teach nothing; new goal</td></tr>
+    <tr><td><a href="../wiki/history.html">History</a></td><td>New cards <code>booster-dev</code>, <code>learning-curve</code></td><td>—</td></tr>
+    <tr><td><a href="../wiki/roadmap.html">Roadmap</a></td><td>Version table</td><td>Add <code>0.24.0-booster</code>; stack and later rows move up by one; done when this page is locked</td></tr>
+  </table>
+
+  <h2>6. Save and economy</h2>
+  <ul>
+    <li>Save stays on version 2. New fields, all additive: <code>G.padLevel</code> may be 3; <code>G.padWorkUntil</code> (day the mount is done, or null); <code>G.proc = { key: { xp } }</code>; <code>objectives.pad_l3</code>.</li>
+    <li>Old saves: Mega Bay is buyable when <code>G.tankLanded</code> is set. If the save shows a booster that cleared the 14- or 33-engine rung (including a qualified one), the pad becomes level 3 for free, without paying the goal. Every process starts at 0 Experience; serial counters are not proof of completed builds.</li>
+    <li>Economy: the 150 m landing now opens High Bay (60) and Mega Bay (90) together, and the launch mount adds 80. That is 230 steel of new buys. Goals on the way pay 60 + 80 (150 m and second tank landing) + 50 (launch mount). Check in the build pass that a player is never stuck with nothing useful to do: walk one normal campaign and one with an early failure, as the first review asks.</li>
+  </ul>
+
+  <h2>7. Browser test for Tiago</h2>
+  <ol>
+    <li>Old 0.23 save with a booster past 14 engines: loads, the pad is level 3, every booster keeps its rungs, no goal paid.</li>
+    <li>New game to a soft 150 m tank landing: High Bay and Mega Bay are both buyable. Starfactory offers the nose line and the Booster line in one slot; the Ship tab is not there yet. Build a nose prototype after a booster: it still works.</li>
+    <li>Build a Super Heavy, run cryo proof, tanking, and the 3- and 7-engine fires on pad level 2.</li>
+    <li>The 14-engine rung reads “Needs the launch mount” before rollout; the booster cannot roll out for it. Vent and return it to Mega Bay: its rungs stay.</li>
+    <li>Try to buy level 3 with a vehicle on the pad: blocked. Empty the pad and buy it: the Flight Planner shows 6 closed days. Save and reload on day 3: the work continues. Then the booster resumes at 14 engines.</li>
+    <li>Run 2 bay checks: the second shows “2.5 days (was 3)”. The Program tab lists Experience.</li>
+    <li>Scrub a fire for weather: no Experience. Fail a fire: the booster line gains 1 extra Experience.</li>
+    <li>Build a second Super Heavy: its build time is shorter than the first.</li>
+    <li><code>index.html?test</code> runs with no console errors.</li>
+  </ol>
+
+  <h2>8. Review findings</h2>
+  <p><strong>Design made by:</strong> Claude Opus (Microsoft Copilot), as credited in the original design.<br><strong>Design reviewed by:</strong> GPT-6 reasoning model (Microsoft Copilot), 2026-12-09.<br><strong>Second review and revision:</strong> Claude Opus (Microsoft Copilot), 2026-12-15.</p>
+  <p><strong>Verdict: keep the design, but don’t lock it for build yet.</strong> The one-pad upgrade and the existing Super Heavy test ladder give 0.24 a clear purpose without adding spin prime, test tanks, or thrust rams. The gaps are in how the player gets through that path and what repeated work actually teaches. This is a review; the original design rules have not been revised.</p>
+  <h3>Fix before build</h3>
+  <p><strong>Blocker: The launch mount can trap the campaign (§4.2–4.3).</strong> A booster can clear the 7-engine fire on level 2 and then occupy the only pad while waiting for level 3. The doc doesn’t say whether construction can start with a vehicle on the mount or whether an unfinished booster can leave and resume later. <strong>Recommended change:</strong> Require an empty, idle pad for construction. Show the level 3 requirement before rollout. Let the player vent, return the booster to Mega Bay, and preserve cleared rungs. Put the six-day closure in the Flight Planner before the player commits.</p>
+  <p><strong>Blocker: The earlier unlock doesn’t specify what happens in Starfactory (§4.1–4.2).</strong> From the 150 m landing until the 10 km landing, the player needs to build both nose prototypes and boosters. Adding the Booster tab must not replace the line that gets the player to 10 km. <strong>Recommended change:</strong> Keep the existing prototype line available and add Super Heavy alongside it once Mega Bay is owned. Keep the shared factory slot and leave separate build queues out of scope: the player chooses what to build next, not what to build simultaneously. After 10 km, unlock the full-size Ship line as planned.</p>
+  <p><strong>Blocker: The learning rules can reward farming and contradict the test plan (§4.4, §7).</strong> A weather scrub after loading earns double credit even though the hardware test never ran. The formula gives the same time at one rep as at baseline, but the browser test says the second booster is faster. <strong>Recommended change:</strong> Award +1 for a completed clean job, +2 for a resolved technical miss, and 0 for a scrub, cancellation, or blocked start. Give credit once per resolved job and cap training credit from repeating an already-cleared test on unchanged hardware. Use effective reps = 1 + earned credit and round the final duration once. The first build takes baseline time and the second is about 15% faster, subject to rounding. Rename the counter Experience.</p>
+  <p><strong>High: The new price gate hasn’t been checked against cash flow (§6).</strong> The 230 steel is the total for three staged purchases, not one bill at 150 m. The player pays for the mount before collecting its goal reward, and the comparison omits vehicle builds, the level 2 pad, tank upgrades, and recovery costs. <strong>Recommended change:</strong> Keep 80 steel and six days as tuning values. Before locking them, walk through a normal campaign and one with an early failure. A player who cannot afford the mount at the 7-engine milestone should still have useful Ship-side work and a way to earn money without repeating tests just for payouts.</p>
+  <h3>Tighten the handoff to 0.25</h3>
+  <ul>
+    <li><strong>Separate qualification from stack eligibility.</strong> In 0.24, show Ship qualified / Super Heavy qualified / Stack comes next. In 0.25, stacking needs two specific, available serials that passed and are fit to move. A retired or destroyed booster can count as a historical milestone, but cannot satisfy the stack requirement. Keep stack fit checks, rehearsal and learning in 0.25.</li>
+    <li><strong>Make save migration explicit.</strong> Grant level 3 only when the old save has evidence of a 14- or 33-engine pass, including an already-qualified booster. Don’t pay the mount goal retroactively. Start process experience at zero unless a save records completed jobs reliably; a serial counter alone isn’t proof of completed builds. Add a save/reload test during the six-day construction.</li>
+    <li><strong>Keep learning focused.</strong> Time-only learning is the right default for 0.24: hardware reliability already improves through manufacturing data. If static-fire experience shortens turnaround between tests, call it that; don’t imply the burn itself is shorter. For 0.25, stacking can learn lift time and alignment reliability, because that’s a distinct operation with its own result.</li>
+  </ul>
+  <h3>Design sign-off test</h3>
+  <p>From a fresh save, land at 150 m, build a nose prototype and a Super Heavy in either order, clear the 7-engine fire, return the booster to Mega Bay, upgrade the pad, and resume at 14 engines. Then qualify both stages. A genuine failed test should teach more than a clean one, a weather scrub should teach nothing, and neither path should strand the player.</p>
+
+  <h3>Second review · Claude Opus (Microsoft Copilot), 2026-12-15</h3>
+  <p><strong>Verdict: accept the first review’s three blockers; the rules in §4–§7 are now revised to include them and the findings below.</strong> This pass checked the design against the live <code>0.23.0-stages</code> code, not only the page. Tiago asked for the open decisions to be made on best judgement; they are listed at the end.</p>
+  <p><strong>Confirmed in code.</strong> <code>nextShape()</code> only offers Ship or Booster after <code>G.noseLanded</code>; between the 150 m and 10 km landings it always builds the nose, so the shared-slot fix is needed. At 0 reps the old formula divides by zero, so effective reps = 1 + Experience is required, not optional. The seeded roll counter already skips scrubs, so scrubs must teach nothing too.</p>
+  <p><strong>Blocker: the launch mount gate clashed with the pad thrust limit.</strong> The pad already has a thrust limit, and every stage reports a flat 2400 kN mount load, which is why 33 engines pass on level 2 today. In <code>fireCheck</code> a <code>"pad"</code> short is a burn, not a scrub, so it fails the fire and damages the tank. If the build pass gated the rungs through thrust numbers, a player could roll out and break a booster on a rule they could not see. <strong>Fixed (§4.2):</strong> one explicit gate, checked before rollout, never a burn; thrust numbers untouched.</p>
+  <p><strong>High: rounding to 0.5 day cancelled most of the learning.</strong> Rollout is clamped to 0.5–1 day, lift is 0.5, cryo, tanking, and the data review are 1 day. Even at their floors they round back to the same or change once. <strong>Fixed (§4.4):</strong> only builds, bay checks, and repairs of 1.5 days or more learn. Fewer Program rows, same feel. Because pad tests no longer learn, “failure teaches more” now goes to the build line of the vehicle that failed, which also matches how manufacturing data already pays more on a miss.</p>
+  <p><strong>High: the save missed the construction state.</strong> Level 2 upgrades instantly today; level 3 is the first timed upgrade. <strong>Fixed (§4.3, §6, §7):</strong> <code>G.padWorkUntil</code>, empty-pad start, and a save/reload test mid-construction.</p>
+  <p><strong>Medium: Mega Bay naming.</strong> In code Mega Bay is <code>booster_bay</code>; <code>mega_bay</code> is the legacy id for Mid Bay. <strong>Fixed (§4.1, §5).</strong></p>
+  <p><strong>Small:</strong> the old §4.4 example used raw reps; it now uses effective reps. The browser test now checks the nose line still works after Super Heavy opens.</p>
+  <h3>Decisions made in this review</h3>
+  <table>
+    <tr><th>Question</th><th>Decision</th><th>Why</th></tr>
+    <tr><td>Launch mount: per-rung mount loads on the thrust limit, or an explicit gate?</td><td>Explicit gate</td><td>The 2400 kN stage load is a flat stand-in shared with the Ship rungs. Per-rung loads would mean retuning the Ship side and a new L3 thrust number for no player gain.</td></tr>
+    <tr><td>Short jobs: drop them from learning, or round to 0.25 day?</td><td>Drop them</td><td>Quarter days add noise to every timer and the gain is hours. The long jobs carry the feeling.</td></tr>
+    <tr><td>First review’s blockers</td><td>Accepted as written</td><td>Shared factory slot; +1 clean, extra for a real miss, 0 for scrubs; effective reps = 1 + Experience; counter named Experience; empty pad for construction; booster can return and resume.</td></tr>
+  </table>
+  <h3>Build review · Claude Opus (Microsoft Copilot), 2026-12-15</h3>
+  <p><strong>Verdict: ready for Tiago's browser test.</strong> The build follows §4–§7 with three deliberate differences, all logged in <code>IMPLEMENTATION_LOG.md</code>: learned times round to whole days because bay jobs and builds tick once a day (so the second bay check still takes 3 days and the third takes 2; the second Super Heavy takes 14–19 days); the pad level stays on the pad building as <code>level: 3</code>; and the closed days show on the upgrade row before you confirm, then on the Flight Planner.</p>
+  <p>The review fixed 5 things in the build: the launch mount goal's place in the Goals list, flights planned inside the 6 closed days not slipping, level 3 looking the same as level 2, the Mega Bay page still saying checks take 3 days, and a High Bay hint showing on the Booster tab.</p>
+  <p>Open: with High Bay and Mega Bay both opening at the 150 m landing, check in the browser test whether steel and money run short before the 10 km goal pays.</p>
+  <h3>Shipped · 2026-12-16</h3>
+  <p>Tiago played the build in the browser and asked to ship it. The steel and money tuning (80 steel and 6 days for the mount) ships as built and stays a watch item for later rows. This page is now closed.</p>
+
+  <p class="chg"><b>Changes</b><br>Changed 2026-12-16 by Claude Opus (Microsoft Copilot): marked Shipped and closed.<br>Changed 2026-12-15 by Claude Opus (Microsoft Copilot): build review appended.<br>Changed 2026-12-15 by Claude Opus (Microsoft Copilot): second design review checked against 0.23 code; decisions made on Tiago’s request; §1, §3.2, §4–§7 revised with both reviews’ fixes.<br>Changed 2026-12-09 by GPT-6 reasoning model (Microsoft Copilot): appended design review and separate reviewer credit. Original design unchanged.<br>Changed 2026-12-09 by Claude Opus (Microsoft Copilot): created. Decisions agreed with Tiago in chat the same day.</p>
+</div>
+</body>
+</html>
