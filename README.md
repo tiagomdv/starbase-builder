@@ -22,7 +22,9 @@ Goals, Wiki, and Fleet are always one click away. The Wiki reads live numbers st
 
 ## Status
 
-**Live release:** `0.24.2-serial-comparison-and-wear` (next up: `0.25.0-stack`).
+**Live release:** `0.25.0-stack` (next up: `0.26.0-suborbital`).
+
+- **Tower, stacking, and the full wet dress rehearsal (`0.25.0-stack`):** A passed Ship and a passed booster open Orbital Pad level 4, the tower (`150 steel`, `8 days`, empty pad, pad closed while it goes up, `60 money` goal, `+1/day`). Stack and destack are pad actions. A partial fill, then a full wet dress rehearsal, qualify the stack; a burst on the full rehearsal loses the whole load.
 
 - **Serial comparison, wear, and fleet records (`0.24.2-serial-comparison-and-wear`):** Starfactory compares each new SN with the last one on its line (better, worse, or the same per part, in units with percent) and says what the next step still needs from the card and which test teaches it. The rocket window shows Base, Current, and Wear per part instead of gates; a part known to be short stays red with a tooltip naming the flight. The Fleet window has Active, Past SNs, and Records tabs, with a service record per SN: timeline, parts, what it taught the factory, and what it cost.
 
@@ -51,7 +53,7 @@ The full version table lives in [`wiki/roadmap.html`](wiki/roadmap.html).
 3. **Branch choice (any order):** Starlink satellites, the Moon and Mars (starting with an orbital depot), or the Falcon story at its real sites (California, Kwajalein, Cape Canaveral, Vandenberg, and 39A).
 4. **Later chapters:** Compute, yard expansion, longer flights, artwork and sound, and a multi-site fleet desk.
 
-**Next:** `0.25.0-stack` (tower, stacking, full-stack wet dress rehearsal).
+**Next:** `0.26.0-suborbital`.
 
 **Future feature:** more difficulty dials beyond the starting budget, set by the mode one at a time: daily overhead, interest and the debt limit, weather and forecast error, part build spread, failure risk, and Experience gain.
 

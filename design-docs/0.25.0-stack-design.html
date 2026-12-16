@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0.25.0-stack · design — starbase-builder</title>
+  <style>
+    :root{--bg:#1c2118;--panel:#2a2218;--panel2:#221c14;--border:#5a4830;--text:#e8d9b0;--muted:#a89878;--accent:#d4a84b;--link:#e8c56a;--code:#c4e08a}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.55}
+    .wrap{max-width:1080px;margin:0 auto;padding:1.25rem 1.25rem 2rem}
+    header{background:linear-gradient(180deg,#2a2218,#1c2118);border:1px solid var(--border);border-radius:.85rem;padding:1.1rem 1.25rem;margin-bottom:1rem}
+    h1{margin:.3rem 0 .4rem;font-size:1.55rem;color:#f5edd8}
+    h2{font-size:1.12rem;color:#f5edd8;margin:1.8rem 0 .6rem;padding-bottom:.35rem;border-bottom:1px solid var(--border)}
+    h3{font-size:.95rem;color:var(--accent);margin:1rem 0 .3rem}
+    p,li{font-size:.9rem}a{color:var(--link)}code{font-family:ui-monospace,Menlo,monospace;color:var(--code);font-size:.86em}strong{color:#f5edd8}
+    .tags{display:flex;flex-wrap:wrap;gap:.35rem}
+    .tag{font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid #6a5638;background:#3a2e20;color:#e8c56a}
+    .tag.blue{background:#1e2a33;border-color:#3d5a70;color:#a9d0ef}.tag.muted{background:#1e1a14;color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.5rem 0 .9rem}
+    th,td{border:1px solid var(--border);padding:.38rem .5rem;text-align:left;vertical-align:top}
+    th{background:var(--panel2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em}td{background:rgba(42,34,24,.45)}
+    .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.7rem;margin:.5rem 0}
+    .opt{background:var(--panel);border:1px solid var(--border);border-radius:.6rem;padding:.7rem .9rem}
+    .opt.pick{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+    .opt h3{margin-top:0}.opt .why{color:var(--muted);font-size:.8rem}
+    .flow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.5rem 0}
+    .flow span{background:var(--panel);border:1px solid var(--border);border-radius:.45rem;padding:.3rem .6rem;font-size:.82rem}.flow i{color:var(--muted);font-style:normal}
+    .flow span.new{border-color:var(--accent);color:#f5edd8}
+    .note{background:var(--panel2);border-left:4px solid var(--accent);padding:.55rem .8rem;border-radius:.35rem;margin:.6rem 0}
+    .chg{color:var(--muted);font-size:12px;margin-top:2rem;border-top:1px solid var(--border);padding-top:.6rem}
+    .chg b{color:var(--accent)}
+
+    .mock{background:#0a0a0a;border:1px solid #333;color:#f2f2f2;padding:14px 16px;margin:12px 0;font-size:12px;line-height:1.35}
+    .mock .mk-top{display:flex;gap:8px;align-items:baseline}.mock .mk-top b{font-size:15px}.mock .mk-top span{color:#9a9a9a}.mock .mk-top i{margin-left:auto;color:#9a9a9a;font-style:normal}
+    .mock .mk-tabs,.mock .mk-filters{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+    .mock .mk-tabs span{border:1px solid #444;padding:3px 8px;font:600 11px ui-monospace,Menlo,monospace;color:#b8b8b8}
+    .mock .mk-tabs span.on,.mock .mk-filters span.on{border-color:#c4a15a;background:#1a150b;color:#f2f2f2}
+    .mock .mk-filters span{border:1px solid #333;padding:1px 6px;color:#9a9a9a}.mock .mk-filters em{color:#444;font-style:normal}
+    .mock .mk-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px;margin-top:10px;border-top:1px solid #2a2a2a;padding-top:10px}
+    .mock .mk-row{border:1px solid #2f2f2f;background:#0e0e0e;padding:6px 8px;margin-bottom:6px}.mock .mk-row.on{border-color:#f2f2f2;box-shadow:inset 3px 0 #e10600}
+    .mock .mk-row b{font-size:13px}.mock .mk-row small{float:right;font:600 11px ui-monospace,Menlo,monospace;color:#9a9a9a}.mock .mk-row div{color:#9a9a9a}
+    .mock .mk-dots{display:flex;gap:3px;margin-top:4px}.mock .mk-dots i{font:700 9px ui-monospace,monospace;font-style:normal;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;color:#0a0a0a}
+    .mock i.g{background:#8fbc6a}.mock i.r{background:#e10600;color:#fff}.mock i.s{background:#555;color:#ddd}
+    .mock .red{color:#ff8e88!important}
+    .mock .mk-card{border:1px solid #333;padding:10px}.mock .mk-h b{font-size:15px;margin-right:8px}.mock .mk-h span{color:#9a9a9a}
+    .mock .mk-end{margin-top:4px}
+    .mock .mk-line{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.mock .mk-line span{border-left:3px solid #8fbc6a;padding:1px 6px;background:#111}.mock .mk-line span.r{border-color:#e10600}
+    .mock .mk-t{width:100%;margin-top:8px;border-collapse:collapse}.mock .mk-t th,.mock .mk-t td{border-bottom:1px solid #222;padding:3px 4px;text-align:left;font-size:12px}.mock .mk-t th{color:#9a9a9a;font-weight:600}
+    .mock .mk-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.mock .mk-two b{display:block;color:#c4a15a;font-size:11px;margin-bottom:2px}
+    .mock .mk-cap{color:#777;font-size:11px;margin:8px 0 0}
+    @media (max-width:640px){.mock .mk-split,.mock .mk-two{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="tags">
+      <span class="tag">Shipped</span>
+      <span class="tag blue">Target: 0.25.0-stack</span>
+      <span class="tag muted">After 0.24.2-serial-comparison-and-wear</span>
+      <span class="tag muted">Before 0.26.0-suborbital</span>
+      <span class="tag muted">2026-12-16</span>
+    </div>
+    <h1>The tower, the first stack, and the wet dress rehearsal</h1>
+    <p>A passed Ship and a passed Super Heavy finally meet. The Orbital Pad gets its tower and chopsticks, the tower lifts the Ship onto the booster, and the stack is fuelled: partial fills first, then a full wet dress rehearsal with a countdown and no ignition. A stack that passes its full rehearsal is <em>Ready for flight</em> for the suborbital test in 0.26. Stacking and destacking are new processes that get faster with Experience.</p>
+    <p>Flow: Design → Design review → Build → Build review. This page is Shipped (2026-12-16) and closed. The design review in §8 and the decisions after it are written into §4–§7. Numbers marked <em>tune</em> are first guesses the build pass may adjust.</p>
+  </header>
+
+  <h2>1. Scope</h2>
+  <table>
+    <tr><th>In scope</th><th>Out of scope</th></tr>
+    <tr><td>
+      <ul>
+        <li>Orbital Pad level 4: the tower and chopsticks</li>
+        <li>Stack a passed Ship on a passed booster on the launch mount; destack</li>
+        <li>Partial fills of the stack (repeatable), then a full wet dress rehearsal (WDR)</li>
+        <li>Tank farm level 3, so the ground tanks can hold a full stack load</li>
+        <li>Stack and destack as Experience processes</li>
+        <li>Goals, one milestone grant, Fleet events, and in-game Wiki pages for all of it</li>
+      </ul>
+    </td><td>
+      <ul>
+        <li>Water deluge → <code>0.26.0-suborbital</code>, opened by the first launch damaging the pad</li>
+        <li>Ignition, launch, staging, and flight → <code>0.26.0-suborbital</code></li>
+        <li>A second pad or a second tower → later yard row</li>
+        <li>Catching anything with the chopsticks → Phase 1</li>
+        <li>Stacking risk (a dropped Ship) → not planned; stacking learns time only, as every process does since 0.24</li>
+        <li>A waiting stack losing <em>Ready for flight</em> over time → idea for 0.26, once there is a flight to wait for</li>
+      </ul>
+    </td></tr>
+  </table>
+
+  <h2>2. What really happened</h2>
+  <p>Flavour for the <em>In real life</em> lines only; no game number comes from it.</p>
+  <table>
+    <tr><th>Real step</th><th>In the game</th></tr>
+    <tr><td>Ship 20 was stacked on Booster 4 in August 2021 only as a fit check.</td><td>Already in the in-game Wiki; stacking opens only once both stages have passed</td></tr>
+    <tr><td>Booster 7 and Ship 24 ran seven partial tanking tests between October 2022 and January 2023 before their full load.</td><td>Partial fills are repeatable, and each clean one adds data before the big test</td></tr>
+    <tr><td>The first full-stack WDR, on 23 January 2023, loaded more than 4.5 million kg of propellant and counted down without firing.</td><td>The full WDR needs the full stack load and an open range, like a countdown</td></tr>
+    <tr><td>After the WDR, Ship 24 was destacked so Booster 7 could fire all 33 engines.</td><td>Destacking is a normal step, not a failure</td></tr>
+    <tr><td>Water tanks for a deluge system were only arriving at the pad around then.</td><td>The deluge waits for 0.26</td></tr>
+  </table>
+
+  <h2>3. Options</h2>
+  <h3>3.1 Where the tower goes</h3>
+  <div class="opts">
+    <div class="opt pick"><h3>A · Orbital Pad level 4 · picked</h3><p>Tower and chopsticks are the next pad upgrade after the launch mount.</p><p class="why">One pad keeps the queue pressure from 0.24 and the one-pad-action rule from 0.24.1. The pad grows visibly with each level.</p></div>
+    <div class="opt"><h3>B · A separate tower building</h3><p>Its own plot next to the pad.</p><p class="why">More to buy and place, and it would need its own rules for which pad it serves.</p></div>
+  </div>
+  <h3>3.2 How the stack is fuelled</h3>
+  <div class="opts">
+    <div class="opt pick"><h3>A · Partial fills, then a full WDR · picked</h3><p>A cheap partial fill on every new stack, repeatable for data, then the full load.</p><p class="why">Mirrors the real order, and gives the player a real choice: spend days and money on more partial fills to raise the odds, or go for the full WDR early.</p></div>
+    <div class="opt"><h3>B · One full WDR</h3><p>Straight to the full load.</p><p class="why">Simpler, but a miss on the first try is expensive and teaches the same thing a partial fill would.</p></div>
+  </div>
+  <h3>3.3 What a stack test decides</h3>
+  <div class="opts">
+    <div class="opt pick"><h3>A · The stages' own tank and plumbing S-curves · picked</h3><p>Each stage rolls its own chance, as in its cryo proof and tanking run; the stack passes only if both hold.</p><p class="why">No new failure model. A player who qualified both stages already understands the odds.</p></div>
+    <div class="opt"><h3>B · A new stack system</h3><p>A separate "integration" rating.</p><p class="why">A fifth hidden number for something the player cannot inspect or improve in the bay.</p></div>
+  </div>
+  <h3>3.4 Where the full load comes from</h3>
+  <div class="opts">
+    <div class="opt pick"><h3>A · Tank farm level 3 · picked</h3><p>The full stack load is the Ship's 6-engine load plus the booster's 33-engine load: 7604 kg methane and 27378 kg liquid oxygen. Level 2 holds 4029 and 14502, so a third ground-tank level is needed.</p><p class="why">The 0.26 flight needs the same load, so the upgrade is bought once and used twice.</p></div>
+    <div class="opt"><h3>B · Scale the WDR load down</h3><p>Let the WDR use whatever level 2 holds.</p><p class="why">Then the "full" rehearsal is not full, and 0.26 would need the upgrade anyway.</p></div>
+  </div>
+  <h3>3.5 What a burst on the stack destroys</h3>
+  <div class="opts">
+    <div class="opt pick"><h3>B · The stage that burst · picked</h3><p>The stage that burst is lost. The other takes heavy tank damage and must be repaired in its bay. The range closes for 5 days.</p><p class="why">Keeps the drama and a real cost, without wiping a month of work on one roll.</p></div>
+    <div class="opt"><h3>A · Both stages</h3><p>The whole stack is lost.</p><p class="why">Realistic, but harsher than anything else in the game, and it can end a Hard run outright.</p></div>
+  </div>
+
+  <h2>4. Locked rules and numbers</h2>
+
+  <h3>4.1 Unlock ladder</h3>
+  <div class="flow"><span>A passed Ship and a passed booster</span><i>→</i><span>Tower (pad level 4)</span><i>→</i><span>Stack</span><i>→</i><span>Partial fill</span><i>→</i><span>Full WDR</span><i>→</i><span>Ready for flight (0.26)</span></div>
+  <p>The tower upgrade appears once the program has passed one Ship and one booster (<code>G.shipPassed</code> and <code>G.boosterPassed</code>). When the second of them passes, the log says <em>Both stages are qualified. Build the tower on the Orbital Pad to stack them.</em> Stacking needs a live passed Ship and a live passed booster at the same time.</p>
+
+  <h3>4.2 Tower (Orbital Pad level 4)</h3>
+  <table>
+    <tr><th>Item</th><th>Value <em>tune</em></th><th>Why</th></tr>
+    <tr><td>Needs</td><td>Pad level 3 (the launch mount), a passed Ship and a passed booster</td><td>The tower stacks on the mount</td></tr>
+    <tr><td>Cost</td><td>150 steel</td><td>The biggest single build so far. The cash walk after <em>Pass a booster</em> has Medium near 750 money, so it bites without stalling</td></tr>
+    <tr><td>Build time</td><td>8 days, pad closed, pad must be empty to start</td><td>Same rules as the launch mount in 0.24: <code>G.towerWorkUntil</code>, Planner <em>Tower work</em>, Skip lands on the day it opens</td></tr>
+    <tr><td>Upkeep</td><td>+1 per day</td><td>Same as the launch mount in 0.24.1</td></tr>
+    <tr><td>Goal</td><td><em>Build the tower</em>, 60 money</td><td></td></tr>
+    <tr><td>Looks</td><td>A tall lattice beside the mount with two arms; the arms close on the Ship while it stacks and stay closed while stacked; scaffolding while it goes up</td><td>Visual Upgrade Rule</td></tr>
+  </table>
+
+  <h3>4.3 Tank farm level 3</h3>
+  <table>
+    <tr><th>Item</th><th>Value <em>tune</em></th></tr>
+    <tr><td>Needs</td><td>Ground tanks at level 2 and the tower started or finished</td></tr>
+    <tr><td>Methane tank level 3</td><td>8000 kg, 48 steel</td></tr>
+    <tr><td>Oxygen tank level 3</td><td>28800 kg, 48 steel</td></tr>
+    <tr><td>Fill price</td><td>Unchanged: one press fills a tank for 6 money</td></tr>
+    <tr><td>Upkeep</td><td>None; tanks are part of the pad crew</td></tr>
+  </table>
+
+  <h3>4.4 Stack and destack</h3>
+  <p><strong>Only the booster is on the pad.</strong> The pad still holds one vehicle (<code>padHold()</code> stays one vehicle). The Ship keeps <code>buildingId</code> = its High Bay slot, gets status <code>stacked</code> and <code>v.stackedOn</code> = the booster's id, and is drawn on top of the booster on the mount. Every reader of a stacked Ship (rocket window, Fleet place line, bay panel, overhead, Planner) checks <code>stacked</code> first; the High Bay panel shows the slot as <em>Stacked on SH 2</em>.</p>
+  <table>
+    <tr><th>Step</th><th>Pad action?</th><th>Time</th><th>Cost <em>tune</em></th><th>Needs</th></tr>
+    <tr><td>Roll the passed booster to the mount</td><td>Yes</td><td>As today</td><td>4 money</td><td>Unchanged from 0.24.1</td></tr>
+    <tr><td><strong>Stack</strong>: the Ship rolls from High Bay and the chopsticks lift it on</td><td>Yes</td><td>3 days, pad busy; learns down to 1 day</td><td>10 money</td><td>Tower up; booster passed, on the mount, empty, undamaged, idle; Ship passed, in High Bay, empty, undamaged, no bay job</td></tr>
+    <tr><td><strong>Destack</strong>: the chopsticks lift the Ship off and it rolls to its High Bay slot</td><td>Yes</td><td>2 days, pad busy; learns down to 1 day</td><td>6 money</td><td>A stack on the pad with no test running; its tanks empty (Vent first)</td></tr>
+  </table>
+  <ul>
+    <li>While a stack or destack job runs (<code>G.stackJob</code>), the pad is busy: no other pad action, the Planner shows <em>Stack</em> or <em>Destack</em> on the Pad row and blocks flights those days, and Skip lands on the day the job ends.</li>
+    <li>While stacked, the booster's own pad buttons (cryo proof, tanking, static fire, rung picker, Return) are replaced by the Stack card. They read <em>Destack first</em> if reached another way. The old line <em>Stages do not hop … wait for stacking</em> goes.</li>
+    <li>The Ship's slot is never given away while it is stacked, so destacking never needs a free slot.</li>
+    <li>Stacking never fails. It learns time only, as every process does since 0.24.</li>
+    <li>A damaged stage must be destacked and repaired in its bay before it can stack again.</li>
+  </ul>
+
+  <h3>4.5 Partial fill and full WDR</h3>
+  <table>
+    <tr><th></th><th>Partial fill</th><th>Full WDR</th></tr>
+    <tr><td>Opens</td><td>On every new stack; repeatable</td><td>After one clean partial fill on this stack</td></tr>
+    <tr><td>Pad action</td><td colspan="2">Yes. The booster takes status <code>wdr_partial</code> or <code>wdr_full</code> with <code>testLeft</code> 1, like cryo proof and tanking; both stages resolve together at the end of the day. A reload keeps the test running, as cryo proof does today.</td></tr>
+    <tr><td>Load</td><td>25% of the stack load: 1901 kg methane, 6845 kg oxygen (fits level 2)</td><td>The full stack load: 7604 kg methane, 27378 kg oxygen (needs level 3)</td></tr>
+    <tr><td>Weather</td><td>Ignores wind, like a tanking run</td><td>Needs an open range, like a countdown; 0.24.1 scrub rules apply (pad's day, range fee only on amber or red)</td></tr>
+    <tr><td>Cost <em>tune</em></td><td>12 money</td><td>20 money</td></tr>
+    <tr><td>Propellant</td><td colspan="2">Drained back to the ground tanks after the test; 10% <em>tune</em> boils off and is lost (190 / 685 kg on a partial fill, 760 / 2738 kg on a full WDR)</td></tr>
+    <tr><td>Parts tested</td><td>Plumbing on both stages</td><td>Tank and plumbing on both stages</td></tr>
+    <tr><td>Stress penalty <em>tune</em></td><td>0</td><td>0.12, through <code>stageStressFactor</code> (so 0.05 on tank and 0.10 on plumbing)</td></tr>
+    <tr><td>Clean</td><td>First one on a stack: +4 data on each stage card, the cards learn plumbing, opens the full WDR. Each repeat: +2 data on each stage's tank and plumbing</td><td>+6 data on each stage card; the cards learn tank and plumbing; goal and milestone (§4.7); the stack is <em>Ready for flight</em></td></tr>
+  </table>
+  <p><strong>Chance.</strong> Each stage rolls its own chance with the existing stage S-curve (<code>stageSysProb</code>) for the parts tested, and the stack holds only if both stages hold. The pad card shows the stack's odds as one range, and lists which stage and part lowers it, like the static-fire card does today. A well-prepared stack sits around 85–95% on the full WDR; a stack built from stages that only just passed is a real risk, and more partial fills are the way to buy it down.</p>
+  <p><strong>A miss</strong> (one stage fails a part, the tank still above its burst line) works like that stage's own cryo proof or tanking miss: repairable damage on the failing part, the miss data, and the card learns with the wider cap. The stack stays together but no fill can run until it is destacked and the stage repaired. The pass record of the stack is cleared.</p>
+  <p><strong>A burst</strong>: on the full WDR only, when a stage's tank is more than one wide cap (<code>capHard</code>, 0.6 bar) below its tank gate (7.0 bar Ship, 7.2 bar booster). The stage that burst is lost, as in a cryo proof. The other stage takes 0.6 bar <em>tune</em> of repairable tank damage. The range closes for 5 days. If the booster burst, the Ship goes back to its High Bay slot at the end of the day; if the Ship burst, the booster stays on the mount and can Return. It should be rare, because both tanks passed their own cryo proofs, and it is the one way this row can really hurt.</p>
+  <p>Every lesson goes through <code>teachFrom(v, …)</code> with that stage's own shape, so both service records show what the stack taught. A miss gives +1 Experience to the build line of the stage that failed, once per vehicle (0.24 rule). Scrubs teach nothing.</p>
+
+  <h3>4.6 Process learning</h3>
+  <table>
+    <tr><th>Process</th><th>Base</th><th>Floor</th><th>Counts</th></tr>
+    <tr><td>Stack</td><td>3 days</td><td>1/3 (1 day), like the bay check</td><td>+1 per finished stack</td></tr>
+    <tr><td>Destack</td><td>2 days</td><td>50%, at least 1 day, like repairs</td><td>+1 per finished destack</td></tr>
+  </table>
+  <p>Both are 1.5 days or more, so they learn under the 0.24 rule: −15% per doubling of 1 + Experience, whole-day rounding. With whole days the second stack still takes 3 days, the third takes 2, and it reaches 1 day after about eight stacks. They show on the Program tab.</p>
+
+  <h3>4.7 Goals and funding</h3>
+  <table>
+    <tr><th>Goal (after <em>Pass a booster</em>)</th><th>Pay <em>tune</em></th></tr>
+    <tr><td>Build the tower</td><td>60</td></tr>
+    <tr><td>Stack a Ship on a booster</td><td>80</td></tr>
+    <tr><td>Partial-fill the stack</td><td>40</td></tr>
+    <tr><td>Full-stack wet dress rehearsal</td><td>120</td></tr>
+  </table>
+  <p>A clean full WDR is also a milestone: <strong>+100 milestone funding</strong> at Medium (125 Easy, 75 Hard), and the monthly budget base rises from 110 to <strong>130</strong>. New program firsts on the Fleet Records tab: first stack and first full WDR.</p>
+  <p><strong>Cash check.</strong> Tower 150 steel plus tank farm level 3 96 steel is 246 money, plus fills, against about 750 (Medium) and 550 (Hard) at <em>Pass a booster</em> in the 0.24.1 cash walk, with 300 of goal pay and 100 of funding to earn back. A rough run (a miss, a repeat, a Hard budget) gets tight here, which is intended. If Hard is still too easy, raise the tower cost first.</p>
+
+  <h3>4.8 After the rehearsal</h3>
+  <ul>
+    <li>A stack with a clean full WDR is marked <em>Ready for flight</em> and may stay on the pad. The log says <em>The suborbital flight opens in 0.26.0-suborbital.</em></li>
+    <li>It still costs its upkeep every day: the tower, and the parked-rocket rule if another Ship sits in High Bay. Waiting on the pad is a choice.</li>
+    <li>Destacking clears <em>Ready for flight</em>; a new stack needs its own partial fill and full WDR.</li>
+  </ul>
+
+  <h3>4.9 Screens</h3>
+  <ul>
+    <li><strong>Pad panel:</strong> with a passed booster on the mount and the tower up, a <em>Stack</em> card lists the passed Ships in High Bay with their worst wear. With a stack on the pad: the two stages as two rows (open either rocket window), then <em>Partial fill</em> and <em>Full WDR</em> with odds, cost, and load, and <em>Destack</em>.</li>
+    <li><strong>Rocket window:</strong> opening either stage shows its own parts, plus a line <em>Stacked with SH 2</em> and a button to open the other stage.</li>
+    <li><strong>Fleet:</strong> new event kinds <code>stack</code>, <code>destack</code>, <code>wdr_partial</code>, <code>wdr_full</code> join the fixed list from 0.24.2, written on both stages' records. Dot letters: <em>U</em> for stack and destack, <em>W</em> for a fill; the legend gains both. The Active row of a stacked Ship reads <em>Stacked on SH 2</em>.</li>
+    <li><strong>Flight Planner:</strong> the Pad row shows <em>Stack</em>, <em>Destack</em>, <em>Tower work</em>, and <em>WDR</em> days; the full WDR uses the Wind row like a flight.</li>
+    <li><strong>Map:</strong> the tower, the arms, and the stacked vehicle drawn on the mount.</li>
+  </ul>
+
+  <h3>4.10 Not changed</h3>
+  <ul>
+    <li>Ship and booster qualification, the launch mount, and every stage chance outside the stack.</li>
+    <li>The 0.24.1 economy and the 0.24.2 records, apart from the new costs, goals, events, and the milestone above.</li>
+    <li>One factory slot; one vehicle on the pad.</li>
+  </ul>
+
+  <h2>5. Wiki entries to update</h2>
+  <p>Done on 2026-12-16 as <em>Planned · 0.25.0-stack</em> entries, and switched to <em>Live · since 0.25.0-stack</em> at ship with the numbers checked against the build.</p>
+  <table>
+    <tr><th>Page</th><th>Change</th></tr>
+    <tr><td><code>wiki/buildings.html</code></td><td>Orbital Pad level 4 (tower) and tank farm level 3, with costs, time, and upkeep</td></tr>
+    <tr><td><code>wiki/vehicles.html</code></td><td>Full stack: what it is, stack and destack, Ready for flight</td></tr>
+    <tr><td><code>wiki/mechanics.html</code></td><td>Partial fill and full WDR: loads, chances, misses, the burst rule; stack and destack learning</td></tr>
+    <tr><td><code>wiki/home.html</code></td><td>Words: “Stack”, “Destack”, “Wet dress rehearsal”, “Ready for flight”; unlock ladder</td></tr>
+    <tr><td><code>wiki/history.html</code></td><td>Field guide card for the B7/S24 tanking tests and the first full WDR</td></tr>
+    <tr><td><code>wiki/roadmap.html</code></td><td>Row <code>0.25.0-stack</code> rewritten from this page; deluge moved to <code>0.26.0-suborbital</code></td></tr>
+    <tr><td>In-game Wiki</td><td>Orbital Pad and Ship and Booster stages pages; a new short page “The stack” (with the build)</td></tr>
+  </table>
+
+  <h2>6. Save</h2>
+  <ul>
+    <li>Save stays version 2. Pad <code>level</code> may be 4; <code>G.towerWorkUntil</code>; tank levels may be 3.</li>
+    <li><code>G.stack = { boosterId, shipId, since, partials, partialClean, wdrClean }</code> or null; <code>G.stackJob = { kind, daysLeft, totalDays }</code> or null; Ship status <code>stacked</code> with <code>v.stackedOn</code>; booster status may be <code>wdr_partial</code> or <code>wdr_full</code> with <code>testLeft</code>.</li>
+    <li>New objectives <code>tower</code>, <code>stack</code>, <code>wdr_partial</code>, <code>wdr_full</code>; milestone key <code>mwdr</code>; process keys <code>stack</code> and <code>destack</code>; firsts <code>stack</code> and <code>wdr_full</code>; event kinds <code>stack</code>, <code>destack</code>, <code>wdr_partial</code>, <code>wdr_full</code>.</li>
+    <li>Old saves load with no stack and no tower; nothing to migrate. A save with a stacked Ship whose booster is gone loads the Ship back in its High Bay slot.</li>
+  </ul>
+
+  <h2>7. Browser test for Tiago</h2>
+  <ol>
+    <li>Before both stages pass: no tower upgrade on the pad. When the second one passes, the log says to build the tower.</li>
+    <li>Tower: with a rocket on the pad it is blocked; on an empty pad it costs 150 steel, closes the pad for 8 days, shows scaffolding, and the Planner shows <em>Tower work</em>. Overhead goes up by 1.</li>
+    <li>Roll the passed booster to the mount: its static-fire buttons are gone and the Stack card lists the passed Ship. <em>Stack</em>: a pad action, 10 money, 3 days with the pad busy. The map shows the stack and the arms. High Bay shows the slot as <em>Stacked on SH …</em>.</li>
+    <li>Partial fill: ignores wind, costs 12, uses 1901 / 6845 kg, and 90% comes back to the ground tanks. Full WDR stays locked until a clean partial fill. Run a second partial fill: +2 data, and the full WDR odds go up a little.</li>
+    <li>Full WDR with level 2 tanks: blocked with a clear reason. Buy tank farm level 3, fill, and run it on a green day: goal, milestone funding, and the monthly base rises to 130. The stack reads <em>Ready for flight</em>.</li>
+    <li>Run the full WDR on a red day: weather scrub, pad's day spent, range fee.</li>
+    <li>Force a miss: the failing stage takes damage, no fill can run, destack, repair it, stack again.</li>
+    <li>Force a burst on the full WDR (test hook): only the stage that burst is lost; the other takes tank damage; the range closes for 5 days.</li>
+    <li>Destack (2 days) and stack again: the Program tab lists Stack and Destack; stacking gets faster after a few stacks.</li>
+    <li>Fleet: both stages' records show stack, fill, and destack events with U and W dots; Records shows first stack and first full WDR.</li>
+    <li>Save and reload while stacked, during a stack job, and during a fill: everything resumes.</li>
+    <li><code>index.html?test</code> runs with no console errors.</li>
+  </ol>
+
+  <h2>8. Review findings</h2>
+  <p><strong>Design made by:</strong> Claude Opus 5.5 (Microsoft Copilot), 2026-12-16.<br><strong>Design reviewed by:</strong> Claude Opus 5.5 (Microsoft Copilot), 2026-12-16, checked against the shipped <code>0.24.2-serial-comparison-and-wear</code> code. Same model as the design, so a critic pass by another model is still worth it.</p>
+  <p><strong>Verdict: keep the design. Fix one blocker, settle one decision, and tighten four high findings before build.</strong> The loop is right for the game: it reuses the stage cards, the S-curves, the one-pad-action day, the 0.24 timed pad work, and the 0.24.2 records, so the player meets almost no new rules, and the payoff (both qualified stages together for the first time) is the biggest moment since the 10 km landing.</p>
+
+  <h3>Fix before build</h3>
+  <p><strong>Blocker: the pad holds one vehicle, and the stack is two.</strong> In the code, <code>padHold()</code> is <code>vehiclesAt(pad)[0]</code>, and every pad panel, test, fire, and return reads that one vehicle. If both stages are parked on the pad building, the game picks whichever comes first and the Ship's panel and the booster's panel fight. <strong>Fix:</strong> only the booster is on the pad. The Ship keeps <code>buildingId</code> = its High Bay, gets status <code>stacked</code> and <code>v.stackedOn</code>, and is drawn on top of the booster.</p>
+  <p><strong>Decision for Tiago: what a burst on the stack destroys.</strong> (A) both stages lost; (B) <strong>recommended:</strong> the stage that burst is lost, the other takes heavy repairable damage, and the range closes for 5 days. Either way, define “far below its gate”: <strong>recommendation:</strong> more than one wide cap (<code>capHard</code>, 0.6 bar) below the gate.</p>
+
+  <h3>High</h3>
+  <ul>
+    <li><strong>Destack contradicts itself:</strong> it needed a free High Bay slot, but the Ship keeps its slot. Drop the requirement.</li>
+    <li><strong>A stacked booster still shows its own pad buttons:</strong> lock them with <em>Destack first</em>; the Stack card replaces the old wait line.</li>
+    <li><strong>Full WDR odds need a number:</strong> partial fill penalty 0; full WDR penalty 0.12 through <code>stageStressFactor</code>, so a well-prepared stack sits around 85–95%.</li>
+    <li><strong>The WDR needs a status, not a motion:</strong> use the booster's status and <code>testLeft</code>, resolve both stages in one place.</li>
+  </ul>
+
+  <h3>Make it better</h3>
+  <ul>
+    <li>Stack floor 1/3 so it can reach 1 day from 3; destack uses the repair floor.</li>
+    <li>Each stage's lesson goes through <code>teachFrom(v, …)</code>; Fleet events land on both records.</li>
+    <li>Keep the parked-rocket rule for a stacked Ship's slot.</li>
+    <li>Economy is mild after <em>Pass a booster</em>; raise the tower cost first if Hard is too easy.</li>
+    <li>Stack and destack days block flights like <code>padWorkOn()</code>; Skip lands on the day the job ends.</li>
+  </ul>
+
+  <h3>Small fixes</h3>
+  <ul>
+    <li>Fleet legend gains <em>U</em> and <em>W</em>.</li>
+    <li>The log line when both stages pass should say the tower can be built now.</li>
+    <li>The four new goals go after <em>Pass a booster</em>, tower first.</li>
+  </ul>
+
+  <h3>Decisions after the review · 2026-12-16</h3>
+  <p>Tiago asked for the recommended fixes to be applied, and for anything that makes the row more fun, realistic, and challenging to be picked on best judgement. Recorded here so the source of each choice is clear.</p>
+  <table>
+    <tr><th>Decision</th><th>By</th><th>Where</th></tr>
+    <tr><td>Burst rule B: only the stage that burst is lost; the other takes 0.6 bar tank damage; 5-day stand-down; burst line = gate − 0.6 bar, full WDR only</td><td>Recommendation accepted</td><td>§3.5, §4.5</td></tr>
+    <tr><td><strong>Partial fills are repeatable</strong> (+2 data per clean repeat). Gives the player a real trade: spend days and money to buy the full WDR odds up, as SpaceX ran seven partial tests</td><td>Claude Opus 5.5, best judgement</td><td>§3.2, §4.5</td></tr>
+    <tr><td><strong>Tower 150 steel</strong> (was 120) and <strong>partial-fill goal 40</strong> (was 60), so the money after <em>Pass a booster</em> is spent, not banked</td><td>Claude Opus 5.5, best judgement</td><td>§4.2, §4.7</td></tr>
+    <tr><td>A miss clears the stack's pass record, so a repaired stage has to prove the stack again</td><td>Claude Opus 5.5, best judgement</td><td>§4.5</td></tr>
+    <tr><td>A waiting stack losing <em>Ready for flight</em> over time: not now, because there is no flight to wait for until 0.26</td><td>Claude Opus 5.5, best judgement</td><td>§1 out of scope</td></tr>
+    <tr><td>Wiki brought up to live 0.24.2 rules and given Planned entries for this row</td><td>Tiago's request</td><td>§5</td></tr>
+  </table>
+
+  <h3>Review applied · ready for build · Claude Opus 5.5 (Microsoft Copilot), 2026-12-16</h3>
+  <table>
+    <tr><th>Finding</th><th>Where it is now</th></tr>
+    <tr><td>Pad holds one vehicle</td><td>§4.4: only the booster on the pad; Ship <code>stacked</code> in its High Bay slot</td></tr>
+    <tr><td>Burst rule and burst line</td><td>§3.5, §4.5</td></tr>
+    <tr><td>Destack free-slot contradiction</td><td>§4.4: dropped</td></tr>
+    <tr><td>Stacked booster buttons</td><td>§4.4: replaced by the Stack card, <em>Destack first</em></td></tr>
+    <tr><td>Full WDR odds</td><td>§4.5: penalty 0 / 0.12, 85–95% for a well-prepared stack</td></tr>
+    <tr><td>WDR as status and <code>testLeft</code></td><td>§4.5, §6</td></tr>
+    <tr><td>Stack and destack floors</td><td>§4.6</td></tr>
+    <tr><td>Lessons and events on both stages</td><td>§4.5, §4.9</td></tr>
+    <tr><td>Planner and Skip</td><td>§4.4, §4.9</td></tr>
+    <tr><td>Legend, log line, goal order</td><td>§4.1, §4.7, §4.9</td></tr>
+  </table>
+  <p><strong>Sign-off:</strong> all five conditions from the review are met. Same-model review: a critic pass by another model is still welcome before or after the build.</p>
+
+  <h3>Build notes · Claude Opus 5.5 (Microsoft Copilot), 2026-12-16</h3>
+  <p>Built as written, with four differences logged in <code>IMPLEMENTATION_LOG.md</code>: the tower, stack, and destack jobs share the 0.24 pad-work timer (<code>G.padWorkUntil</code> plus <code>G.padWork.kind</code>) instead of separate fields; a qualified stage rolled back to the pad stands <em>ready</em>, so a passed booster brought back after the tower is not asked for a new cryo proof; a failing stage's culprit is its lowest-odds part from one roll per stage; after a booster burst the Ship is back in its slot at once.</p>
+  <p>Scripted checks (112, including 33 new stack checks) and render checks pass with no script errors. In the scripted tidy campaign to a clean full rehearsal (Day 136) Medium ends at 907 money and Hard at 683; at the tower Hard has 480. Real play will be tighter; if Hard is still easy, raise the tower cost first.</p>
+
+  <h3>Build review · Claude Opus 5.5 (Microsoft Copilot), 2026-12-16</h3>
+  <p><strong>Verdict: ready for Tiago's browser test.</strong> The build follows §4–§7 with the four differences in the build notes. Two fixes were made in review: a burst on the full rehearsal still drained 90% of the load back to the ground tanks, so it now loses the whole load; and the in-game Propellant page did not list ground tank level 3.</p>
+  <p>Checked and left as is: a stacked Ship refuses every bay job and keeps its slot; the booster cannot Return or fire while stacked; a damaged booster can be destacked and repaired; after a Ship burst the booster Returns once vented; Skip lands on the day a stack job ends; overhead, debt, and the older checks still hold. Not built: a fill-bar animation for the fills, which the design called optional.</p>
+  <p>Same-model review: a critic pass by another model is still welcome.</p>
+
+  <h3>Shipped · 2026-12-16</h3>
+  <p>Shipped on Tiago’s request after the build review. This page is now closed.</p>
+
+  <h2>9. Sources</h2>
+  <ul>
+    <li>Booster 7 and Ship 24 partial tanking tests (October 2022 to January 2023) and the full WDR on 23 January 2023: Next Spaceflight hardware page for Booster 7/Ship 24.</li>
+    <li>More than 4.5 million kg of propellant in the first full-stack WDR: SpaceNews, 24 January 2023.</li>
+    <li>Destacking after the WDR for the 33-engine static fire, and deluge water tanks arriving at the pad: NASASpaceFlight, 9 February 2023; Space.com, 24 January 2023.</li>
+  </ul>
+
+  <p class="chg"><b>Changes</b><br>Changed 2026-12-16 by Claude Opus 5.5 (Microsoft Copilot): marked Shipped and closed; §5 notes the wiki switched to Live.<br>Changed 2026-12-16 by Claude Opus 5.5 (Microsoft Copilot): build review appended; page moved to Build review.<br>Changed 2026-12-16 by Claude Opus 5.5 (Microsoft Copilot): built; page moved to Build; build notes added to §8.<br>Changed 2026-12-16 by Claude Opus 5.5 (Microsoft Copilot): review fixes and decisions written into §1–§7 (booster-only pad, burst rule B, repeatable partial fills, WDR odds, status-based fills, tower 150 steel, partial-fill goal 40, floors, locked booster buttons); §5 marked done with the wiki pass; page marked Ready for build.<br>Changed 2026-12-16 by Claude Opus 5.5 (Microsoft Copilot): design review appended in §8, checked against 0.24.2 code.<br>Changed 2026-12-16 by Claude Opus 5.5 (Microsoft Copilot): first design for 0.25.0-stack, from the items 0.24.0-booster moved here (tower, stacking, full-stack WDR, stacking as a learned process) and the picks agreed earlier (tower as pad level 4, partial fill then full WDR, deluge in 0.26); adds tank farm level 3 for the full stack load.</p>
+</div>
+</body>
+</html>

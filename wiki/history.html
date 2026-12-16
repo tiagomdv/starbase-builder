@@ -64,7 +64,7 @@
   </style>
 </head>
 <body>
-<nav class="wnav"><b>Starbase wiki</b><a href="home.html" class="">Home</a><a href="buildings.html" class="">Buildings</a><a href="vehicles.html" class="">Vehicles</a><a href="mechanics.html" class="">Mechanics</a><a href="history.html" class="on">History</a><a href="roadmap.html" class="">Roadmap</a><span class="sp"></span><span class="tag">Live 0.23.0-stages</span></nav>
+<nav class="wnav"><b>Starbase wiki</b><a href="home.html" class="">Home</a><a href="buildings.html" class="">Buildings</a><a href="vehicles.html" class="">Vehicles</a><a href="mechanics.html" class="">Mechanics</a><a href="history.html" class="on">History</a><a href="roadmap.html" class="">Roadmap</a><span class="sp"></span><span class="tag">Live 0.25.0-stack</span></nav>
   <div class="app">
     <aside class="rail">
       <p class="mark">Starbase</p>
@@ -117,7 +117,7 @@
         real: [
           "More thrust lifts a heavier stack, and it also loads the stand. A weak engine fails the test. A stand that is too light for the push fails it too."
         ],
-        game: "The pad shows the mount thrust limit (2000 kN at level 1, 2600 kN at level 2) and live odds for the static fire. Burning wears the Raptor permanently by 0.2 kN per second of burn (1 kN for a 5-second static fire) and spends engine life. Firing above the mount limit shows 0% odds and always misses on the pad."
+        game: "The pad shows the mount thrust limit (2000 kN at level 1, 2600 kN at level 2) and live odds for the static fire. Burning wears the Raptor permanently by 0.2 kN per second of burn (1 kN for a 5-second static fire) and spends engine life. Firing above the mount limit shows 0% odds and always misses on the pad. Booster fires at 14 and 33 engines also need the launch mount (pad level 3)."
       },
       {
         id: "impulse",
@@ -138,7 +138,7 @@
         real: [
           "Crews do this before they commit a vehicle to flight. A bad day on the stand is cheaper than a bad day in the air, and it still costs the hardware."
         ],
-        game: "The Orbital Pad shows your live success odds (or an interval if the Raptor is still unproven) before you commit. Weather or short propellant tanks scrub the attempt without spending odds or damaging the vehicle. A lit fire resolves on the seeded S-curve, writes exact thrust, adds manufacturing data, and names the pad or Raptor on a miss."
+        game: "The Orbital Pad shows your live success odds (or an interval if the Raptor is still unproven) before you commit. Weather or short propellant tanks scrub the attempt without spending odds or damaging the vehicle. Since 0.24.1 a weather scrub still spends the pad’s one action for the day. A lit fire resolves on the seeded S-curve, writes exact thrust, adds manufacturing data, and names the pad or Raptor on a miss."
       },
       {
         id: "sky",
@@ -148,7 +148,7 @@
         real: [
           "Launch commits include a wind limit. A stronger mount can accept a little more wind. It does not make a storm safe."
         ],
-        game: "The top bar shows today's sky, forecast wind, and a 3-state range lamp (green open, amber marginal, red closed). From 50 m onward, the 7-day Flight Planner displays shrinking wind forecast error bands (±6 kn at D+3 down to ±2 kn on flight morning, with 9-in-10 coverage), and flight morning pauses at a manual GO/Scrub call. Calling GO into wind over the limit vents loaded propellant at T-0 with zero hardware damage; calling Scrub saves propellant and reveals real wind. Lost vehicles trigger a 5-day range stand-down (cold cryo and tanking tests still run)."
+        game: "The top bar shows today's sky, forecast wind, and a 3-state range lamp (green open, amber marginal, red closed). From 50 m onward, the 7-day Flight Planner displays shrinking wind forecast error bands (±6 kn at D+3 down to ±2 kn on flight morning, with 9-in-10 coverage), and flight morning pauses at a manual GO/Scrub call. Calling GO into wind over the limit vents loaded propellant at T-0 with no repairable damage, but since 0.24.1 it adds 0.05 bar of tank fatigue and spends the pad’s day; calling Scrub saves propellant, spends the day with no fee, and reveals real wind. Lost vehicles trigger a 5-day range stand-down (cold cryo and tanking tests still run)."
       },
       {
         id: "pad-and-bay",
@@ -158,7 +158,7 @@
         real: [
           "After a firing, crews roll the vehicle back under a roof. Inspection and part swaps take days. The stand needs its own recovery time too."
         ],
-        game: "A clean static fire keeps the rocket on the mount for 1 day of data review (returning non-final Ship and Booster rungs to the mount for the next step, or setting hop vehicles ready for the Flight Planner and GO call). A lit miss damages the failing system and requires returning to Mid Bay (hoppers and tank SNs), High Bay (10 km nose SNs and Ships), or Mega Bay (Super Heavy boosters). High Bay unlocks after a soft 150 m tank landing (60 steel, 1–2 berths), and Mega Bay unlocks after a soft 10 km nose landing (90 steel, 1–2 berths). Pad level 2 raises the thrust limit to 2600 kN (required for multi-engine fires), raises the wind limit to 28 knots, and cuts Raptor refurb time to 1 day."
+        game: "A clean static fire keeps the rocket on the mount for 1 day of data review (returning non-final Ship and Booster rungs to the mount for the next step, or setting hop vehicles ready for the Flight Planner and GO call). A lit miss damages the failing system and requires returning to Mid Bay (hoppers and tank SNs), High Bay (10 km nose SNs and Ships), or Mega Bay (Super Heavy boosters). High Bay (60 steel, 1–2 slots) and Mega Bay (90 steel, 1–2 slots) both unlock after a soft 150 m tank landing. Pad level 2 raises the thrust limit to 2600 kN (required for multi-engine fires), raises the wind limit to 28 knots, and cuts Raptor refurb time to 1 day. Pad level 3 is the launch mount for the big booster fires."
       },
       {
         id: "nose-10km",
@@ -179,8 +179,51 @@
         real: [
           "Booster 7 lit 14 Raptors in a static fire on 14 November 2022, then fired 31 of its 33 Raptors on 9 February 2023. Engine count went up one step at a time."
         ],
-        game: "Live in 0.23.0-stages. A soft 10 km landing splits Starfactory into a Ship line (High Bay) and a Super Heavy line (Mega Bay), each with its own factory card. Ships fire 3 then 6 engines. Boosters fire 3, 7, 14, then 33. Each rung shows its chance first, and a clean rung makes the next one easier. Dry-mass kits add margin and cost payload, and they come off again."
+        game: "Live since 0.23.0-stages. The soft 150 m tank landing opens the Super Heavy line (Mega Bay), and the soft 10 km landing opens the Ship line (High Bay); each has its own factory card, and they share the one factory slot. Ships fire 3 then 6 engines. Boosters fire 3, 7, 14, then 33; the 14- and 33-engine fires need the launch mount. Each rung shows its chance first, and a clean rung makes the next one easier. Dry-mass kits add margin and cost payload, and they come off again."
       },
+        {
+          id: "launch-mount",
+          group: "Now",
+          title: "The launch mount",
+          lede: "A booster with dozens of engines needs more than a test stand. The launch mount holds it down while the engines light, and lets the exhaust out underneath.",
+          real: [
+            "Super Heavy boosters were fired on the orbital launch mount at Starbase, held down while the engine count went up step by step. Booster 7 lit 14 Raptors there in November 2022 and 31 of 33 in February 2023."
+          ],
+          game: "Live since 0.24.0-booster. Pad level 3 costs 80 steel and closes the pad for 6 days, so the pad has to be empty to start. Booster fires at 14 and 33 engines need it. A booster that cleared 7 engines waits in Mega Bay with its cleared fires until the mount is up."
+        },
+        {
+          id: "learning-curve",
+          group: "Now",
+          title: "The learning curve",
+          lede: "The second time you do a job, it goes faster. The tenth time, faster again. Factories have measured this for almost a century.",
+          real: [
+            "In 1936 Theodore Wright described it for aircraft: each doubling of the number built cut the work per plane by a steady share. Rocket programs that build many serials rely on the same effect.",
+            "A failure teaches the line that built the vehicle. That is the whole idea of building, testing, and building again."
+          ],
+          game: "Live since 0.24.0-booster. Builds per line, bay checks, and long repairs earn Experience: each doubling cuts the time by 15%, down to a floor. A real test miss teaches the build line one extra step. Scrubs teach nothing. The Program tab in Goals shows every process."
+        },
+        {
+          id: "program-budget",
+          group: "Now",
+          title: "A program that costs money every day",
+          lede: "A rocket program pays its people every day, whether anything flies or not. Money comes from the budget, from milestones, and from showing progress.",
+          real: [
+            "Most of a development program’s daily cost is people. A day lost to weather still pays the crew, and a scrub after fuelling also costs propellant.",
+            "Funding tends to follow results. A milestone that works makes the next step easier to pay for."
+          ],
+          game: "Live since 0.24.1-turn-based-economy. You pick a starting budget (Easy, Medium, Hard). Days move only when you end them, and the pad gets one action a day. Overhead grows with the yard. Milestones release funding and raise the monthly budget. Run out after Day 30 and the run ends, unless you keep going in debt."
+        },
+        {
+          id: "wet-dress",
+          group: "Now",
+          title: "Stacking and the wet dress rehearsal",
+          lede: "Before a full stack flies, it is fuelled like a launch day and counted down without lighting. That is a wet dress rehearsal.",
+          real: [
+            "Booster 7 and Ship 24 ran seven partial tanking tests between October 2022 and January 2023. On 23 January 2023 they loaded the full stack, more than 4.5 million kg of propellant, and counted down without firing.",
+            "Afterwards Ship 24 was destacked so Booster 7 could fire all 33 engines. Water tanks for a deluge system were only arriving at the pad around then."
+          ],
+          game: "Live since 0.25.0-stack. The tower (pad level 4, 150 steel) stacks a passed Ship on a passed booster. Partial fills come first and can be repeated for data. The full wet dress rehearsal needs a bigger tank farm and an open range. Each stage rolls its own odds, and a clean rehearsal makes the stack Ready for flight. The deluge waits for 0.26.0-suborbital."
+        },
       {
         id: "rp1",
         group: "Falcon 1",
@@ -240,7 +283,7 @@
         real: [
           "Cargo to a station, a crew flight, a satellite for another country, and a military payload are different promises. Each one waits until your rocket has flown that class."
         ],
-        game: "The first paying contract arrives with the suborbital flight test at 0.25.0-suborbital. NASA, crew, foreign, and military cards come in the Falcon story."
+        game: "The first paying contract arrives with the suborbital flight test at 0.26.0-suborbital. NASA, crew, foreign, and military cards come in the Falcon story."
       },
       {
         id: "falcon-9",
@@ -280,7 +323,7 @@
         real: [
           "Starbase in Texas is where Starship was really developed. Phase 0 of this game is that story, from the first Starhopper to orbit. Falcon never started there."
         ],
-        game: "Ship and Super Heavy are built and static-fired from 0.23.0-stages. The tower and the stack come at 0.24.0-stack. The catch comes at 1.1.0-catch. The depot opens the Moon and Mars branch."
+        game: "Ship and Super Heavy are built and static-fired from 0.23.0-stages. The tower, the stack, and the wet dress rehearsal arrived in 0.25.0-stack. The catch comes at 1.1.0-catch. The depot opens the Moon and Mars branch."
       },
       {
         id: "compute",
@@ -333,6 +376,6 @@
     window.addEventListener("hashchange", () => show(location.hash.slice(1)));
     show(location.hash.slice(1) || "how-to-use");
   </script>
-<footer class="wchg"><b>Changes</b><br>Changed 2026-12-09 by Claude Opus (Microsoft Copilot): moved from <code>design-docs/learning-guide.html</code>, added the <code>stages</code> card, fixed the <code>starship</code> card, dropped “article”.</footer>
+<footer class="wchg"><b>Changes</b><br>Changed 2026-12-16 by Claude Opus 5.5 (Microsoft Copilot): 0.25.0-stack shipped: Live tag; the <code>wet-dress</code> card moves from Next to Now and reads Live; the <code>starship</code> card names the shipped row.<br>Changed 2026-12-16 by Claude Opus 5.5 (Microsoft Copilot): consistency review: the sky card matches the 0.24.1 T-0 and GO-call scrub rules.<br>Changed 2026-12-16 by Claude Opus 5.5 (Microsoft Copilot): new cards <code>launch-mount</code>, <code>learning-curve</code>, <code>program-budget</code>, and <code>wet-dress</code> (group Next); <code>thrust</code>, <code>static-fire</code>, <code>pad-and-bay</code>, <code>stages</code>, <code>customers</code>, and <code>starship</code> brought up to the live 0.24.2 rules and the renumbered rows; slot instead of berth.<br>Changed 2026-12-09 by Claude Opus (Microsoft Copilot): moved from <code>design-docs/learning-guide.html</code>, added the <code>stages</code> card, fixed the <code>starship</code> card, dropped “article”.</footer>
 </body>
 </html>
