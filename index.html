@@ -760,7 +760,7 @@
         <span class="ctr">Fleet <b id="res-fleet" class="tabular-nums">0</b></span>
         <span class="ctr">Fires <b id="res-fires" class="tabular-nums">0</b></span>
       </div>
-      <div id="ver-label">0.24.2-serial-comparison-and-wear</div>
+      <div id="ver-label">0.25.0-stack</div>
     </div>
     <div class="bar-right">
       <span class="ctr"><span id="mode-label" class="mode-tag">Medium</span> <span id="day-run">Day</span> <b id="day-label" class="tabular-nums">1</b></span>
@@ -868,7 +868,7 @@
 (() => {
   "use strict";
 
-  const VERSION = "0.24.2-serial-comparison-and-wear";
+  const VERSION = "0.25.0-stack";
   const CELL = 32, MAP_W = 40, MAP_H = 30;
   // ?test is a normal open with a short day. The purse, the tanks, and the yard start the same.
   const TEST = new URLSearchParams(location.search).has("test");
@@ -887,6 +887,7 @@
     m10k: { name: "soft 10 km landing", grant: 150, base: 70 },
     mship: { name: "a passed Ship", grant: 60, base: 90 },
     mboost: { name: "a passed booster", grant: 90, base: 110 },
+    mwdr: { name: "a clean full wet dress rehearsal", grant: 100, base: 130 },
   };
   const TUNING = {
     START_MONEY: 350,
@@ -918,6 +919,10 @@
       refurb: 40,
       pad_l2: 50,
       pad_l3: 50,
+      tower: 60,
+      stack: 80,
+      wdr_partial: 40,
+      wdr_full: 120,
       clean_fire: 80,
       hop: 60,
       hop_25: 20,
@@ -977,6 +982,26 @@
     // 0.24.0-booster: the launch mount is the first pad upgrade that closes the pad while it goes up.
     PAD_L3_COST: 80,
     PAD_L3_DAYS: 6,
+    // 0.25.0-stack: the tower (pad level 4), tank farm level 3, stacking, and the wet dress rehearsal.
+    TOWER_COST: 150,
+    TOWER_DAYS: 8,
+    TOWER_PER_DAY: 1,
+    TANK_L3_COST: 48,
+    CH4_CAP_L3: 8000,
+    LOX_CAP_L3: 28800,
+    STACK_COST: 10,
+    STACK_DAYS: 3,
+    DESTACK_COST: 6,
+    DESTACK_DAYS: 2,
+    WDR_PARTIAL_COST: 12,
+    WDR_FULL_COST: 20,
+    WDR_FULL_CH4: 7604,
+    WDR_FULL_LOX: 27378,
+    WDR_PARTIAL_SHARE: 0.25,
+    WDR_BOILOFF: 0.1,
+    WDR_FULL_PEN: 0.12,
+    WDR_BURST_MARGIN: 0.6,
+    WDR_BURST_DAMAGE: 0.6,
     // Raptor 1 at sea level. Raise Raptor thrust switches this rocket to Raptor 2.
     ENGINE_THRUST_KN: 1814,
     ENGINE_2_KN: 2256,
@@ -1486,6 +1511,8 @@
     buildLine: "ship",
     proc: {},
     padWorkUntil: 0,
+    padWork: null,
+    stack: null,
     lastBuild: {},
     lastBuildView: null,
     firsts: {},
@@ -1556,6 +1583,10 @@
       booster_14: false,
       pass_ship: false,
       pass_booster: false,
+      tower: false,
+      stack: false,
+      wdr_partial: false,
+      wdr_full: false,
     },
   };
   let hiddenLaunchCalls = 0;
@@ -1740,6 +1771,8 @@
     build_ship: { name: "Build · Ship", floor: 0.55, min: 1 },
     build_booster: { name: "Build · Super Heavy", floor: 0.55, min: 1 },
     check: { name: "Bay check", floor: 1 / 3, min: 1 },
+    stack: { name: "Stack", floor: 1 / 3, min: 1 },
+    destack: { name: "Destack", floor: 0.5, min: 1 },
   };
   function procDef(key) {
     if (PROC_DEFS[key]) return PROC_DEFS[key];
@@ -1872,6 +1905,10 @@
     kit: { word: "Dry-mass kit", dot: "R" },
     retire: { word: "Retired", dot: "X" },
     lost: { word: "Lost", dot: "X" },
+    stack: { word: "Stacked", dot: "U" },
+    destack: { word: "Destacked", dot: "U" },
+    wdr_partial: { word: "Partial fill", dot: "W" },
+    wdr_full: { word: "Full wet dress rehearsal", dot: "W" },
   };
   const HISTORY_MAX = 40;
   function addEvent(v, kind, result, note) {
@@ -3023,10 +3060,10 @@
     return G.rp1Level >= 2 ? TUNING.RP1_CAP_L2 : TUNING.RP1_CAP;
   }
   function ch4Cap() {
-    return G.ch4Level >= 2 ? TUNING.CH4_CAP_L2 : TUNING.CH4_CAP;
+    return G.ch4Level >= 3 ? TUNING.CH4_CAP_L3 : G.ch4Level >= 2 ? TUNING.CH4_CAP_L2 : TUNING.CH4_CAP;
   }
   function loxCap() {
-    return G.loxLevel >= 2 ? TUNING.LOX_CAP_L2 : TUNING.LOX_CAP;
+    return G.loxLevel >= 3 ? TUNING.LOX_CAP_L3 : G.loxLevel >= 2 ? TUNING.LOX_CAP_L2 : TUNING.LOX_CAP;
   }
 
   function inDebt() { return !!(G.debt && G.debt.on); }
@@ -3066,6 +3103,7 @@
     if (buildingOfType("high_bay")) parts.push({ label: "High Bay", n: TUNING.HALL_PER_DAY });
     if (buildingOfType("booster_bay")) parts.push({ label: "Mega Bay", n: TUNING.HALL_PER_DAY });
     if (pad && (pad.level || 1) >= 3) parts.push({ label: "Launch mount", n: TUNING.MOUNT_PER_DAY });
+    if (pad && (pad.level || 1) >= 4) parts.push({ label: "Tower", n: TUNING.TOWER_PER_DAY });
     const parked = parkedRockets();
     if (parked) parts.push({ label: `Parked rockets (${parked})`, n: parked * TUNING.PARKED_PER_DAY });
     return parts;
@@ -3159,7 +3197,7 @@
       G.standDownUntil = 0;
     }
 
-    if (G.padWorkUntil && G.day >= G.padWorkUntil) finishPadMount();
+    if (G.padWorkUntil && G.day >= G.padWorkUntil) finishPadWork();
 
     if (G.factoryJob) {
       G.factoryJob.daysLeft--;
@@ -3193,6 +3231,10 @@
       if ((v.status === "proof" || v.status === "tanking") && v.testLeft > 0) {
         v.testLeft--;
         if (v.testLeft <= 0) finishPadTest(v);
+      }
+      if ((v.status === "wdr_partial" || v.status === "wdr_full") && v.testLeft > 0) {
+        v.testLeft--;
+        if (v.testLeft <= 0) finishWdr(v);
       }
       if (v.refurbPart && v.refurbLeft > 0) {
         v.refurbLeft--;
@@ -3798,7 +3840,7 @@
     if (destKind === "pad") {
       if (v.status !== "in_bay") { log("Only bay-ready vehicles roll to pad", "warn"); return; }
       if (padHold() || padBusy()) { log("Pad occupied — one stack on OLM", "warn"); return; }
-      if (padWorkOn(G.day)) { log(`The launch mount is going up. The pad opens on Day ${G.padWorkUntil}.`, "bad"); return; }
+      if (padWorkOn(G.day)) { log(padWorkLine(), "bad"); return; }
       if (rollNeedsMount(v)) { log(`${v.name} needs the launch mount for its 14-engine fire. Raise the Orbital Pad to level 3 first.`, "bad"); return; }
       if (padUsedBlock()) return;
       if (!chargeFor(v, TUNING.ROLL_COST)) { log(needMoney(TUNING.ROLL_COST), "bad"); return; }
@@ -3842,7 +3884,8 @@
 
   function finishRaise(v, r) {
     parkVehicle(v, r.destId, 0);
-    v.status = "on_pad";
+    // 0.25.0: a qualified stage has nothing left to test on the mount; it stands ready to stack.
+    v.status = isStage(v) && v.stagePassed ? "ready" : "on_pad";
     clearMotion(v.id);
     log(`${v.name} on pad. Cryo proof, then tanking, then a static fire.`, "good");
     updateObjectives();
@@ -4263,7 +4306,7 @@
     const windLimit = padLimits(buildingOfType("pad_orbital")).wind;
     let jobLeft = G.factoryJob ? G.factoryJob.daysLeft : null;
     const copies = liveFleet().map((v) => ({
-      test: (v.status === "proof" || v.status === "tanking") && v.testLeft > 0 ? v.testLeft : 0,
+      test: (v.status === "proof" || v.status === "tanking" || v.status === "wdr_partial" || v.status === "wdr_full") && v.testLeft > 0 ? v.testLeft : 0,
       review: v.status === "inspect" && v.inspectLeft > 0 ? v.inspectLeft : 0,
       refurb: v.refurbPart && v.refurbLeft > 0 ? v.refurbLeft : 0,
       planned: v.plannedDay || 0,
@@ -5979,7 +6022,7 @@
           if (sh === "ship") { G.shipPassed = true; fundNamed("pass_ship", "Pass a ship"); milestoneGrant("mship"); }
           if (sh === "booster") { G.boosterPassed = true; fundNamed("pass_booster", "Pass a booster"); milestoneGrant("mboost"); }
           if (G.shipPassed && G.boosterPassed) {
-            log("Both a Ship and a Super Heavy booster passed qualification. Stacking opens in 0.25.0-stack.", "good");
+            log("Both stages are qualified. Build the tower on the Orbital Pad to stack them.", "good");
           }
         }
         const next = sfNext(true, v.engineLifeS);
@@ -6318,6 +6361,309 @@
   function padWorkOn(day) {
     return !!(G.padWorkUntil && day < G.padWorkUntil);
   }
+  // 0.25.0: one timed pad job at a time: the launch mount, the tower, a stack, or a destack.
+  function padWorkKind() { return G.padWorkUntil ? ((G.padWork && G.padWork.kind) || "mount") : ""; }
+  function padWorkLabel() {
+    const k = padWorkKind();
+    return k === "tower" ? "Tower work" : k === "stack" ? "Stack" : k === "destack" ? "Destack" : k ? "Mount work" : "";
+  }
+  function padWorkLine() {
+    const k = padWorkKind();
+    if (k === "tower") return `The tower is going up. The pad opens on Day ${G.padWorkUntil}.`;
+    if (k === "stack") return `The chopsticks are stacking the Ship. The stack is ready on Day ${G.padWorkUntil}.`;
+    if (k === "destack") return `The chopsticks are lifting the Ship off. It is back in High Bay on Day ${G.padWorkUntil}.`;
+    return k ? `The launch mount is going up. The pad opens on Day ${G.padWorkUntil}.` : "";
+  }
+  function finishPadWork() {
+    const k = padWorkKind();
+    if (k === "tower") finishTower();
+    else if (k === "stack") finishStack();
+    else if (k === "destack") finishDestack();
+    else finishPadMount();
+    G.padWork = null;
+  }
+  function towerUp() { const pad = buildingOfType("pad_orbital"); return !!(pad && (pad.level || 1) >= 4); }
+  function towerStartedOrUp() { return towerUp() || padWorkKind() === "tower"; }
+  function upgradeTower() {
+    const pad = buildingOfType("pad_orbital");
+    if (!pad || (pad.level || 1) >= 4 || G.padWorkUntil) return;
+    if (debtLocked()) return;
+    if ((pad.level || 1) < 3) { log("The tower needs the launch mount (pad level 3) first.", "bad"); return; }
+    if (!(G.shipPassed && G.boosterPassed)) { log("The tower needs a passed Ship and a passed booster.", "bad"); return; }
+    if (!padEmptyForWork()) { log("Empty the Orbital Pad before the tower work starts.", "bad"); return; }
+    if (G.steel < TUNING.TOWER_COST) { log(`Need ${TUNING.TOWER_COST} steel.`, "bad"); return; }
+    G.steel -= TUNING.TOWER_COST;
+    G.padWorkUntil = G.day + TUNING.TOWER_DAYS;
+    G.padWork = { kind: "tower" };
+    log(`The tower goes up. The Orbital Pad is closed from Day ${G.day} and opens on Day ${G.padWorkUntil}.`, "info");
+    checkPlannerSlips("tower work");
+    renderChrome();
+  }
+  function finishTower() {
+    const pad = buildingOfType("pad_orbital");
+    G.padWorkUntil = 0;
+    if (!pad) return;
+    pad.level = 4;
+    log("The tower and chopsticks are up. Pad level 4: roll a passed booster to the mount and stack a passed Ship on it.", "good");
+    fundGoal("tower");
+    updateObjectives();
+  }
+
+  // ── 0.25.0: the stack. Only the booster is on the pad; the Ship keeps its High Bay slot and rides on top. ──
+  function stackBooster() { return G.stack ? vehicleById(G.stack.boosterId) : null; }
+  function stackShip() { return G.stack ? vehicleById(G.stack.shipId) : null; }
+  function isStackedShip(v) { return !!(v && v.status === "stacked" && v.stackedOn); }
+  function stageDamaged(v) { return SYS_KEYS.some((k) => (sysOf(v, k).dmg || 0) > 1e-9); }
+  function stackCandidates() {
+    return liveFleet().filter((v) => isShip(v) && v.stagePassed && v.status === "in_bay" && !v.refurbPart && !stageDamaged(v) && !rocketHoldsFuel(v));
+  }
+  function stackBlockedWhy(b, ship) {
+    if (!towerUp()) return "Build the tower first.";
+    if (padWorkOn(G.day)) return padWorkLine();
+    if (!b || !isBooster(b) || !b.stagePassed || b.status !== "ready") return "Roll a passed booster to the mount.";
+    if (stageDamaged(b)) return `${b.name} is damaged. Repair it in Mega Bay first.`;
+    if (rocketHoldsFuel(b)) return `${b.name} still holds fuel. Vent it first.`;
+    if (!ship) return "No passed Ship is free in High Bay.";
+    if (padUsedToday()) return "The pad is used today. End the day first.";
+    return "";
+  }
+  function stackShipOn(shipId) {
+    const b = padHold();
+    const ship = vehicleById(shipId);
+    const why = stackBlockedWhy(b, ship && stackCandidates().indexOf(ship) >= 0 ? ship : null);
+    if (why) { log(why, "bad"); return false; }
+    if (!chargeFor(b, TUNING.STACK_COST)) { log(needMoney(TUNING.STACK_COST), "bad"); return false; }
+    const days = learnDays("stack", TUNING.STACK_DAYS);
+    G.stack = { boosterId: b.id, shipId: ship.id, since: G.day, partials: 0, partialClean: false, wdrClean: false, ready: false };
+    ship.status = "stacked";
+    ship.stackedOn = b.id;
+    b.status = "stacked";
+    G.padWorkUntil = G.day + days;
+    G.padWork = { kind: "stack" };
+    addEvent(b, "stack", "", `with ${ship.name}`);
+    addEvent(ship, "stack", "", `on ${b.name}`);
+    usePadAction();
+    log(`The chopsticks lift ${ship.name} onto ${b.name} for ${TUNING.STACK_COST} money. Stacking takes ${dayCount(days)}${wasText(days, TUNING.STACK_DAYS)}.`, "info");
+    checkPlannerSlips("stacking");
+    renderChrome();
+    maybeAutoEndDay();
+    return true;
+  }
+  function finishStack() {
+    G.padWorkUntil = 0;
+    if (!G.stack) return;
+    addProcXp("stack", 1);
+    G.stack.ready = true;
+    const b = stackBooster(), ship = stackShip();
+    log(`${ship ? ship.name : "The Ship"} is stacked on ${b ? b.name : "the booster"}. Run a partial fill next.`, "good");
+    fundGoal("stack");
+  }
+  function destackWhy() {
+    const b = stackBooster();
+    if (!G.stack || !b) return "There is no stack on the pad.";
+    if (padWorkOn(G.day)) return padWorkLine();
+    if (b.status !== "stacked") return "Wait for the test to finish.";
+    if (padUsedToday()) return "The pad is used today. End the day first.";
+    return "";
+  }
+  function destack() {
+    const why = destackWhy();
+    if (why) { log(why, "bad"); return false; }
+    const b = stackBooster();
+    if (!chargeFor(b, TUNING.DESTACK_COST)) { log(needMoney(TUNING.DESTACK_COST), "bad"); return false; }
+    const days = learnDays("destack", TUNING.DESTACK_DAYS);
+    G.stack.ready = false;
+    G.padWorkUntil = G.day + days;
+    G.padWork = { kind: "destack" };
+    usePadAction();
+    log(`The chopsticks lift the Ship off ${b.name} for ${TUNING.DESTACK_COST} money. Destacking takes ${dayCount(days)}${wasText(days, TUNING.DESTACK_DAYS)}.`, "info");
+    checkPlannerSlips("destacking");
+    renderChrome();
+    maybeAutoEndDay();
+    return true;
+  }
+  function unstackShip(ship) {
+    if (!ship) return;
+    ship.status = "in_bay";
+    ship.stackedOn = null;
+    if (ship.buildingId) parkVehicle(ship, ship.buildingId, ship.baySlot || 0);
+  }
+  function finishDestack() {
+    G.padWorkUntil = 0;
+    const b = stackBooster(), ship = stackShip();
+    addProcXp("destack", 1);
+    if (ship) { unstackShip(ship); addEvent(ship, "destack", "", b ? `from ${b.name}` : ""); }
+    if (b) { b.status = "ready"; addEvent(b, "destack", "", ship ? `with ${ship.name}` : ""); }
+    G.stack = null;
+    log(`${ship ? ship.name : "The Ship"} is back in High Bay. ${b ? b.name : "The booster"} stays on the mount.`, "good");
+  }
+  function wdrLoad(kind) {
+    const share = kind === "partial" ? TUNING.WDR_PARTIAL_SHARE : 1;
+    return { ch4: Math.round(TUNING.WDR_FULL_CH4 * share), lox: Math.round(TUNING.WDR_FULL_LOX * share) };
+  }
+  function wdrParts(kind) { return kind === "partial" ? ["leak"] : ["tank", "leak"]; }
+  function wdrPen(kind) { return kind === "partial" ? 0 : TUNING.WDR_FULL_PEN; }
+  // Each stage rolls its own S-curve. The stack holds only if both stages hold.
+  function wdrStageChance(v, kind) {
+    const sh = shapeOf(v);
+    const mfg = mfgForShape(sh);
+    let lo = 1, hi = 1, actual = 1;
+    const parts = [];
+    for (const key of wdrParts(kind)) {
+      const pen = wdrPen(kind) * stageStressFactor(key);
+      const rng = playerKnownRange(v, key);
+      const a = stageSysProb(sh, key, rng.worst, mfg[key], pen);
+      const c = stageSysProb(sh, key, rng.best, mfg[key], pen);
+      const act = stageSysProb(sh, key, sysNow(v, key), mfg[key], pen);
+      lo *= Math.min(a, c); hi *= Math.max(a, c); actual *= act;
+      parts.push({ key, pLo: Math.min(a, c), pHi: Math.max(a, c), pAct: act });
+    }
+    return { lo, hi, actual, parts };
+  }
+  function wdrChance(kind) {
+    const b = stackBooster(), ship = stackShip();
+    if (!b || !ship) return { lo: 0, hi: 0, actual: 0, stages: [] };
+    const cb = wdrStageChance(b, kind), cs = wdrStageChance(ship, kind);
+    return { lo: cb.lo * cs.lo, hi: cb.hi * cs.hi, actual: cb.actual * cs.actual, stages: [{ v: b, ch: cb }, { v: ship, ch: cs }] };
+  }
+  function wdrBlockedWhy(kind) {
+    const b = stackBooster(), ship = stackShip();
+    if (!G.stack || !b || !ship) return "There is no stack on the pad.";
+    if (!G.stack.ready) return padWorkLine() || "The stack is not ready yet.";
+    if (b.status !== "stacked") return "A test is already running.";
+    if (stageDamaged(b) || stageDamaged(ship)) return "A stage is damaged. Destack and repair it first.";
+    if (kind === "full" && !G.stack.partialClean) return "Run a clean partial fill on this stack first.";
+    const load = wdrLoad(kind);
+    if (kind === "full" && (ch4Cap() < load.ch4 || loxCap() < load.lox)) return `The full load is ${load.ch4} kg methane and ${load.lox} kg LOX. The ground tanks need level 3.`;
+    if (G.ch4 + 0.5 < load.ch4) return `Methane is short. This needs ${load.ch4} kg.`;
+    if (G.lox + 0.5 < load.lox) return `Liquid oxygen is short. This needs ${load.lox} kg.`;
+    if (kind === "full" && standDownOn(G.day)) return `Range stand-down opens Day ${G.standDownUntil}.`;
+    if (padUsedToday()) return "The pad is used today. End the day first.";
+    return "";
+  }
+  function startWdr(kind) {
+    const why = wdrBlockedWhy(kind);
+    if (why) { log(why, "bad"); renderChrome(); return false; }
+    const b = stackBooster(), ship = stackShip();
+    const pad = buildingOfType("pad_orbital");
+    if (kind === "full") {
+      const lampBefore = rangeHeaderState().lamp;
+      const sky = weatherOn(G.day);
+      if (rangeShut(sky.storm, sky.wind, padLimits(pad).wind)) {
+        G.windRevealedDay = G.day;
+        const cost = scrubDay(lampBefore, b, "scrub_weather");
+        addEvent(ship, "scrub_weather", "scrub");
+        log(`The full wet dress rehearsal scrubs. The range is closed (${sky.wind} kn). ${cost}`, "bad");
+        renderChrome();
+        maybeAutoEndDay();
+        return true;
+      }
+    }
+    const cost = kind === "partial" ? TUNING.WDR_PARTIAL_COST : TUNING.WDR_FULL_COST;
+    if (!chargeFor(b, cost)) { log(needMoney(cost), "bad"); return false; }
+    const load = wdrLoad(kind);
+    G.ch4 = Math.max(0, G.ch4 - load.ch4);
+    G.lox = Math.max(0, G.lox - load.lox);
+    G.stack.testLoad = load;
+    b.status = kind === "partial" ? "wdr_partial" : "wdr_full";
+    b.testLeft = 1;
+    usePadAction();
+    log(`${kind === "partial" ? "The partial fill" : "The full wet dress rehearsal"} starts for ${cost} money: ${load.ch4} kg methane and ${load.lox} kg LOX into the stack. The result comes at the end of the day.`, "info");
+    checkPlannerSlips(kind === "partial" ? "partial fill" : "wet dress rehearsal");
+    renderChrome();
+    maybeAutoEndDay();
+    return true;
+  }
+  // Runs inside the day change, like a cryo proof or tanking run.
+  function finishWdr(b) {
+    const kind = b.status === "wdr_full" ? "full" : "partial";
+    b.testLeft = 0;
+    b.status = "stacked";
+    const ship = stackShip();
+    const load = (G.stack && G.stack.testLoad) || wdrLoad(kind);
+    if (G.stack) G.stack.testLoad = null;
+    // 90% drains back to the ground tanks after the test. A burst loses the whole load.
+    const drainBack = () => {
+      G.ch4 = Math.min(ch4Cap(), G.ch4 + Math.round(load.ch4 * (1 - TUNING.WDR_BOILOFF)));
+      G.lox = Math.min(loxCap(), G.lox + Math.round(load.lox * (1 - TUNING.WDR_BOILOFF)));
+    };
+    if (!ship || !G.stack) { drainBack(); return; }
+    const word = kind === "full" ? "full wet dress rehearsal" : "partial fill";
+    const evKind = kind === "full" ? "wdr_full" : "wdr_partial";
+    const fails = [];
+    for (const v of [b, ship]) {
+      const ch = wdrStageChance(v, kind);
+      if (nextSeeded() > ch.actual) {
+        const culprit = ch.parts.slice().sort((x, y) => x.pAct - y.pAct)[0].key;
+        fails.push({ v, key: culprit });
+      }
+    }
+    const sh = (v) => shapeOf(v);
+    const burstHit = fails.find((f) => kind === "full" && f.key === "tank" && sysNow(f.v, "tank") < tankGate(f.v) - TUNING.WDR_BURST_MARGIN);
+    if (!burstHit) drainBack();
+    if (!fails.length) {
+      for (const v of [b, ship]) {
+        writeExact(v, "leak");
+        logLesson(v, [["leak", teachFrom(v, "leak", sysBaseNow(v, "leak"), false, sh(v))]]);
+        if (kind === "full") {
+          writeFloor(v, "tank", tankGate(v) + sysWear(sysOf(v, "tank")));
+          logLesson(v, [["tank", teachFrom(v, "tank", tankGate(v), false, sh(v))]]);
+          addMfgForShape(sh(v), "tank", 6); addMfgForShape(sh(v), "leak", 6);
+        } else if (!G.stack.partialClean) {
+          addMfgForShape(sh(v), "leak", 4);
+        } else {
+          addMfgForShape(sh(v), "tank", 2); addMfgForShape(sh(v), "leak", 2);
+        }
+        addEvent(v, evKind, "clean");
+      }
+      G.testDays.push({ day: G.day, kind: "wdr", result: "clean" });
+      if (kind === "partial") {
+        G.stack.partials = (G.stack.partials || 0) + 1;
+        const first = !G.stack.partialClean;
+        G.stack.partialClean = true;
+        log(`The stack holds the partial fill. ${first ? "Both stages wrote +4 plumbing data. The full wet dress rehearsal is open." : "Both stages wrote +2 tank and plumbing data."} 90% of the propellant drains back.`, "good");
+        fundGoal("wdr_partial");
+      } else {
+        G.stack.wdrClean = true;
+        log(`The stack holds the full wet dress rehearsal and counts down to T-0 without lighting. Both stages wrote +6 data. The stack is Ready for flight; the suborbital flight opens in 0.26.0-suborbital.`, "good");
+        fundGoal("wdr_full");
+        milestoneGrant("mwdr");
+      }
+      return;
+    }
+    G.testDays.push({ day: G.day, kind: "wdr", result: "miss" });
+    G.stack.partialClean = false;
+    G.stack.wdrClean = false;
+    for (const v of [b, ship]) if (!fails.some((f) => f.v === v)) addEvent(v, evKind, "clean", "held");
+    for (const f of fails) {
+      const v = f.v;
+      const gate = tankGate(v);
+      const tankNow = sysNow(v, "tank");
+      const burst = kind === "full" && f.key === "tank" && tankNow < gate - TUNING.WDR_BURST_MARGIN;
+      writeExact(v, f.key);
+      addMfgForShape(sh(v), f.key, kind === "full" ? 10 : 8);
+      logLesson(v, [[f.key, teachFrom(v, f.key, f.key === "tank" ? tankNow : sysBaseNow(v, f.key), true, sh(v))]]);
+      addEvent(v, evKind, "miss", partLabelFor(v, f.key));
+      programLesson(v);
+      if (burst) { log("The load is lost with the tank; nothing drains back.", "bad"); burstStack(v, tankNow); return; }
+      addWear(v, f.key, "dmg", f.key === "tank" ? TUNING.TANK_HARD_DAMAGE : TUNING.LEAK_FIRE_DAMAGE);
+      log(`${v.name} fails the ${word}: ${partLabelFor(v, f.key).toLowerCase()} ${f.key === "tank" ? `weld anomaly at ${fmtSys("tank", tankNow)} bar` : `leak at ${fmtSys("leak", sysNow(v, "leak"))} kg per minute`}. The damage is repairable. Destack, then repair it in ${bayNameFor(v)}.`, "bad");
+    }
+  }
+  // A tank far under its gate on the full load bursts. Only that stage is lost.
+  function burstStack(v, tankNow) {
+    const b = stackBooster(), ship = stackShip();
+    const other = v === b ? ship : b;
+    v.endNote = `Burst in the full wet dress rehearsal at ${fmtSys("tank", tankNow)} bar.`;
+    if (v === ship) { ship.stackedOn = null; }
+    loseVehicle(v);
+    triggerStandDown(v, "tank burst in the wet dress rehearsal");
+    if (other) addWear(other, "tank", "dmg", TUNING.WDR_BURST_DAMAGE);
+    if (other === ship && ship) unstackShip(ship);
+    if (other === b && b) b.status = "needs_return";
+    G.stack = null;
+    log(`${v.name} bursts in the full wet dress rehearsal at ${fmtSys("tank", tankNow)} bar. ${v.name} is lost. ${other ? `${other.name} takes ${TUNING.WDR_BURST_DAMAGE} bar of tank damage and must be repaired.` : ""}`, "bad");
+  }
   // The pad must be empty, with nothing rolling to it, before the launch mount goes up.
   function padEmptyForWork() {
     return !padHold() && !padBusy() && !G.rollouts.some((r) => r.destKind === "pad");
@@ -6383,6 +6729,7 @@
     const pad = buildingOfType("pad_orbital");
     if (pad && pad.level >= 2) fundGoal("pad_l2");
     if (pad && pad.level >= 3) fundGoal("pad_l3");
+    if (pad && pad.level >= 4) fundGoal("tower");
     renderResources();
     renderObjectives();
   }
@@ -6654,6 +7001,7 @@
         { value: `${TUNING.NOSE_SF_CH4_KG} / ${TUNING.NOSE_SF_LOX_KG} kg`, label: "3-Raptor static fire" },
         { value: `${TUNING.CH4_CAP} / ${TUNING.LOX_CAP} kg`, label: "Ground tanks L1" },
         { value: `${TUNING.CH4_CAP_L2} / ${TUNING.LOX_CAP_L2} kg`, label: "Ground tanks L2" },
+        { value: `${TUNING.CH4_CAP_L3} / ${TUNING.LOX_CAP_L3} kg`, label: "Ground tanks L3 (after the tower)" },
         { value: `${TUNING.FLUID_FILL_COST} money`, label: "Fill one tank" },
       ]) + wikiReal([
         `Liquid methane density is ${RAPTOR_REFS.ch4Density.text} (${wikiSource("methane")}), and FAA plume models use a ${RAPTOR_REFS.mix.text} ratio (${wikiSource("plume")}).`,
@@ -6815,7 +7163,8 @@
       title: "Orbital Pad",
       body: wikiParas([
         `The Orbital Pad runs cryo proof, tanking, static fire, and hops. Every test and altitude button shows its live success odds (or an interval when hardware is still unproven) before you commit.`,
-        `Cryo proof and tanking can run even when high wind closes the range for burns. Static fires and hops wait for an open range and enough ground propellant. Scrubs never spend odds or damage the vehicle.`,
+        `Cryo proof and tanking can run even when high wind closes the range for burns. Static fires and hops wait for an open range and enough ground propellant. Scrubs never spend odds or damage the vehicle, but a weather scrub spends the pad's one action for the day.`,
+        `The tower (pad level 4, ${TUNING.TOWER_COST} steel) needs the launch mount, a passed Ship, and a passed booster. It takes ${TUNING.TOWER_DAYS} days with the pad closed and costs ${TUNING.TOWER_PER_DAY} a day in upkeep. Its chopsticks stack a passed Ship on a passed booster on the mount. Once it is started, the ground tanks can grow to level 3 (${TUNING.TANK_L3_COST} steel each: ${TUNING.CH4_CAP_L3} kg methane and ${TUNING.LOX_CAP_L3} kg LOX), which holds a full stack load.`,
         `The launch mount (pad level 3, ${TUNING.PAD_L3_COST} steel) needs pad level 2 and Mega Bay. It takes ${TUNING.PAD_L3_DAYS} days and closes the pad while it goes up, so the pad must be empty to start. Super Heavy fires at 14 and 33 engines need it; on level 2 those fires read "Needs the launch mount" and nothing loads.`,
         `Pad level 2 (${TUNING.PAD_L2_COST} steel) raises thrust limit from ${TUNING.PAD_THRUST_L1} to ${TUNING.PAD_THRUST_L2} kN, wind limit from ${TUNING.WIND_LIMIT_L1} to ${TUNING.WIND_LIMIT_L2} knots, and cuts Raptor refurb time to 1 day. Firing above the mount limit (such as Raptor 2, nose SNs, Ships, or Boosters on Pad level 1) shows 0% odds and always misses on the pad.`,
       ]) + wikiFacts([
@@ -6823,6 +7172,7 @@
         { value: `${TUNING.FLUID_FILL_COST} money`, label: "Fill CH4 or LOX" },
         { value: `${TUNING.PAD_L2_COST} steel`, label: "Pad level 2" },
         { value: `${TUNING.PAD_L3_COST} steel · ${TUNING.PAD_L3_DAYS} days`, label: "Launch mount (level 3)" },
+        { value: `${TUNING.TOWER_COST} steel · ${TUNING.TOWER_DAYS} days`, label: "Tower (level 4)" },
         { value: `${TUNING.PAD_THRUST_L1} / ${TUNING.PAD_THRUST_L2} kN`, label: "Thrust limit L1 / L2" },
       ]) + wikiReal([
         `SN4, SN5, and SN6 all ran cryo proofs, static fires, and hops from the suborbital pad at Starbase. Sources: ${wikiSource("sn4")} and ${wikiSource("sn5")}.`,
@@ -6938,12 +7288,32 @@
       ]),
     };
   }
+  function wikiStack() {
+    const p = wdrLoad("partial"), f = wdrLoad("full");
+    return {
+      id: "stack",
+      title: "The stack",
+      body: wikiParas([
+        `With the tower up, roll a passed Super Heavy to the mount and stack a passed Ship on it (${TUNING.STACK_COST} money, ${dayCount(TUNING.STACK_DAYS)}, faster with Experience). Only the booster stands on the pad; the Ship keeps its High Bay slot while it rides on top. Each stage keeps its own parts and rocket window.`,
+        `A partial fill (${TUNING.WDR_PARTIAL_COST} money, ${p.ch4} kg methane and ${p.lox} kg LOX) tests the plumbing on both stages and ignores wind. Every new stack needs one clean partial fill, and each clean repeat adds +2 data. The full wet dress rehearsal (${TUNING.WDR_FULL_COST} money, ${f.ch4} kg methane and ${f.lox} kg LOX) tests tank and plumbing with a stress penalty, needs an open range, and counts down without lighting. ${Math.round((1 - TUNING.WDR_BOILOFF) * 100)}% of the propellant drains back.`,
+        `Each stage rolls its own odds and the stack holds only if both hold. A miss damages the failing part; destack (${TUNING.DESTACK_COST} money, ${dayCount(TUNING.DESTACK_DAYS)}) and repair it. On the full rehearsal, a tank more than ${TUNING.WDR_BURST_MARGIN} bar under its gate bursts: that stage is lost, the other takes ${TUNING.WDR_BURST_DAMAGE} bar of tank damage, and the range closes. A clean full rehearsal pays its goal and milestone funding, raises the monthly budget, and makes the stack Ready for flight.`,
+      ]) + wikiFacts([
+        { value: `${TUNING.STACK_COST} / ${TUNING.DESTACK_COST} money`, label: "Stack / destack" },
+        { value: `${TUNING.WDR_PARTIAL_COST} / ${TUNING.WDR_FULL_COST} money`, label: "Partial / full fill" },
+        { value: `${f.ch4} / ${f.lox} kg`, label: "Full stack load" },
+        { value: `${MILESTONES.mwdr.grant} at Medium`, label: "Milestone funding" },
+      ]) + wikiReal([
+        `Booster 7 and Ship 24 ran seven partial tanking tests before their first full wet dress rehearsal on 23 January 2023, then Ship 24 was destacked so the booster could fire all 33 engines.`,
+      ]),
+    };
+  }
   function wikiArticles() {
     const on = wikiVehicleOn();
     const pages = [
       on ? wikiLaunch() : null,
       on ? wikiFlight() : null,
       boosterLineOpen() ? wikiStages() : null,
+      G.shipPassed || G.boosterPassed || towerStartedOrUp() ? wikiStack() : null,
       wikiProgram(),
       on ? wikiThrust() : null,
       on ? wikiImpulse() : null,
@@ -6982,7 +7352,7 @@
       ? `<h2>${esc(page.title)}</h2>${page.body}`
       : `<p>Nothing on this list is unlocked yet.</p>`;
     const placed = ["starfactory", "mega_bay", "high_bay", "booster_bay", "pad_orbital"].map((t) => (buildingOfType(t) ? "1" : "0")).join("") + (G.tankLanded ? "T" : "") + (G.noseLanded ? "N" : "");
-    const sig = `${page ? page.id : ""}|${wikiUpperOn()}|${wikiVehicleOn()}|${placed}|${G.mode}|${G.monthBase}|${JSON.stringify(TUNING)}|${ROCKET_DEFS.article.steelCost}|${TUNING.SF_CH4_KG}|${TUNING.SF_LOX_KG}`;
+    const sig = `${page ? page.id : ""}|${wikiUpperOn()}|${wikiVehicleOn()}|${placed}|${G.mode}|${G.monthBase}|${G.shipPassed}${G.boosterPassed}${towerStartedOrUp()}|${JSON.stringify(TUNING)}|${ROCKET_DEFS.article.steelCost}|${TUNING.SF_CH4_KG}|${TUNING.SF_LOX_KG}`;
     if (panel.dataset.sig !== sig) {
       panel.dataset.sig = sig;
       panel.innerHTML = `<div class="top"><div class="left">Wiki</div><button type="button" id="wiki-close">Close</button></div>
@@ -7012,6 +7382,11 @@
   }
   // Only what the bay and pad panels already say. The Fleet window never works out a next step of its own.
   function fleetNextLine(v) {
+    if (G.stack && (G.stack.boosterId === v.id || G.stack.shipId === v.id)) {
+      if (padWorkOn(G.day)) return padWorkLine();
+      if (G.stack.wdrClean) return "Ready for flight";
+      return G.stack.partialClean ? "Full wet dress rehearsal next" : "Partial fill next";
+    }
     if (v.refurbPart && v.refurbLeft > 0) return `${jobNoun(v)} in ${bayNameFor(v)}: ${dayCount(v.refurbLeft)} left`;
     if (rollNeedsMount(v)) return "Needs the launch mount";
     if (padHold() === v && padUsedToday()) return "Pad used today";
@@ -7086,7 +7461,7 @@
   }
   function recordsHtml() {
     const lines = ["hopper", "nose", "ship", "booster"];
-    const tests = ["proof", "tanking", "fire", "hop"];
+    const tests = ["proof", "tanking", "fire", "hop", "wdr_partial", "wdr_full"];
     let rows = "";
     for (const line of lines) {
       const list = G.fleet.filter((v) => lineOfShape(shapeOf(v)) === line);
@@ -7102,7 +7477,7 @@
       const steel = list.reduce((a, v) => a + ((v.spent && v.spent.steel) || 0), 0);
       rows += `<tr><td>${esc(lineName(line))}</td><td>${list.length}</td><td>${lost}</td><td>${ret}</td><td>${all ? `${clean} of ${all}` : "—"}</td><td>${esc(best)}</td><td>${Math.round(money)} · ${Math.round(steel)}</td></tr>`;
     }
-    const firsts = [["static_fire", "First static fire"], ["hop", "First hop"], ["hop_150", "150 m"], ["hop_10km", "10 km"], ["pass_ship", "Passed Ship"], ["pass_booster", "Passed booster"], ["pad_l3", "Launch mount"]];
+    const firsts = [["static_fire", "First static fire"], ["hop", "First hop"], ["hop_150", "150 m"], ["hop_10km", "10 km"], ["pass_ship", "Passed Ship"], ["pass_booster", "Passed booster"], ["pad_l3", "Launch mount"], ["tower", "Tower"], ["stack", "First stack"], ["wdr_full", "First full wet dress rehearsal"]];
     const f = ensureFirsts();
     const fr = firsts.map(([k, l]) => `<tr><td>${esc(l)}</td><td>${f[k] ? `Day ${f[k]}` : G.objectives[k] ? "Done before 0.24.2" : "—"}</td></tr>`).join("");
     return `<div class="sh sub">Per line</div>${rows ? `<table class="fl-t"><tr><th>Line</th><th>Built</th><th>Lost</th><th>Retired</th><th>Clean tests</th><th>Best flight</th><th>Money · steel</th></tr>${rows}</table><p class="shop-meta">Tests and spending are counted from 0.24.2.</p>` : `<p class="fleet-empty">No SNs yet.</p>`}<div class="sh sub">Program firsts</div><table class="fl-t">${fr}</table>`;
@@ -7146,7 +7521,7 @@
         : `<p class="fleet-empty">${pastAll.length ? "No past SNs match these filters." : "No past SNs yet."}</p>`;
       const shown = rec && rec.status === "destroyed" ? rec : null;
       body = `${filters}<div class="fl-split${shown ? " has-rec" : ""}"><div class="fl-list">${list}</div><div class="fl-card">${shown ? recordHtml(shown) : `<p class="fleet-empty">Pick a past SN to see its service record.</p>`}</div></div>
-        <p class="fl-legend">C cryo proof · T tanking · F static fire · H hop or flight · K bay check · R repair, refurb, or kit · S scrub · X retired or lost. Green clean, red miss, grey scrub or bay work.</p>`;
+        <p class="fl-legend">C cryo proof · T tanking · F static fire · H hop or flight · K bay check · R repair, refurb, or kit · S scrub · U stack or destack · W fill · X retired or lost. Green clean, red miss, grey scrub or bay work.</p>`;
     } else {
       body = recordsHtml();
     }
@@ -7210,6 +7585,10 @@
     if (v.status === "on_pad" || v.status === "needs_return") return "On the pad";
     if (v.status === "refurb") return `${jobWords(v)} has ${dayCount(v.refurbLeft)} left`;
     if (v.status === "rolling") return "On the road";
+    if (v.status === "stacked" && v.stackedOn) { const b = vehicleById(v.stackedOn); return `Stacked on ${b ? b.name : "the booster"}`; }
+    if (v.status === "stacked") { const sh = stackShip(); return G.stack && G.stack.wdrClean ? `Stack with ${sh ? sh.name : "the Ship"} · Ready for flight` : `Stack with ${sh ? sh.name : "the Ship"}`; }
+    if (v.status === "wdr_partial") return `Partial fill · ${dayCount(v.testLeft)} left`;
+    if (v.status === "wdr_full") return `Full wet dress rehearsal · ${dayCount(v.testLeft)} left`;
     if (v.status === "destroyed") return v.retired ? "Retired" : "Scrap";
     return v.status;
   }
@@ -7284,6 +7663,38 @@
   }
 
   // The building name heads the column. Data and Upgrade scroll, and the do-now actions sit pinned under them.
+  // 0.25.0: the pad panel for a stack: both stages, the fills with odds and cost, and destack.
+  function stackPanelHtml(b) {
+    const ship = stackShip();
+    let html = "", acts = "";
+    const stageRow = (v, role) => v ? `<div class="slot"><span>${esc(v.name)}</span><span class="pc">${role}</span><span class="pl">${esc(worstLifeLine(v))}</span></div>` : "";
+    html += `<div class="sh sub">Stack</div>${stageRow(ship, "Ship")}${stageRow(b, "Booster")}`;
+    const openCard = (v) => actCard("open quiet", "", ` data-open="${v.id}"`, `Open ${esc(v.name)}`, null, "", "");
+    if (ship) acts += `<div class="duo">${openCard(ship)}${openCard(b)}</div>`;
+    if (padWorkOn(G.day)) {
+      html += `<p class="wait">${esc(padWorkLine())}</p>`;
+      return { html, acts };
+    }
+    if (b.status === "wdr_partial" || b.status === "wdr_full") {
+      html += `<p class="wait">${b.status === "wdr_full" ? "Full wet dress rehearsal" : "Partial fill"}, ${dayCount(b.testLeft)} left.</p>`;
+      return { html, acts };
+    }
+    const st = G.stack;
+    html += `<p class="wait">${st.wdrClean ? "Ready for flight. The suborbital flight opens in 0.26.0-suborbital." : st.partialClean ? `Partial fill done (${st.partials}). The full wet dress rehearsal is open.` : "Stacked. Run a partial fill first."}</p>`;
+    for (const kind of ["partial", "full"]) {
+      const why = wdrBlockedWhy(kind);
+      const ch = wdrChance(kind);
+      const load = wdrLoad(kind);
+      const cost = kind === "partial" ? TUNING.WDR_PARTIAL_COST : TUNING.WDR_FULL_COST;
+      const name = kind === "partial" ? `Partial fill · ${chanceLabel(ch.lo, ch.hi)}` : `Full wet dress rehearsal · ${chanceLabel(ch.lo, ch.hi)}`;
+      const weak = ch.stages.flatMap((x) => x.ch.parts.filter((pt) => pt.pLo < 0.85).map((pt) => `${x.v.name} ${partLabelFor(x.v, pt.key).toLowerCase()} ${chanceLabel(pt.pLo, pt.pHi)}`));
+      const line = why || `${load.ch4} kg methane and ${load.lox} kg LOX; 90% drains back. ${kind === "partial" ? "Tests plumbing on both stages. Ignores wind." : "Tests tank and plumbing on both stages. Needs an open range."}${weak.length ? ` Lowest: ${weak.join(", ")}.` : ""}`;
+      acts += actCard(why ? "quiet" : (kind === "full" ? "fire" : ""), `btn-wdr-${kind}`, why ? " disabled" : "", name, cost, "money", line);
+    }
+    const dWhy = destackWhy();
+    acts += actCard("quiet roll", "btn-destack", dWhy ? " disabled" : "", `Destack ${ship ? esc(ship.name) : ""}`, TUNING.DESTACK_COST, "money", dWhy || `${dayCount(learnDays("destack", TUNING.DESTACK_DAYS))}, the pad's action for today. ${st.wdrClean ? "Clears Ready for flight." : ""}`);
+    return { html, acts };
+  }
   function renderInspector() {
     const box = el.inspector;
     const actsBox = document.getElementById("insp-acts");
@@ -7405,7 +7816,7 @@
         if (padHold() || padBusy()) {
           html += `<p class="wait">The pad holds one rocket.</p>`;
         } else if (padWorkOn(G.day)) {
-          html += `<p class="wait">The launch mount is going up. The pad opens on Day ${G.padWorkUntil}.</p>`;
+          html += `<p class="wait">${esc(padWorkLine())}</p>`;
         } else if (rollNeedsMount(v)) {
           html += `<p class="wait">Needs the launch mount. ${esc(v.name)} keeps its cleared fires and resumes at 14 engines once the Orbital Pad reaches level 3.</p>`;
         } else {
@@ -7430,8 +7841,8 @@
       const limits = padLimits(b);
       const on = padHold();
       html += `<div class="sh sub">Data</div>`;
-      html += inspRow("Pad level", (b.level || 1) >= 3 ? "3 · launch mount" : (b.level || 1));
-      if (G.padWorkUntil) html += inspRow("Launch mount work", `opens Day ${G.padWorkUntil}`);
+      html += inspRow("Pad level", (b.level || 1) >= 4 ? "4 · tower" : (b.level || 1) >= 3 ? "3 · launch mount" : (b.level || 1));
+      if (G.padWorkUntil) html += inspRow(padWorkLabel(), `until Day ${G.padWorkUntil}`);
       html += inspRow("Thrust limit", `${limits.thrust}<small>kN</small>`);
       html += inspRow("Wind limit", `${limits.wind}<small>kn</small>`);
       html += inspRow("Methane / LOX", `${Math.floor(G.ch4)} / ${Math.floor(G.lox)}<small>kg</small>`);
@@ -7461,6 +7872,10 @@
         html += `<p class="wait">The static fire is burning.</p>`;
       } else if (moving && moving.kind === "fly") {
         html += `<p class="wait">${esc(on.name)} is in flight.</p>`;
+      } else if (on && G.stack && G.stack.boosterId === on.id) {
+        const st = stackPanelHtml(on);
+        html += st.html;
+        acts += st.acts;
       } else if (on && on.status === "on_pad") {
         const proofReady = proofSettled(on);
         const tankReady = tankSettled(on);
@@ -7534,7 +7949,16 @@
         html += `<p class="wait">${word}, ${dayCount(on.inspectLeft)} left.</p>`;
       } else if (on && on.status === "ready" && isStage(on)) {
         html += `<p class="wait">${esc(on.name)} passed qualification (dry mass ${(stageDryMassKg(on) / 1000).toFixed(1)} t · est. LEO reserve ${estLeoReserveT(on).toFixed(1)} t).</p>`;
-        html += `<p class="wait">Stages do not hop. Return ${esc(on.name)} to ${esc(bayNameFor(on))} to wait for stacking in 0.25.0-stack.</p>`;
+        if (isBooster(on) && towerUp()) {
+          const ships = stackCandidates();
+          const why = stackBlockedWhy(on, ships[0] || null);
+          html += `<p class="wait">${esc(why || `Stack a passed Ship on ${on.name}. ${TUNING.STACK_COST} money, ${dayCount(learnDays("stack", TUNING.STACK_DAYS))}, the pad's action for today.`)}</p>`;
+          for (const sv of ships) acts += actCard(why ? "quiet" : "fire", "", ` data-stack-ship="${sv.id}"${why ? " disabled" : ""}`, `Stack ${esc(sv.name)} on ${esc(on.name)}`, TUNING.STACK_COST, "money", esc(worstLifeLine(sv)));
+        } else if (isBooster(on) && G.shipPassed) {
+          html += `<p class="wait">Stages do not hop. Build the tower (pad level 4) to stack a Ship on ${esc(on.name)}.</p>`;
+        } else {
+          html += `<p class="wait">Stages do not hop. Return ${esc(on.name)} to ${esc(bayNameFor(on))}; the tower stacks it once a Ship and a booster have both passed.</p>`;
+        }
         back = "The passed stage parks in the bay.";
       } else if (on && on.status === "ready") {
         html += `<p class="wait">${esc(on.name)} is ready.</p>`;
@@ -7598,8 +8022,19 @@
         upgrade += `<p class="wait">The trench is wide. The thrust limit is ${TUNING.PAD_THRUST_L2} kN.</p>`;
         if (b.level >= 3) {
           upgrade += `<p class="wait">The launch mount is up. Super Heavy can fire 14 and 33 engines.</p>`;
+          if (b.level >= 4) {
+            upgrade += `<p class="wait">The tower and chopsticks are up. They stack a passed Ship on a passed booster.</p>`;
+          } else if (padWorkKind() === "tower") {
+            upgrade += `<p class="wait">${esc(padWorkLine())}</p>`;
+          } else if (!(G.shipPassed && G.boosterPassed)) {
+            upgrade += `<p class="wait">The tower (pad level 4) needs a passed Ship and a passed booster.</p>`;
+          } else {
+            const emptyPad = padEmptyForWork() && !G.padWorkUntil;
+            upgrade += upgradeRow("btn-up4", "Tower and chopsticks", TUNING.TOWER_COST, emptyPad ? "Build the tower" : "Empty the pad first", !emptyPad);
+            upgrade += `<p class="wait">${esc(`Closes the pad Day ${G.day} to Day ${G.day + TUNING.TOWER_DAYS - 1}. +${TUNING.TOWER_PER_DAY} a day upkeep.`)} It stacks the Ship on the booster.</p>`;
+          }
         } else if (G.padWorkUntil) {
-          upgrade += `<p class="wait">The launch mount is going up. The pad opens on Day ${G.padWorkUntil}.</p>`;
+          upgrade += `<p class="wait">${esc(padWorkLine())}</p>`;
         } else if (!buildingOfType("booster_bay")) {
           upgrade += `<p class="wait">The launch mount (pad level 3) needs Mega Bay first.</p>`;
         } else {
@@ -7611,13 +8046,17 @@
       }
       if (G.ch4Level < 2) {
         upgrade += upgradeRow("btn-ch4", "Methane tank", TUNING.CH4_TANK_COST, "Add the methane tank", tankBusy);
+      } else if (G.ch4Level === 2 && towerStartedOrUp()) {
+        upgrade += upgradeRow("btn-ch4", "Methane tank level 3", TUNING.TANK_L3_COST, `Grow to ${TUNING.CH4_CAP_L3} kg`, tankBusy);
       } else {
-        upgrade += `<p class="wait">The methane tank holds ${TUNING.CH4_CAP_L2} kg.</p>`;
+        upgrade += `<p class="wait">The methane tank holds ${ch4Cap()} kg.</p>`;
       }
       if (G.loxLevel < 2) {
         upgrade += upgradeRow("btn-lox", "LOX tank", TUNING.LOX_TANK_COST, "Add the LOX tank", tankBusy);
+      } else if (G.loxLevel === 2 && towerStartedOrUp()) {
+        upgrade += upgradeRow("btn-lox", "LOX tank level 3", TUNING.TANK_L3_COST, `Grow to ${TUNING.LOX_CAP_L3} kg`, tankBusy);
       } else {
-        upgrade += `<p class="wait">The LOX tank holds ${TUNING.LOX_CAP_L2} kg.</p>`;
+        upgrade += `<p class="wait">The LOX tank holds ${loxCap()} kg.</p>`;
       }
     }
     for (const m of G.rollouts) {
@@ -7695,6 +8134,11 @@
     on("#btn-return", () => startRoll(padHold() && padHold().id, "bay"));
     on("#btn-up", upgradePad);
     on("#btn-up3", upgradePadMount);
+    on("#btn-up4", upgradeTower);
+    on("#btn-wdr-partial", () => startWdr("partial"));
+    on("#btn-wdr-full", () => startWdr("full"));
+    on("#btn-destack", destack);
+    root.querySelectorAll("[data-stack-ship]").forEach((btn) => { btn.onclick = () => stackShipOn(+btn.getAttribute("data-stack-ship")); });
     on("#btn-bay", upgradeBay);
     on("#btn-ch4", buyCh4Tank);
     on("#btn-lox", buyLoxTank);
@@ -7735,9 +8179,18 @@
   }
 
   function buyCh4Tank() {
-    if (G.ch4Level >= 2) return;
+    if (G.ch4Level >= 3) return;
     if (debtLocked()) return;
     if (fluidsMoving()) { log("Ops busy", "warn"); return; }
+    if (G.ch4Level === 2) {
+      if (!towerStartedOrUp()) { log("Tank farm level 3 needs the tower started first.", "bad"); return; }
+      if (G.steel < TUNING.TANK_L3_COST) { log(`Need ${TUNING.TANK_L3_COST} steel.`, "bad"); return; }
+      G.steel -= TUNING.TANK_L3_COST;
+      G.ch4Level = 3;
+      log(`The methane tank now holds ${TUNING.CH4_CAP_L3} kg, enough for a full stack load.`, "good");
+      renderChrome();
+      return;
+    }
     if (G.steel < TUNING.CH4_TANK_COST) { log(`Need ${TUNING.CH4_TANK_COST} steel.`, "bad"); return; }
     G.steel -= TUNING.CH4_TANK_COST;
     G.ch4Level = 2;
@@ -7746,9 +8199,18 @@
   }
 
   function buyLoxTank() {
-    if (G.loxLevel >= 2) return;
+    if (G.loxLevel >= 3) return;
     if (debtLocked()) return;
     if (fluidsMoving()) { log("Ops busy", "warn"); return; }
+    if (G.loxLevel === 2) {
+      if (!towerStartedOrUp()) { log("Tank farm level 3 needs the tower started first.", "bad"); return; }
+      if (G.steel < TUNING.TANK_L3_COST) { log(`Need ${TUNING.TANK_L3_COST} steel.`, "bad"); return; }
+      G.steel -= TUNING.TANK_L3_COST;
+      G.loxLevel = 3;
+      log(`The liquid oxygen tank now holds ${TUNING.LOX_CAP_L3} kg, enough for a full stack load.`, "good");
+      renderChrome();
+      return;
+    }
     if (G.steel < TUNING.LOX_TANK_COST) { log(`Need ${TUNING.LOX_TANK_COST} steel.`, "bad"); return; }
     G.steel -= TUNING.LOX_TANK_COST;
     G.loxLevel = 2;
@@ -7776,6 +8238,10 @@
       ["booster_14", "Complete a 14-engine booster fire"],
       ["pass_ship", "Pass a ship (6-engine fire)"],
       ["pass_booster", "Pass a booster (33-engine fire)"],
+      ["tower", "Build the tower"],
+      ["stack", "Stack a Ship on a booster"],
+      ["wdr_partial", "Partial-fill the stack"],
+      ["wdr_full", "Full-stack wet dress rehearsal"],
     ];
     const open = items.filter(([k]) => !G.objectives[k]).length;
     const panel = document.getElementById("goal-panel");
@@ -7816,6 +8282,7 @@
     if (boosterLineOpen()) add("build_booster", TUNING.BOOSTER_BUILD_MIN, TUNING.BOOSTER_BUILD_MAX);
     if (G.noseLanded || procXp("build_ship")) add("build_ship", TUNING.SHIP_BUILD_MIN, TUNING.SHIP_BUILD_MAX);
     add("check", TUNING.CHECK_DAYS, TUNING.CHECK_DAYS);
+    if (towerStartedOrUp() || procXp("stack")) { add("stack", TUNING.STACK_DAYS, TUNING.STACK_DAYS); add("destack", TUNING.DESTACK_DAYS, TUNING.DESTACK_DAYS); }
     Object.keys(ensureProc()).filter((k) => k.indexOf("repair_") === 0 && procXp(k) > 0).sort().forEach((k) => {
       const part = k.slice(7);
       if (part === "tank") add(k, TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX);
@@ -8774,6 +9241,10 @@
         + `<div class="l2">${line}</div></div>`;
     }
     if (structureJob) under += `<p class="wait">Stage dry mass · ${dayCount(structureJob.daysLeft)} left</p>`;
+    if (!scrapped && G.stack && (G.stack.boosterId === v.id || G.stack.shipId === v.id)) {
+      const other = G.stack.boosterId === v.id ? stackShip() : stackBooster();
+      if (other) under = `<p class="wait">Stacked with ${esc(other.name)}${G.stack.wdrClean ? " · Ready for flight" : ""}. <button type="button" class="sbtn" id="btn-other-stage">Open ${esc(other.name)}</button></p>` + under;
+    }
     const thrustLabel = nose
       ? ensureEngines(v).map((e, i) => `R${i + 1}:${engExact(e) ? engNow(e) : "?"}`).join(" ")
       : (sysExact(v, "thrust") ? `${engineNowKn(v)} kN` : "not tested");
@@ -8830,6 +9301,8 @@
     });
     const ventBtn = panel.querySelector("#btn-vent");
     if (ventBtn) ventBtn.onclick = () => ventFuel(v.id);
+    const otherBtn = panel.querySelector("#btn-other-stage");
+    if (otherBtn) otherBtn.onclick = () => { const o = G.stack && (G.stack.boosterId === v.id ? stackShip() : stackBooster()); if (o) { G.rocketSheet = o.id; G.selectedVehicleId = o.id; renderChrome(); } };
     const emptyBtn = panel.querySelector("#btn-empty");
     if (emptyBtn) emptyBtn.onclick = () => emptyTanks(v.id);
     const eng = panel.querySelector("#btn-engine");
@@ -8907,8 +9380,9 @@
       const on = padHold();
       let txt = "";
       if (on && (on.status === "proof" || on.status === "tanking") && on.testLeft > off) txt = on.status === "proof" ? "Cryo" : "Tank";
+      else if (on && (on.status === "wdr_partial" || on.status === "wdr_full") && on.testLeft > off) txt = "WDR";
       else if (on && on.status === "inspect" && on.inspectLeft > off) txt = "Review";
-      else if (padWorkOn(d)) txt = "Mount work";
+      else if (padWorkOn(d)) txt = padWorkLabel();
       if (!txt && off === 0 && padUsedToday()) txt = "Pad used";
       return `<div class="${txt ? "job" : ""}">${esc(txt)}</div>`;
     }).join("");
@@ -9143,6 +9617,17 @@
     if (G.hopView) drawHopMark();
     for (const v of liveFleet()) {
       const m = motionFor(v.id);
+      if (isStackedShip(v)) {
+        const b = vehicleById(v.stackedOn);
+        if (b) {
+          const s = rocketOf(b.rocketId).mapScale || 1;
+          drawRocketBody(b.wx, b.wy - 58 * s, rocketOf(v.rocketId).color, 6, s, NOSE_UP, 1, "ship");
+          ctx.font = "bold 9px system-ui";
+          ctx.fillStyle = "rgba(255,248,220,0.92)";
+          ctx.fillText(v.name, b.wx + 10, b.wy - 58 * s - 30 * s);
+        }
+        continue;
+      }
       if (m && isHopKind(m.kind)) {
         drawHopper(v, m);
         continue;
@@ -9717,6 +10202,24 @@
         ctx.fillRect(x + w / 2 + 12, y + h - depth - th - 4 - 40, 3, 40);
         ctx.fillRect(x + w / 2 - 6, y + h - depth - th - 4 - 40, 24, 3);
       }
+      // Level 4: a lattice tower beside the mount with two chopstick arms. Scaffolding while it goes up.
+      if (level >= 4 || padWorkKind() === "tower") {
+        const baseY = y + h - depth - th - 4;
+        const tx = x + w / 2 + 26, tH = 150, tW = 12;
+        ctx.strokeStyle = level >= 4 ? "#b8b8c0" : "#c4a15a";
+        ctx.lineWidth = 1.2;
+        const top = level >= 4 ? tH : tH * 0.6;
+        ctx.strokeRect(tx, baseY - top, tW, top);
+        for (let k = 0; k < top; k += 12) { ctx.beginPath(); ctx.moveTo(tx, baseY - k); ctx.lineTo(tx + tW, baseY - k - 12); ctx.stroke(); }
+        if (level >= 4) {
+          const closed = !!(G.stack && (padWorkKind() === "stack" || padWorkKind() === "destack" || G.stack.ready));
+          const armY = baseY - 104;
+          const reach = closed ? 22 : 34;
+          ctx.fillStyle = "#d8d8e0";
+          ctx.fillRect(tx - reach, armY - 2, reach, 4);
+          ctx.fillRect(tx - reach, armY + 10, reach, 4);
+        }
+      }
     } else if (onScreen > 36 && (def.id === "mega_bay" || def.id === "high_bay" || def.id === "booster_bay")) {
       const bayObj = buildingOfType(def.id);
       ctx.fillStyle = "#3a3028";
@@ -9773,7 +10276,7 @@
     if (m && m.kind === "raise") return clamp(m.t / m.duration, 0, 1);
     if (m && m.kind === "lower") return 1 - clamp(m.t / m.duration, 0, 1);
     if (m && (m.kind === "fire" || m.kind === "fill" || m.kind === "fly")) return 1;
-    if (v.status === "on_pad" || v.status === "proof" || v.status === "tanking" || v.status === "inspect" || v.status === "ready" || v.status === "flying" || v.status === "needs_return") return 1;
+    if (v.status === "on_pad" || v.status === "proof" || v.status === "tanking" || v.status === "inspect" || v.status === "ready" || v.status === "flying" || v.status === "needs_return" || v.status === "stacked" || v.status === "wdr_partial" || v.status === "wdr_full") return 1;
     return 0;
   }
   function angleDelta(from, to) {
@@ -9816,7 +10319,7 @@
       return NOSE_UP + angleDelta(NOSE_UP, flat) * pose;
     }
     if (m && m.kind === "fly") return -((m.pitchDeg == null ? 90 : m.pitchDeg) * Math.PI / 180);
-    if ((m && (m.kind === "fire" || m.kind === "fill")) || v.status === "on_pad" || v.status === "proof" || v.status === "tanking" || v.status === "inspect" || v.status === "ready" || v.status === "flying" || v.status === "needs_return") return NOSE_UP;
+    if ((m && (m.kind === "fire" || m.kind === "fill")) || v.status === "on_pad" || v.status === "proof" || v.status === "tanking" || v.status === "inspect" || v.status === "ready" || v.status === "flying" || v.status === "needs_return" || v.status === "stacked" || v.status === "wdr_partial" || v.status === "wdr_full") return NOSE_UP;
     return 0;
   }
 
@@ -10442,6 +10945,7 @@
       selectedRung: Math.max(1, Math.round(v.selectedRung || 1)),
       stagePassed: !!v.stagePassed,
       lessonTaken: !!v.lessonTaken,
+      stackedOn: v.stackedOn == null ? null : v.stackedOn,
       build: v.build ? JSON.parse(JSON.stringify(v.build)) : null,
       history: Array.isArray(v.history) ? v.history.map((h) => Object.assign({}, h)) : [],
       historyOlder: v.historyOlder ? Object.assign({}, v.historyOlder) : null,
@@ -10544,6 +11048,8 @@
       buildLine: G.buildLine === "booster" ? "booster" : "ship",
       proc: JSON.parse(JSON.stringify(ensureProc())),
       padWorkUntil: Math.max(0, Math.round(G.padWorkUntil || 0)),
+      padWork: G.padWork ? { kind: String(G.padWork.kind || "mount") } : null,
+      stack: G.stack ? JSON.parse(JSON.stringify(G.stack)) : null,
       mode: MODES[G.mode] ? G.mode : "medium",
       lastBuild: G.lastBuild ? JSON.parse(JSON.stringify(G.lastBuild)) : {},
       lastBuildView: G.lastBuildView ? JSON.parse(JSON.stringify(G.lastBuildView)) : null,
@@ -10653,6 +11159,7 @@
         selectedRung: Math.max(1, Math.round(finite(v.selectedRung, 1))),
         stagePassed: !!v.stagePassed,
         lessonTaken: !!v.lessonTaken,
+        stackedOn: v.stackedOn == null ? null : finite(v.stackedOn, null),
         build: v.build && typeof v.build === "object" ? v.build : null,
         history: Array.isArray(v.history) ? v.history.filter((h) => h && EVENT_KINDS[h.kind]).slice(-HISTORY_MAX).map((h) => ({ day: Math.round(finite(h.day, 0)), kind: h.kind, result: String(h.result || ""), note: String(h.note || "") })) : [],
         historyOlder: v.historyOlder && typeof v.historyOlder === "object" ? v.historyOlder : null,
@@ -10725,8 +11232,8 @@
     G.paused = !!data.paused;
     G.money = finite(data.money, TUNING.START_MONEY);
     G.steel = Math.max(0, finite(data.steel, 0));
-    G.ch4Level = finite(data.ch4Level, 1) >= 2 ? 2 : 1;
-    G.loxLevel = finite(data.loxLevel, 1) >= 2 ? 2 : 1;
+    G.ch4Level = Math.max(1, Math.min(3, Math.round(finite(data.ch4Level, 1))));
+    G.loxLevel = Math.max(1, Math.min(3, Math.round(finite(data.loxLevel, 1))));
     G.ch4 = Math.max(0, finite(data.ch4, 0));
     G.lox = Math.max(0, finite(data.lox, 0));
     G.fireDays = (Array.isArray(data.fireDays) ? data.fireDays : []).map((d) => finite(d, 0));
@@ -10811,6 +11318,8 @@
       }
     }
     G.padWorkUntil = Math.max(0, Math.round(finite(data.padWorkUntil, 0)));
+    G.padWork = data.padWork && ["mount", "tower", "stack", "destack"].indexOf(data.padWork.kind) >= 0 ? { kind: data.padWork.kind } : null;
+    G.stack = data.stack && typeof data.stack === "object" ? Object.assign({ partials: 0, partialClean: false, wdrClean: false, ready: true }, data.stack) : null;
     // 0.24.1: the program budget. Old saves load as Medium; milestones already reached set the monthly base but pay nothing back.
     G.mode = MODES[data.mode] ? data.mode : "medium";
     G.lastBuild = data.lastBuild && typeof data.lastBuild === "object" ? data.lastBuild : {};
@@ -10841,9 +11350,21 @@
         G.objectives.pad_l3 = true;
         G.padWorkUntil = 0;
       }
-      if (padB && (padB.level || 1) >= 3) G.padWorkUntil = 0;
+      if (padB && (padB.level || 1) >= 3 && (!data.padWork || data.padWork.kind === "mount")) { G.padWorkUntil = 0; G.padWork = null; }
     }
     G.fleet = fleet;
+    // 0.25.0: a stack whose booster or Ship is gone falls apart on load; a stacked Ship goes back to its High Bay slot.
+    {
+      const sb = G.stack ? fleet.find((v) => v.id === G.stack.boosterId && v.status !== "destroyed") : null;
+      const ss = G.stack ? fleet.find((v) => v.id === G.stack.shipId && v.status !== "destroyed") : null;
+      if (G.stack && (!sb || !ss)) {
+        if (ss) { ss.status = "in_bay"; ss.stackedOn = null; }
+        if (sb && (sb.status === "stacked" || sb.status === "wdr_partial" || sb.status === "wdr_full")) sb.status = "ready";
+        G.stack = null;
+      }
+      for (const v of fleet) if (v.status === "stacked" && v.stackedOn != null && !G.stack) { v.status = "in_bay"; v.stackedOn = null; }
+      if ((G.padWork && (G.padWork.kind === "stack" || G.padWork.kind === "destack")) && !G.stack) { G.padWork = null; G.padWorkUntil = 0; }
+    }
     G.factoryJob = job;
     G.rollouts = rollouts;
     G.log = (Array.isArray(data.log) ? data.log : []).slice(0, 45).map((row) => ({
@@ -11151,12 +11672,20 @@
       setPadLevel(n) {
         const pad = buildingOfType("pad_orbital");
         if (!pad) return false;
-        pad.level = Math.max(1, Math.min(3, Math.round(Number(n) || 1)));
+        pad.level = Math.max(1, Math.min(4, Math.round(Number(n) || 1)));
         G.padWorkUntil = 0;
         renderChrome();
         return pad.level;
       },
       upgradePadMount,
+      upgradeTower,
+      stackShip(name) { const v = G.fleet.find((x) => x.name === name); return v ? stackShipOn(v.id) : false; },
+      destack,
+      wdr(kind) { return startWdr(kind === "full" ? "full" : "partial"); },
+      wdrChance(kind) { const c = wdrChance(kind === "full" ? "full" : "partial"); return { lo: c.lo, hi: c.hi, actual: c.actual }; },
+      stackState() { return G.stack ? JSON.parse(JSON.stringify(G.stack)) : null; },
+      setPassed(name) { const v = G.fleet.find((x) => x.name === name); if (!v || !isStage(v)) return false; v.stagePassed = true; v.fireStep = stageRungsFor(v).length; if (isShip(v)) G.shipPassed = true; else G.boosterPassed = true; renderChrome(); return true; },
+      setTankLevels(n) { G.ch4Level = G.loxLevel = Math.max(1, Math.min(3, Math.round(Number(n) || 1))); renderChrome(); return G.ch4Level; },
       setMfg(shape, key, n) {
         const mfg = mfgForShape(shape);
         if (!(key in mfg)) return false;
@@ -11349,6 +11878,7 @@
           buildLine: G.buildLine,
           proc: JSON.parse(JSON.stringify(ensureProc())),
           padWorkUntil: G.padWorkUntil || 0,
+          padWorkKind: padWorkKind(),
           shipCard: G.shipCard ? Object.assign({}, ensureShipCard()) : null,
           boosterCard: G.boosterCard ? Object.assign({}, ensureBoosterCard()) : null,
           shipMfg: G.shipMfg ? Object.assign({}, ensureStageMfg("ship")) : null,

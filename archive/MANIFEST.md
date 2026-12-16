@@ -35,3 +35,7 @@
 | index-0.20.3-tidy.html | 0.20.3-tidy | Playable site before the hop chance on the card, the wider bay range, and refurb for manufacturing data. |
 | index-0.21.0-shop.html | 0.21.0-shop | Playable site before the High Bay, the three-Raptor nose article and its 10 km flight, the Flight Planner, the GO Call, and the fixes from 0.21.1. |
 | index-0.22.0-nose.html | 0.22.0-nose | Playable site before Mega Bay, the separate Ship and Super Heavy Booster lines, the rung-by-rung static fires, and the dry-mass kits. |
+| index-0.23.0-stages.html | 0.23.0-stages | Playable site before Super Heavy opens at the soft 150 m landing, the launch mount, and process learning. |
+| index-0.24.0-booster.html | 0.24.0-booster | Playable site before days move on End day, Skip, or one pad action, and the program budget. |
+| index-0.24.1-turn-based-economy.html | 0.24.1-turn-based-economy | Playable site before Starfactory compares the new SN with the last one, and the rocket window shows Base, Current, and Wear. |
+| index-0.24.2-serial-comparison-and-wear.html | 0.24.2-serial-comparison-and-wear | Playable site before the tower, stacking, and the full-stack wet dress rehearsal. |
