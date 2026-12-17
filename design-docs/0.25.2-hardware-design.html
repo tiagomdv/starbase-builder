@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0.25.2-hardware · design — starbase-builder</title>
+  <style>
+    :root{--bg:#1c2118;--panel:#2a2218;--panel2:#221c14;--border:#5a4830;--text:#e8d9b0;--muted:#a89878;--accent:#d4a84b;--link:#e8c56a;--code:#c4e08a}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.55}
+    .wrap{max-width:1080px;margin:0 auto;padding:1.25rem 1.25rem 2rem}
+    header{background:linear-gradient(180deg,#2a2218,#1c2118);border:1px solid var(--border);border-radius:.85rem;padding:1.1rem 1.25rem;margin-bottom:1rem}
+    h1{margin:.3rem 0 .4rem;font-size:1.55rem;color:#f5edd8}
+    h2{font-size:1.12rem;color:#f5edd8;margin:1.8rem 0 .6rem;padding-bottom:.35rem;border-bottom:1px solid var(--border)}
+    h3{font-size:.95rem;color:var(--accent);margin:1rem 0 .3rem}
+    p,li{font-size:.9rem}a{color:var(--link)}code{font-family:ui-monospace,Menlo,monospace;color:var(--code);font-size:.86em}strong{color:#f5edd8}
+    .tags{display:flex;flex-wrap:wrap;gap:.35rem}
+    .tag{font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid #6a5638;background:#3a2e20;color:#e8c56a}
+    .tag.blue{background:#1e2a33;border-color:#3d5a70;color:#a9d0ef}.tag.muted{background:#1e1a14;color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.5rem 0 .9rem}
+    th,td{border:1px solid var(--border);padding:.38rem .5rem;text-align:left;vertical-align:top}
+    th{background:var(--panel2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em}td{background:rgba(42,34,24,.45)}
+    .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.7rem;margin:.5rem 0}
+    .opt{background:var(--panel);border:1px solid var(--border);border-radius:.6rem;padding:.7rem .9rem}
+    .opt.pick{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+    .opt h3{margin-top:0}.opt .why{color:var(--muted);font-size:.8rem}
+    .flow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.5rem 0}
+    .flow span{background:var(--panel);border:1px solid var(--border);border-radius:.45rem;padding:.3rem .6rem;font-size:.82rem}.flow i{color:var(--muted);font-style:normal}
+    .flow span.new{border-color:var(--accent);color:#f5edd8}
+    .note{background:var(--panel2);border-left:4px solid var(--accent);padding:.55rem .8rem;border-radius:.35rem;margin:.6rem 0}
+    .chg{color:var(--muted);font-size:12px;margin-top:2rem;border-top:1px solid var(--border);padding-top:.6rem}
+    .chg b{color:var(--accent)}
+
+    .mock{background:#0a0a0a;border:1px solid #333;color:#f2f2f2;padding:14px 16px;margin:12px 0;font-size:12px;line-height:1.35;font-family:ui-monospace,Menlo,monospace}
+    .mk-top{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid #333;margin-bottom:10px}
+    .mk-tbl{width:100%;border-collapse:collapse;font-size:11px;margin:0}
+    .mk-tbl th,.mk-tbl td{border:0;border-bottom:1px solid #222;padding:6px 6px;background:transparent}
+    .mk-tbl th{color:#9a9a9a;font-size:10px;text-transform:none}
+    .mk-bar{height:7px;width:96px;background:#222;position:relative;overflow:hidden;border:1px solid #333}
+    .mk-bar .ok{position:absolute;left:0;top:0;bottom:0;background:#3dd68c}
+    .mk-bar .dmg{position:absolute;top:0;bottom:0;background:#e10600}
+    .mk-bar .fat{position:absolute;right:0;top:0;bottom:0;background:#554830}
+    .mk-btn{display:inline-block;border:1px solid #999;background:#111;color:#f2f2f2;padding:1px 6px;font-size:11px;margin-left:4px}
+    .mk-btn.gold{border-color:#c4a15a;color:#f2e2b8;background:#1a150b}
+    .mk-btn.red{border-color:#c95050;color:#ffd0cc;background:#1c0e0e}
+    .mk-tag{display:inline-block;font-size:10px;padding:1px 5px;border:1px solid #555;color:#c8c8c8}
+    .mk-tag.def{border-color:#c4a15a;color:#f2e2b8;background:#1a150b}
+    .mk-tag.dmg{border-color:#e10600;color:#ff9e99;background:#220c0c}
+    .mk-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+    .mk-box{border:1px solid #2f2f2f;background:#101010;padding:10px}
+    .mk-box h4{margin:0 0 6px;font-size:11px;color:#c4a15a;text-transform:uppercase}
+    .mk-cap{color:#888;font-size:11px;margin:8px 0 0;font-family:system-ui,sans-serif}
+    @media (max-width:720px){.mk-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="tags">
+      <span class="tag">Shipped</span>
+      <span class="tag blue">Target: 0.25.2-hardware</span>
+      <span class="tag muted">After 0.25.1-pacing</span>
+      <span class="tag muted">Before 0.25.3-program-ui</span>
+      <span class="tag muted">2026-12-16</span>
+    </div>
+    <h1>Defect check &amp; rework, costly repairs, condition vs wear, iterative Raptor steps, and run log export</h1>
+    <p>Turns bay maintenance into a clear, honest engineering decision. Checking a fresh SN now finds concrete build defects you can choose to <strong>Rework</strong> in the bay or fly around; post-test damage repairs cost real steel and money so fixing a battered prototype competes with retiring it; the word <strong>gate</strong> leaves player-facing text in favor of plain targets; <strong>Condition</strong> replaces the blank Health bar with a readable split of remaining capability, repairable damage, and permanent fatigue; Raptor thrust moves from a single-vehicle jump to a four-step program upgrade ladder; and a lean <strong>Logs &amp; Run Export</strong> modal lets players copy a full strategy and cash report anytime or right from the Out-of-money screen.</p>
+    <p>Flow: Design → Design review → Build → Build review. Second of three <code>0.25.x</code> patches before <code>0.26.0-suborbital</code>. Design review findings in §8 have been applied to §4–§7 and this page is <strong>Ready for build</strong>.</p>
+  </header>
+
+  <h2>1. Scope</h2>
+  <table>
+    <tr><th>In scope (0.25.2-hardware)</th><th>Out of scope (later rows)</th></tr>
+    <tr><td>
+      <ul>
+        <li>Clear <strong>Check → Defect / Pass → Rework</strong> flow replacing the hidden Shop Refurb toggle, with distinct bay buttons for <strong>Rework</strong> (build defects) vs <strong>Repair</strong> (test/flight damage)</li>
+        <li>Drop the word <strong>"gate"</strong> from all player-facing UI, logs, and in-game Wiki (use <em>target</em>, <em>spec</em>, or plain numbers like <em>needs 6.5 bar</em>)</li>
+        <li>Costly steel + money repairs on Tank, Plumbing, Landing/Structure, Header tank, and Relight (not just Raptor)</li>
+        <li>Clean <strong>Condition</strong> column replacing the blank Health bar: fresh SNs show 100% condition without leaking secret ratings, and clearly separate permanent fatigue vs repairable damage</li>
+        <li><strong>Iterative Raptor program upgrades</strong> (<code>Raptor 1.0 → 1.1 → 1.2 → 2.0</code>) in Starfactory replacing the single-vehicle 1540→2256 kN jump</li>
+        <li>Lean <strong>Logs &amp; Run Export</strong> modal (footer <code>Logs</code> button + Out-of-money <code>Copy run report</code> button) tracking a categorized cash ledger and dated run log (~400 lines)</li>
+      </ul>
+    </td><td>
+      <ul>
+        <li>Full Rocket Window visual redesign and unified Program &amp; Fleet modal with SN1–SN5 progression graph and filterable log browser → <code>0.25.3-program-ui</code></li>
+        <li>Suborbital full-stack flight, hot-staging ring, and water deluge → <code>0.26.0-suborbital</code></li>
+        <li>Orbit contracts → <code>0.27.0-orbit</code></li>
+        <li>Multi-slot saves and sound → Phase 8</li>
+      </ul>
+    </td></tr>
+  </table>
+
+  <h2>2. Why these changes belong together</h2>
+  <p>In <code>0.25.1-pacing</code>, four hardware rough edges blur player decisions in the bay:</p>
+  <ul>
+    <li><strong>Hidden refurb vs free repair:</strong> Checking a system unlocks a paid <em>Shop Refurb</em> that shares the same button slot as <em>Repair</em>, while actual crash/fire repairs on Tank, Plumbing, Landing, Header, and Relight cost <strong>0 steel and 0 money</strong>. That makes risking a bad build and crashing it cheaper than inspecting and reworking it!</li>
+    <li><strong>"Gate" jargon vs S-curve reality:</strong> Since <code>0.21.0-shop</code>, every test uses an S-curve, not a hard cliff. Still printing <em>Cryo gate</em>, <em>10 km gate</em>, and <em>No gate</em> confuses players about why a part near the number still carries risk.</li>
+    <li><strong>Blank Health bars:</strong> A fresh SN shows an empty Health bar until exact numbers are measured, which visually reads like 0% health, and once measured it duplicates the Wear column.</li>
+    <li><strong>Dead-end Raptor button:</strong> <em>Raise Raptor thrust</em> jumps one vehicle straight from ~1540 kN to 2256 kN (breaking Pad L1), ignores nose SNs and stages, and teaches Starfactory nothing.</li>
+  </ul>
+  <p>Adding the lean <strong>Logs &amp; Run Export</strong> modal in the same patch lets Tiago immediately paste busted or winning runs straight into review so we can balance both <code>0.25.1</code> pacing and <code>0.25.2</code> repair costs from real runs.</p>
+
+  <h2>3. Options</h2>
+
+  <h3>3.1 Check vs Rework defect flow</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · Check narrows band &amp; flags build defect; Rework fixes build shortfall separately from Damage Repair · picked</h3>
+      <p><strong>Check 1 / Check 2</strong> still narrow the build-rating band (15 money, 3 d down to 1 d with Experience). Whenever a checked band sits below or straddles the vehicle's target, the row explicitly labels it <strong>Build margin low</strong> (or <strong>Defect</strong> if clearly short) and unlocks a dedicated <strong>Rework</strong> button (money + small steel, once per system) that pulls the built rating up to the factory card and adds +3 data. Post-test damage keeps its own separate <strong>Repair</strong> button.</p>
+      <p class="why">Zero hidden state: players immediately see why Rework exists (fixing factory variance before flight) vs Repair (fixing damage after a miss or hard landing), and both actions never collide on the same button.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Binary Pass / Defect check replacing build-spread bands</h3>
+      <p>Drop the numeric uncertainty bands entirely and have Check roll a hidden pass/fail defect flag.</p>
+      <p class="why">Throws away the measured-units identity of Starbase Builder and breaks the honest probability intervals on the pad.</p>
+    </div>
+  </div>
+
+  <h3>3.2 Costly damage repairs</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · Proportional steel + money repairs scaled by damage severity · picked</h3>
+      <p>Every damage repair costs both steel (hardware parts) and money (bay crew/consumables), priced so repairing one damaged system is cheaper than a fresh SN, while repairing 3 systems after a hard landing costs roughly 45–60% of a new build—creating a genuine <strong>Repair vs Retire</strong> choice.</p>
+      <p class="why">Eliminates the free-repair exploit without punishing single-system misses into bankruptcy.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Flat steel fee on all repairs</h3>
+      <p>Every repair costs a flat 10 steel regardless of whether it is a seal leak or crushed welds.</p>
+      <p class="why">Seal repair and major tank weld rework feel identical instead of reflecting real hardware work.</p>
+    </div>
+  </div>
+
+  <h3>3.3 Wear vs Health cleanup</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · Condition bar (100% baseline) split into Ready / Repairable damage / Permanent fatigue · picked</h3>
+      <p>Replace the blank <em>Health</em> bar with a <strong>Condition</strong> bar that always starts at 100% on a fresh build (zero secret-rating leak!). As the vehicle runs tests and flights, permanent fatigue trims the right-hand ceiling (amber/muted cap) and repairable damage carves a red repairable segment next to the green usable bar. The Wear text lists exact fatigue and damage in real units.</p>
+      <p class="why">Fresh SNs immediately look healthy instead of empty, players can tell at a glance what a Repair will recover vs what fatigue is permanent, and no untested built rating is ever leaked.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Drop the Health bar entirely</h3>
+      <p>Keep only the text Wear column and remove the visual meter.</p>
+      <p class="why">Makes scanning a 6-row nose SN slower; a clean 3-tone Condition bar is faster to read than text alone.</p>
+    </div>
+  </div>
+
+  <h3>3.4 Iterative Raptor upgrades</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · Program-level 4-step Raptor ladder in Starfactory (Raptor 1.0 → 1.1 → 1.2 → 2.0) · picked</h3>
+      <p>Replace the per-vehicle <em>Raise Raptor thrust</em> button on the Rocket Sheet with an iterative <strong>Raptor Engine Program</strong> upgrade inside Starfactory. Each step costs steel + money + factory days, permanently raises the baseline Raptor thrust, engine life, and manufacturing data for <strong>all future SNs</strong>, and respects pad limits cleanly (<code>1.1</code> and <code>1.2</code> stay under Pad L1's 2000 kN; <code>2.0</code> unlocks once Pad L2 is built and boosts Nose, Ship, and Booster thrust cards too).</p>
+      <p class="why">Matches how SpaceX actually iterated Raptor (chamber pressure, turbopump revisions, then Raptor 2) and makes every upgrade an investment in the whole program rather than throwing 36 steel onto one disposable hopper.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Multi-step per-vehicle engine swaps on the Rocket Sheet</h3>
+      <p>Keep Raptor upgrades per vehicle, split into +100 kN steps on the Rocket Window.</p>
+      <p class="why">Still forces paying again on every new SN and clutters the Rocket Window with factory work.</p>
+    </div>
+  </div>
+
+  <h3>3.5 Logs &amp; Run Export modal</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · Lean Logs modal + Cash Ledger + Out-of-money export button · picked</h3>
+      <p>Add a lightweight <code>G.ledger</code> (money in/out by category) and <code>G.runLog</code> (up to 400 day-stamped lines). Add a small <strong>Logs</strong> button in the footer strip opening a plain modal with <strong>Copy report</strong> (compact Markdown summary for chat) and <strong>Download .txt</strong>, plus a <strong>Copy run report</strong> button inside the <strong>Out of money</strong> modal.</p>
+      <p class="why">Small footprint (~120 lines), zero gameplay risk, immediately useful for reviewing strategies and tuning the 0.25.x economy before <code>0.25.3-program-ui</code> adds graphs and filters.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Full filterable telemetry dashboard now</h3>
+      <p>Build category filters, graphs, and per-day CSV exports directly in 0.25.2.</p>
+      <p class="why">Overlaps with the <code>0.25.3-program-ui</code> Program &amp; Fleet redesign and bloats 0.25.2 scope.</p>
+    </div>
+  </div>
+
+  <h2>4. Locked rules and numbers</h2>
+
+  <h3>4.1 Defect Check vs Rework flow</h3>
+  <div class="flow">
+    <span>Fresh SN in Bay (Build spread shown)</span><i>→</i>
+    <span class="new">Check 1 / Check 2 (15 money, 3 d → 1 d)</span><i>→</i>
+    <span class="new">OK or Low margin / Defect</span><i>→</i>
+    <span class="new">Optional Rework (money + steel, +3 data)</span><i>→</i>
+    <span>Roll to Orbital Pad</span>
+  </div>
+  <ul>
+    <li><strong>Check stays honest:</strong> <code>Check 1 of 2</code> and <code>Check 2 of 2</code> narrow the uncertainty band of the built rating (<code>15 money</code>, <code>3 days</code> learning down to <code>1 day</code> with Experience). Check never mutates the built rating.</li>
+    <li><strong>Clear Rework trigger &amp; wording:</strong> Replaces "Shop Refurb" everywhere with <strong>Rework</strong>. Once a system has at least 1 check (or an exact reading) and its known span sits below or straddles the active flight/stage target, the row shows a clear tag (<code>Defect</code> if definitely short, <code>Low margin</code> if straddling) and enables the <strong>Rework</strong> button (once per system per SN).</li>
+    <li><strong>Rework pricing &amp; effect:</strong> Pulls <code>s.rating</code> up to the current factory card (if better), narrows the known floor/ceiling to match, and adds <code>+3</code> manufacturing data. Costs money plus a small steel touch-up:</li>
+  </ul>
+  <table>
+    <tr><th>System</th><th>Rework money (Hopper/Tank/Nose)</th><th>Rework money (Ship / SH)</th><th>Rework steel <em>tune</em></th><th>Days (L1 / L2 pad)</th></tr>
+    <tr><td>Tank</td><td>14</td><td>16 / 18</td><td>2 steel</td><td>3 d</td></tr>
+    <tr><td>Plumbing</td><td>10</td><td>12 / 14</td><td>1 steel</td><td>2 d</td></tr>
+    <tr><td>Raptor (single or per nose engine)</td><td>16</td><td>18 / 20</td><td>2 steel</td><td>2 d / 1 d</td></tr>
+    <tr><td>Landing / Structure</td><td>12</td><td>14 / 16</td><td>2 steel</td><td>2 d</td></tr>
+    <tr><td>Header tank (nose)</td><td>14</td><td>—</td><td>2 steel</td><td>2 d</td></tr>
+    <tr><td>Relight valves (nose)</td><td>16</td><td>—</td><td>1 steel</td><td>2 d / 1 d</td></tr>
+  </table>
+  <p><strong>No button collision &amp; clean handlers:</strong> <strong>Rework</strong> (<code>btn-rework-&lt;key&gt;</code>) and <strong>Repair</strong> (<code>btn-repair-&lt;key&gt;</code>) use separate handlers and never share a slot ambiguously. If a system has damage, <strong>Repair</strong> is shown first; once undamaged, a checked system below or straddling target shows <strong>Rework</strong>. If an exact reading is already at or above the current factory card, Rework clearly states <em>Matches factory card (+3 data only)</em> in its tooltip so the player never expects a rating jump.</p>
+  <p><strong>Atomic dual-currency check &amp; 1280×800 fit:</strong> Both Rework and Repair validate <code>G.steel &gt;= steelCost</code> and <code>canPay(moneyCost)</code> before deducting either resource, stay allowed in debt (via <code>canPay()</code>, not <code>debtLocked()</code>), log money to <code>G.ledger.bayOps</code> (never double-counting steel already logged in <code>G.ledger.steel</code>), and use compact labels (<code>Check</code>, <code>Rework</code>, <code>Repair</code>, <code>+Mass</code>/<code>Strip</code> inside a <code>148 px</code> action column, with exact costs in tooltips and a tight badge) so 9-row 3-Raptor nose sheets stay within 1280×800 without wrapping.</p>
+
+  <h3>4.2 Costly steel &amp; money damage repairs</h3>
+  <p>Fixing post-test or hard-landing damage (<code>dmg &gt; 0</code>, or worn Raptor life/burns) now spends both <strong>steel</strong> and <strong>money</strong> (recorded in <code>v.spent</code> and <code>G.ledger</code>). In debt, money costs borrow down to <code>−250</code> as usual; steel must be in stock.</p>
+  <table>
+    <tr><th>Damage repair</th><th>Steel <em>tune</em></th><th>Money <em>tune</em></th><th>Base days (learns ≥ 1.5 d)</th><th>Restores</th></tr>
+    <tr><td>Tank weld repair</td><td>6 (8 Ship / 10 SH)</td><td>10</td><td>4–5 d</td><td>Clears tank <code>dmg</code></td></tr>
+    <tr><td>Plumbing seal repair</td><td>2 (4 Ship / 5 SH)</td><td>6</td><td>1 d</td><td>Clears leak <code>dmg</code></td></tr>
+    <tr><td>Landing / Structure repair</td><td>5 (7 Ship / 9 SH)</td><td>8</td><td>2 d</td><td>Clears land <code>dmg</code></td></tr>
+    <tr><td>Header tank repair (nose)</td><td>5</td><td>8</td><td>3 d</td><td>Clears header <code>dmg</code></td></tr>
+    <tr><td>Relight valve service (nose)</td><td>3</td><td>8</td><td>2 d (1 d at Pad L2)</td><td>Clears relight <code>dmg</code></td></tr>
+    <tr><td>Raptor refurb (Hopper / Tank)</td><td>14 (was 24)</td><td>10</td><td>2 d (1 d at Pad L2)</td><td>Clears thrust <code>dmg</code>, restores 180 s life</td></tr>
+    <tr><td>Raptor refurb (Nose, per engine)</td><td>8 (was 10)</td><td>6</td><td>2 d (1 d at Pad L2)</td><td>Clears thrust <code>dmg</code>, restores 180 s &amp; 3 burns</td></tr>
+    <tr><td>Raptor cluster refurb (Ship / SH)</td><td>16 / 22</td><td>12 / 16</td><td>2 d (1 d at Pad L2)</td><td>Clears thrust <code>dmg</code>, restores 180 s life</td></tr>
+  </table>
+  <div class="note"><strong>Repair vs Retire balance check:</strong> A hopper costs 28 steel and retires for +7 steel (net 21 steel for a fresh build). After a hard landing (damaging Tank + Plumbing + Landing), repairing all three costs <code>13 steel + 24 money</code> (~37 money equivalent) and keeps permanent fatigue, while retiring and building a new SN costs <code>21 net steel</code> (~21 money) plus build time—making Repair worth it when you need to catch a cadence window or weather front, and Retire worth it on a heavily fatigued SN!</div>
+
+  <h3>4.3 Dropping the word "gate"</h3>
+  <p>Internal code identifiers (<code>tankGate()</code>, <code>gateFor()</code>, <code>TANK_GATE_*</code>) stay untouched to preserve stability and test hooks, while <strong>every player-facing string</strong> in <code>index.html</code> (Starfactory card, Rocket Window, Orbital Pad, log messages, and in-game Wiki) replaces "gate" with natural engineering language:</p>
+  <table>
+    <tr><th>Old string</th><th>New string</th></tr>
+    <tr><td><code>Cryo gate: 7.0 bar</code> / <code>Tank gate: 6.5 bar</code></td><td><code>Cryo target: 7.0 bar</code> / <code>Tank target: 6.5 bar</code></td></tr>
+    <tr><td><code>150 m gate: under 0.6</code> / <code>10 km gate: ≥ 1555 kN</code></td><td><code>150 m target: under 0.6</code> / <code>10 km target: ≥ 1555 kN</code></td></tr>
+    <tr><td><code>Flight-only gate: ≥ 3.0 bar</code></td><td><code>Flight-only target: ≥ 3.0 bar</code></td></tr>
+    <tr><td><code>short of pass gate</code> / <code>qualification gate</code></td><td><code>short of qualification target</code> / <code>qualification target</code></td></tr>
+    <tr><td>Wiki: <em>gate under 1.10 s</em>, <em>under its gate</em></td><td><em>target under 1.10 s</em>, <em>under its target</em></td></tr>
+  </table>
+
+  <h3>4.4 Condition vs Wear cleanup</h3>
+  <p>In the Rocket Window table, the fifth column header changes from <code>Health</code> to <code>Condition</code> and always renders a 3-segment visual bar starting at <strong>100%</strong> on a fresh SN (never blank, never leaking the hidden rating):</p>
+  <ul>
+    <li><strong>How Condition is computed (zero leak, calibrated per system):</strong> Each system uses an explicit physical wear scale independent of the secret built rating (never a uniform percentage of target, which would make thrust wear invisible and exaggerate leak fatigue on stages):
+      <ul>
+        <li><strong>Tank:</strong> <code>scale = 1.5 bar</code> · <strong>Plumbing:</strong> <code>scale = 0.60 kg/min</code> · <strong>Landing / Structure:</strong> <code>scale = 1.0 m/s</code> · <strong>Header:</strong> <code>scale = 1.0 bar</code> · <strong>Relight:</strong> <code>scale = 0.60 s</code>.</li>
+        <li>For those five systems: <code>fatShare = clamp(fat / scale, 0, 0.80)</code> (right-hand muted amber permanent ceiling loss), <code>dmgShare = clamp(dmg / scale, 0, 1 - fatShare)</code> (middle red repairable damage), and <code>readyShare = 1 - fatShare - dmgShare</code> (left green/white usable condition).</li>
+        <li><strong>Raptor (single or per nose engine):</strong> Permanent thrust fatigue trims the right ceiling by <code>fatShare = clamp(fat / 60, 0, 0.35)</code>. Usable life + repairable damage split the remaining bar using <code>lifeShare = clamp(lifeS / engineMaxLifeS(v), 0, 1)</code> and <code>dmgShare = clamp(dmg / 40, 0, 1)</code>, so spent burn seconds and engine damage visibly reduce the green bar and recover cleanly on Refurb.</li>
+      </ul>
+    </li>
+    <li><strong>Wear column text:</strong> Keeps exact real units: <code>Fresh</code> when clean, <code>−0.1 bar fatigue</code>, <code>−0.4 bar damage</code> (repairable), or both separated by <code>·</code>.</li>
+  </ul>
+
+  <h3>4.5 Iterative Raptor program upgrades (Starfactory)</h3>
+  <p>Replaces the old single-vehicle <em>Raise Raptor thrust</em> card on the Rocket Sheet with a <strong>Raptor Program</strong> section inside Starfactory (<code>G.raptorRev</code>, integer <code>0..3</code>). Upgrading takes Starfactory time (same 1-slot factory queue, so you plan engine revisions between SN builds) and permanently upgrades the engine spec on all <strong>future</strong> builds:</p>
+  <table>
+    <tr><th>Rev</th><th>Name</th><th>Unlocks</th><th>Cost <em>tune</em></th><th>Days</th><th>Permanent program effect</th></tr>
+    <tr><td><code>0</code></td><td>Raptor 1.0 (base)</td><td>Start</td><td>—</td><td>—</td><td>Baseline card (1540 kN start, 180 s life, 2080 kg)</td></tr>
+    <tr><td><code>1</code></td><td>Raptor 1.1 · Chamber</td><td>After first static fire</td><td>20 steel + 15 money</td><td>3 d</td><td><code>+40 kN</code> to Hopper/Tank &amp; Nose thrust cards, <code>+6</code> thrust data, <code>+20 s</code> life (200 s), mass <code>1960 kg</code> (fits Pad L1)</td></tr>
+    <tr><td><code>2</code></td><td>Raptor 1.2 · Turbopump</td><td>After 50 m permit</td><td>28 steel + 20 money</td><td>4 d</td><td><code>+45 kN</code> to Hopper/Tank &amp; Nose thrust cards, <code>+8</code> thrust data, <code>+20 s</code> life (220 s), <code>−0.08 s</code> nose relight card, mass <code>1840 kg</code> (fits Pad L1)</td></tr>
+    <tr><td><code>3</code></td><td>Raptor 2.0 · Simplified</td><td>Pad L2 + soft 150 m tank landing</td><td>40 steel + 30 money</td><td>5 d</td><td><code>+60 kN</code> to Nose, Ship &amp; Booster thrust cards, <code>+10</code> thrust data across lines, <code>+20 s</code> life (240 s), mass <code>1630 kg</code></td></tr>
+  </table>
+  <ul>
+    <li><strong>Per-vehicle engine spec (<code>v.raptorRev</code> &amp; <code>engineMaxLifeS(v)</code>):</strong> Each newly built SN records <code>v.raptorRev = G.raptorRev</code> and starts with <code>engineMaxLifeS(v)</code> (<code>180 / 200 / 220 / 240 s</code>). All 19 life-limit checks (<code>partFixAllowed()</code>, <code>finishPartRefurb()</code>, <code>firedLine()</code>, <code>baseCurrent()</code>, <code>loadEngines()</code>, <code>applySave()</code>) read <code>engineMaxLifeS(v)</code> so refurbing a Rev 1.1–2.0 SN restores its full 200–240 s life instead of downgrading it to 180 s.</li>
+    <li><strong>Safe lazy-card application (no lost bonuses, no double-count):</strong> When a Raptor revision finishes, its card deltas apply to every <em>already-initialized</em> matching card plus mfg data. Whenever <code>ensureNoseCard()</code>, <code>ensureShipCard()</code>, or <code>ensureBoosterCard()</code> initializes a card for the first time later in the run, it automatically applies any already-completed rev bonuses (<code>−0.08 s</code> relight from Rev 2 on Nose; <code>+60 kN</code> from Rev 3 on Ship/Booster) without freezing early cards prematurely.</li>
+    <li><strong>Debt, hold, and schedule visibility:</strong> Raptor Program upgrades are program expansions and are blocked while in debt (<code>debtLocked()</code>). They use Starfactory's 1-slot <code>G.factoryJob</code> (<code>kind: "raptor_rev"</code>) and do <em>not</em> require an empty <code>factoryHold()</code>, showing cleanly as <code>Factory · Raptor 1.1 · 3 d</code> in the Active Queue, Land card, and Flight Planner Factory row.</li>
+    <li><strong>Backwards compatibility &amp; Pad L1 fit:</strong> Existing SNs keep their built engines and ratings; legacy <code>engineTier === 2</code> vehicles continue displaying Raptor 2 cleanly. Rev 1.1 and 1.2 stay within Pad L1's <code>2000 kN</code> mount limit.</li>
+  </ul>
+
+  <h3>4.6 Lean Logs &amp; Run Export modal</h3>
+  <ul>
+    <li><strong>Cash ledger (<code>G.ledger</code>):</strong> Lightweight object persisted in Save v2 tracking cumulative money flows:
+      <ul>
+        <li><strong>In:</strong> <code>budget</code> (starting budget, reset in <code>chooseMode()</code>), <code>goals</code>, <code>milestones</code>, <code>monthly</code>, <code>forgiven</code> (pre-Day-30 late payroll clamped to 0 in <code>moneyCheck()</code> so <code>In − Out === G.money</code> holds to the exact unit).</li>
+        <li><strong>Out:</strong> <code>overhead</code>, <code>interest</code>, <code>steel</code>, <code>propellant</code>, <code>padOps</code> (rollout/cryo/tanking/stack/WDR), <code>bayOps</code> (checks/rework/repairs money only; steel stays in <code>steel</code>), <code>raptor</code> (Raptor upgrades), <code>scrubs</code> (exact range fee deducted in <code>scrubDay()</code>).</li>
+      </ul>
+    </li>
+    <li><strong>Chronological dated run log (<code>G.runLog</code>):</strong> Every call to <code>log(msg, kind)</code> appends <code>{ day: G.day, msg, kind }</code> in chronological order (oldest first, capped at 400 entries, persisted in Save v2) so exported reports read naturally from Day 1 to the current day.</li>
+    <li><strong>Entry points:</strong>
+      <ol>
+        <li>A compact <strong>Logs</strong> button inside the footer tool strip beside <code>Wiki</code> (keeping the top bar untouched at 4 time controls).</li>
+        <li>A <strong>Copy run report</strong> button right next to <em>Start over</em> and <em>Keep going in debt</em> inside the <strong>Out of money</strong> modal (<code>#broke-ask</code>).</li>
+      </ol>
+    </li>
+    <li><strong>Export format (<code>buildRunReport()</code>):</strong> Produces a clean, paste-ready plain-text / Markdown summary with 5 compact blocks:
+      <ol>
+        <li>Header: Version, Mode, Seed, Day, Money/Debt, Overhead/day, Permit, Raptor Rev, Buildings &amp; levels.</li>
+        <li>Cash Ledger: Money In vs Money Out by category and net balance.</li>
+        <li>Factory &amp; Bottlenecks: Active card ratings vs next-step targets (<code>missingFor</code>), Mfg Data, and Process XP.</li>
+        <li>Fleet Summary: Every active &amp; past SN with built/end days, hops/fires, steel/money spent, taught deltas, end note, and compact dot timeline.</li>
+        <li>Chronological Dated Log (<code>[D1] ...</code> through <code>[D35] ...</code>).</li>
+      </ol>
+    </li>
+    <li><strong>Modal actions:</strong> <code>Copy report</code> (copies to clipboard with instant "Copied" confirmation and fallback textarea selection) and <code>Download .txt</code> (exports <code>starbase-run-dayN.txt</code>).</li>
+  </ul>
+
+  <h3>4.7 Visual mock</h3>
+  <div class="mock">
+    <div class="mk-top">
+      <span><strong>SN2</strong> · Mid Bay slot 1 · <span style="color:#c4a15a">Cadence bonus: 100% (6 d grace left)</span></span>
+      <span style="color:#9a9a9a">Close</span>
+    </div>
+    <table class="mk-tbl">
+      <tr><th>Part</th><th>Base</th><th>Current</th><th>Wear</th><th>Condition</th><th>Bay actions</th></tr>
+      <tr>
+        <td><b>Tank</b><br><small style="color:#9a9a9a">Check 2 of 2</small></td>
+        <td>5.8–6.6 bar</td>
+        <td>5.8–6.6 bar <span class="mk-tag def">Low margin</span></td>
+        <td style="color:#9a9a9a">Fresh</td>
+        <td><div class="mk-bar"><div class="ok" style="width:100%"></div></div></td>
+        <td><span class="mk-btn">Check</span><span class="mk-btn gold">Rework (14m · 2st)</span></td>
+      </tr>
+      <tr>
+        <td><b>Plumbing</b></td>
+        <td>0.55 kg/min</td>
+        <td style="color:#ff8e88">0.90 kg/min <span class="mk-tag dmg">Damaged</span></td>
+        <td>+0.05 fat · +0.30 dmg</td>
+        <td><div class="mk-bar"><div class="ok" style="width:62%"></div><div class="dmg" style="left:62%;width:28%"></div><div class="fat" style="width:10%"></div></div></td>
+        <td><span class="mk-btn red">Repair (2st · 6m)</span></td>
+      </tr>
+      <tr>
+        <td><b>Raptor 1.1</b></td>
+        <td>1590 kN</td>
+        <td>1586 kN</td>
+        <td>−4 fat · 178/200 s</td>
+        <td><div class="mk-bar"><div class="ok" style="width:94%"></div><div class="fat" style="width:6%"></div></div></td>
+        <td><span class="mk-btn" style="opacity:.45">No damage</span></td>
+      </tr>
+      <tr>
+        <td><b>Landing</b></td>
+        <td>2.7 m/s</td>
+        <td>2.6 m/s</td>
+        <td>−0.1 fat</td>
+        <td><div class="mk-bar"><div class="ok" style="width:88%"></div><div class="fat" style="width:12%"></div></div></td>
+        <td><span class="mk-btn" style="opacity:.45">No damage</span></td>
+      </tr>
+    </table>
+    <div class="mk-grid">
+      <div class="mk-box">
+        <h4>Starfactory · Raptor Program (Rev 1.1)</h4>
+        <div>Next: <b>Raptor 1.2 · Turbopump</b> · 28 steel + 20 money · 4 d</div>
+        <div style="color:#9a9a9a;margin-top:4px">+45 kN thrust card · +8 data · 220 s life · −0.08 s relight</div>
+      </div>
+      <div class="mk-box">
+        <h4>Logs &amp; Run Export Modal</h4>
+        <div>Cash: In 510 (350 start + 160 goals) · Out 498 (140 steel, 72 oh, 60 bay…)</div>
+        <div style="margin-top:6px"><span class="mk-btn gold">Copy report</span><span class="mk-btn">Download .txt</span></div>
+      </div>
+    </div>
+    <p class="mk-cap">Rocket Window clearly separates Check, Rework (build margin/defects), and costly Repair (test damage), with a 3-tone Condition bar (green usable, red repairable damage, muted-amber permanent fatigue) that starts at 100% on fresh SNs.</p>
+  </div>
+
+  <h3>4.8 Cash walk note</h3>
+  <p>Lowering single-Raptor refurb from <code>24 steel</code> to <code>14 steel + 10 money</code> offsets adding <code>2–6 steel + 6–10 money</code> on non-engine repairs, so a clean run pays almost the same as <code>0.25.1-pacing</code>, while a hard landing now creates a real ~37 money-equivalent repair vs ~21 steel rebuild decision. Iterative Raptor upgrades are optional investments that pay back in fewer scrubs, fewer engine refurbs (200–240 s life), and stronger future SN cards.</p>
+
+  <h2>5. Wiki entries to update</h2>
+  <table>
+    <tr><th>Page</th><th>Change</th></tr>
+    <tr><td><code>wiki/mechanics.html</code></td><td>Update Check vs Rework flow, costly steel + money repairs, Condition vs Wear, remove "gate" wording, note iterative Raptor revisions and Logs export</td></tr>
+    <tr><td><code>wiki/buildings.html</code></td><td>Update Starfactory with Raptor Program revisions; update Mid Bay, High Bay, and Mega Bay repair &amp; rework cost tables</td></tr>
+    <tr><td><code>wiki/vehicles.html</code></td><td>Update Rocket Window section for Condition bar and Rework vs Repair buttons</td></tr>
+    <tr><td>In-game Wiki</td><td>Sync <em>How a test works</em>, <em>Numbers</em>, <em>Engines and life</em>, <em>Starfactory</em>, <em>Mid Bay</em>, <em>High Bay</em>, <em>Mega Bay</em>, and system pages (remove all "gate" phrasing)</td></tr>
+  </table>
+
+  <h2>6. Save &amp; test hooks</h2>
+  <ul>
+    <li>Save stays on <strong>version 2</strong> with additive defaults:
+      <ul>
+        <li><code>G.raptorRev</code> (integer <code>0..3</code>, defaults to <code>0</code> on older saves) and per-vehicle <code>v.raptorRev</code> (defaults to <code>0</code> on older saves; legacy <code>engineTier === 2</code> vehicles preserve Raptor 2 specs without error).</li>
+        <li><code>G.ledger</code> (object of numeric counters, defaulting to zeros on older saves).</li>
+        <li><code>G.runLog</code> (array of <code>{ day, msg, kind }</code> capped at 400, defaulting to current <code>G.log</code> reversed on older saves).</li>
+      </ul>
+    </li>
+    <li><code>window.__sb</code> test hooks add <code>upgradeRaptor()</code>, <code>runReport()</code>, and <code>ledger()</code>; <code>snap()</code> exposes <code>raptorRev</code>, <code>engineMaxLifeS</code>, and <code>ledger</code>.</li>
+  </ul>
+
+  <h2>7. Browser test for Tiago</h2>
+  <ol>
+    <li>Open a fresh SN in Mid Bay: verify the <strong>Condition</strong> bar starts at 100% (no blank Health bar) and zero "gate" words appear anywhere on Starfactory, Rocket Window, Pad, or Wiki.</li>
+    <li>Run <strong>Check</strong> on Tank (15 money, ticks live inside Rocket Window): when the band straddles or falls short of target, verify the <strong>Low margin</strong> / <strong>Defect</strong> tag and dedicated <strong>Rework</strong> button appear with money + steel cost, separate from Repair.</li>
+    <li>Trigger a pad miss or hard landing, return the SN to Bay, and verify the Condition bar splits cleanly into usable (green), repairable damage (red), and permanent fatigue (amber), and that <strong>Repair</strong> charges steel + money and restores the red damage segment while leaving fatigue intact.</li>
+    <li>After the first static fire, open Starfactory and run <strong>Raptor 1.1 · Chamber</strong> (20 steel + 15 money, 3 days): verify the factory card thrust rises by +40 kN, data adds +6, and the next built SN starts with 200 s engine life and fits Pad L1 cleanly.</li>
+    <li>Click <strong>Logs</strong> in the footer strip: verify the Cash Ledger totals match spending, dated log entries read <code>[D1] ...</code>, and <strong>Copy report</strong> / <strong>Download .txt</strong> produce a clean report. Also verify <strong>Copy run report</strong> works inside the <strong>Out of money</strong> dialog.</li>
+  </ol>
+
+  <h2>8. Review findings</h2>
+  <p><strong>Design made by:</strong> Gemini 4 Neon (Web), 2026-12-16.<br><strong>Design reviewed by:</strong> Gemini 4 Neon (Web), 2026-12-16, audited against live <code>0.25.1-pacing</code> <code>index.html</code>.</p>
+  <p><strong>Verdict: scope kept; 2 blockers, 4 high findings, and 3 refinements fixed before build.</strong></p>
+  <table>
+    <tr><th>Finding</th><th>Fix applied</th></tr>
+    <tr><td><strong>Blocker:</strong> <code>G.noseCard</code>, <code>G.shipCard</code>, and <code>G.boosterCard</code> are lazily initialized when their lines unlock; completing Raptor 1.2 (<code>−0.08 s</code> relight) before 150 m or Raptor 2.0 (<code>+60 kN</code> Ship/Booster) before 10 km would either lose the bonus or freeze stale cards early</td><td>§4.5: apply rev bonuses to already-initialized cards on finish, and apply any already-unlocked rev bonuses when <code>ensureNoseCard()</code> / <code>ensureShipCard()</code> / <code>ensureBoosterCard()</code> first initialize a card</td></tr>
+    <tr><td><strong>Blocker:</strong> 19 call sites in <code>index.html</code> hardcode <code>TUNING.ENGINE_FIRE_LIMIT_S</code> (180 s), so refurbing a Rev 1.1–2.0 SN (200–240 s) would downgrade its life back to 180 s and <code>partFixAllowed()</code> would miss wear above 180 s</td><td>§4.5, §6: store <code>v.raptorRev</code> on each SN and route all 19 call sites through <code>engineMaxLifeS(v)</code> (180 / 200 / 220 / 240 s)</td></tr>
+    <tr><td><strong>High:</strong> Uniform Condition bar scale (<code>ref × 0.30</code>) made Raptor fatigue invisible (<code>2.4%</code> after a 57 s hop) while exaggerating Booster leak fatigue (<code>76%</code> from one tanking run)</td><td>§4.4: replaced with calibrated per-system wear scales (Tank 1.5 bar, Plumbing 0.60 kg/min, Landing/Structure 1.0 m/s, Header 1.0 bar, Relight 0.60 s) and life+damage-driven Raptor condition</td></tr>
+    <tr><td><strong>High:</strong> Dual-currency Rework/Repair risked partial deduction, steel double-counting in <code>G.ledger</code>, and wasted Rework when a part already matches the factory card</td><td>§4.1: locked atomic steel+money check before deduction, bay money-only ledger tracking, allowed in debt via <code>canPay()</code>, separate <code>btn-rework-*</code> / <code>btn-repair-*</code> handlers, and clear card-match tooltip</td></tr>
+    <tr><td><strong>High:</strong> Pre-Day-30 late-payroll clamping in <code>moneyCheck()</code> and capped scrub fees would break <code>G.ledger</code> reconciliation against <code>G.money</code></td><td>§4.6: added <code>forgiven</code> ledger counter, exact scrub fee recording, <code>chooseMode()</code> ledger reset, and chronological (oldest-first) <code>G.runLog</code> ordering</td></tr>
+    <tr><td><strong>High:</strong> Long dual-currency button labels in <code>td.k</code> (<code>128 px</code>) would overflow and wrap 9-row 3-Raptor nose sheets past 1280×800</td><td>§4.1: widened <code>td.k</code> to <code>148 px</code> with compact action labels (<code>Check</code>, <code>Rework</code>, <code>Repair</code>, <code>+Mass</code>/<code>Strip</code>) and tooltip cost breakdown</td></tr>
+    <tr><td><strong>Refinements:</strong> Raptor Program debt lock, empty-hold rule, Active Queue/Planner labels, and draft scratch note in §6</td><td>§4.5, §6: locked <code>debtLocked()</code> on Raptor upgrades, allowed running with an occupied <code>factoryHold()</code>, specified Active Queue/Land/Planner labels, and cleaned §6 save spec</td></tr>
+  </table>
+  <p><strong>Sign-off:</strong> all blockers and high findings are resolved. Page marked <strong>Ready for build</strong>.</p>
+
+  <h3>Build notes · Gemini 4 Neon (Web), 2026-12-16</h3>
+  <p>Implemented in <code>index.html</code> (<code>0.25.2-hardware</code>) following every §4–§6 lock: separate <strong>Check → Defect / Low margin → Rework</strong> flow with dedicated <code>btn-rework-*</code> and <code>btn-repair-*</code> buttons and 152 px action column; costly steel + money damage repairs across Tank, Plumbing, Landing/Structure, Header, Relight, and Raptor; zero player-facing <em>gate</em> or <em>shop refurb</em> wording across UI, logs, and Wiki; calibrated 3-tone <strong>Condition</strong> bar (green usable, red repairable, muted amber permanent fatigue) starting at 100% on fresh SNs; Starfactory <strong>Raptor Program</strong> (<code>1.0 → 1.1 → 1.2 → 2.0</code>) with per-vehicle <code>v.raptorRev</code>, <code>engineMaxLifeS(v)</code> across all 19 call sites, and safe lazy-card initialization; plus the lean <strong>Logs &amp; Run Export</strong> modal (footer <code>Logs</code> button + Out-of-money <code>Copy run report</code> button) backed by <code>G.ledger</code> and chronological <code>G.runLog</code>. Ready for Critic builder review and browser playtest.</p>
+
+  <h3>Build review · Gemini 4 Neon (Web), 2026-12-16</h3>
+  <p><strong>Verdict: 2 blockers, 3 high findings, and 3 medium refinements found and fixed; ready for Tiago's browser test.</strong></p>
+  <table>
+    <tr><th>Finding</th><th>Fix applied</th></tr>
+    <tr><td><strong>Blocker:</strong> Unescaped literal newline inside <code>lines.join("\n")</code> in <code>buildRunReport()</code> caused a fatal script syntax error preventing the page from running</td><td>Fixed escape sequence to <code>lines.join("\n")</code> and verified the entire script with a strict string-newline &amp; bracket-balance lexer</td></tr>
+    <tr><td><strong>Blocker:</strong> Forcing <code>raptorRev: 3</code> on Ships, Boosters, and legacy <code>engineTier &gt;= 2</code> vehicles gave unresearched stages 240 s life for free and made fresh pre-0.25.2 saves load at 180/240 s (75% condition, Refurb unlocked)</td><td>Aligned <code>raptorRevOf(v)</code>, <code>finishFactoryJob()</code>, and <code>applySave()</code> so every vehicle inherits <code>G.raptorRev</code> (defaulting to 0 on old saves) while <code>engineTier &gt;= 2</code> keeps Raptor 2 mass/Isp/legacy thrust</td></tr>
+    <tr><td><strong>High:</strong> Pre-0.25.2 saves loaded with an empty ledger showing <code>Net: 0</code> against a nonzero balance without explanation</td><td>Added <code>ledger.sinceDay</code> tracked on legacy save migration and shown in both the Logs modal header and exported Cash Ledger</td></tr>
+    <tr><td><strong>High:</strong> Independent <code>Math.round()</code> on Condition bar segments could sum to 99% or 101%, causing 1 px overlap or gaps</td><td>Added <code>condPcts(seg)</code> deriving <code>okP = 100 - fatP - dmgP</code> (verified across 10,000 randomized wear/damage/life states)</td></tr>
+    <tr><td><strong>High:</strong> <code>engineRowHtml()</code> kept 10 lines of dead pre-0.25.2 bar code, lacked the <code>atCard</code> match note and short-cost tooltips on nose engines, and both row renderers showed a misleading disabled <code>OK</code> button on untested parts</td><td>Removed dead bar code and dead <code>#btn-engine</code> binding, added <code>atCard</code> / short-cost / repair-before-rework tooltips across all rows, and omitted the disabled placeholder button on undamaged non-reworkable rows</td></tr>
+    <tr><td><strong>Medium:</strong> <code>fallbackCopy()</code> targeted hidden <code>#logs-raw-box</code> after closing Logs (failing silently when copying from Out of money), and <code>renderLogsModal()</code> rebuilt DOM on every <code>renderChrome()</code></td><td>Guarded <code>fallbackCopy()</code> on <code>G.logsSheet</code> and added signature caching + scroll &amp; raw-box state preservation to <code>renderLogsModal()</code></td></tr>
+    <tr><td><strong>Medium:</strong> <code>wikiThrust()</code> still described the removed single-vehicle Raptor 2 upgrade, and Fleet <code>recordHtml()</code> still said "refurbs"</td><td>Updated <code>wikiThrust()</code> to the Starfactory Raptor Program (1.0 → 2.0) and updated <code>recordHtml()</code> to say "rework"</td></tr>
+    <tr><td><strong>Medium:</strong> <code>jobSave()</code> did not clamp <code>rev</code> on corrupted <code>raptor_rev</code> saves; <code>__sb</code> lacked direct Rework/Repair helpers and <code>snap().factoryJob</code> omitted <code>rev</code></td><td>Clamped <code>job.rev</code> to <code>1..3</code> in <code>jobSave()</code>, added <code>__sb.startRework()</code> / <code>startRepair()</code>, and exposed <code>rev</code> and <code>name</code> in <code>snap().factoryJob</code></td></tr>
+  </table>
+  <p><strong>Checked and left as is:</strong> lazy card initialization across <code>ensureNoseCard()</code> / <code>ensureShipCard()</code> / <code>ensureBoosterCard()</code> preserves Rev 1–3 bonuses without double-counting; all <code>G.money</code> mutations reconcile into <code>G.ledger</code> (including pre-Day-30 <code>forgiven</code> late payroll); zero player-facing <em>gate</em> or <em>shop refurb</em> strings and zero hardcoded <code>ENGINE_FIRE_LIMIT_S</code> uses remain.</p>
+
+    <p><strong>Playtest fixes (from Day 77 run log, 2026-12-16):</strong> (1) Fixed <code>teach()</code> so a strong SN whose measured rating already beats target still teaches an unfinished factory card toward target (closing half the card's remaining gap) and returns the exact clamped move; (2) Fixed <code>dayTick()</code> using <code>else if</code> so post-hop inspection no longer resolves on the same tick the return roll finishes; (3) Updated the Day 1 startup tip to point to the footer <code>1x / 3x / Off</code> toggle beside Wiki.</p>
+
+    <p><strong>Manufacturing spread &amp; Check QA pass (2026-12-17):</strong> Widened initial factory spreads and raised mature residual spread floors across all 6 systems and Ship/Booster stages (e.g., Tank <code>±1.0 → ±0.4 bar</code>, Plumbing <code>±0.45 → ±0.20 kg/min</code>, Raptor <code>±60 → ±25 kN</code> / Ship <code>±85 → ±35 kN</code> / Booster <code>±95 → ±40 kN</code>), clamped <code>readSysBand()</code> / <code>readEngineBand()</code> to <code>[buildMin, buildMax]</code> with tighter Check 1/2 bands (<code>0.6/0.2 bar</code>, <code>0.25/0.10 kg/min</code>, <code>36/12 kN</code>) so Checks always narrow uncertainty cleanly, and opened Rework whenever a checked part sits below target or in the low-margin S-curve zone (<code>z &lt; 0.5</code>).</p>
+
+  <h2>9. Sources</h2>
+  <ul>
+    <li>Live codebase audit: <code>index.html</code> (<code>0.25.1-pacing</code>), <code>IMPLEMENTATION_LOG.md</code>, and <code>wiki/roadmap.html</code>.</li>
+  </ul>
+
+  <p class="chg"><b>Changes</b><br>Changed 2026-12-17 by Gemini 4 Neon (Web): frozen &amp; marked Shipped for 0.25.2-hardware release.<br>Changed 2026-12-17 by Gemini 4 Neon (Web): widened factory manufacturing spreads &amp; residual floors, tightened &amp; clamped Check 1/2 bands to build range, and opened Rework on low-margin checked parts (<code>z &lt; 0.5</code>) so Checks stay meaningful on high-stakes vehicles and contracts.<br>Changed 2026-12-16 by Gemini 4 Neon (Web): playtest fixes from Day 77 run log (<code>teach()</code> learns from strong SNs when card is behind target, post-hop inspection no longer skips on rollout arrival tick, Day 1 footer toggle tip).<br>Changed 2026-12-16 by Gemini 4 Neon (Web): Critic builder pass (8 fixes: escaped <code>lines.join("\n")</code> syntax error, unified <code>raptorRev</code> inheritance for stages and pre-0.25.2 saves, <code>ledger.sinceDay</code> migration note, exact 100% Condition bar rounding, nose/part row cleanup &amp; tooltips, safe <code>fallbackCopy()</code> &amp; cached <code>renderLogsModal()</code>, <code>wikiThrust()</code> sync, and <code>jobSave</code>/<code>__sb</code> hardening); marked Build reviewed.<br>Changed 2026-12-16 by Gemini 4 Neon (Web): built 0.25.2-hardware into index.html, added Build notes in §8, moved page to Build.<br>Changed 2026-12-16 by Gemini 4 Neon (Web): Critic design pass applied to §4–§8 (lazy-card Raptor bonus sync, per-vehicle <code>engineMaxLifeS(v)</code>, calibrated per-system Condition scales, atomic dual-currency Rework/Repair checks, exact cash ledger reconciliation with <code>forgiven</code> payroll, compact 1280×800 button layout, and Raptor debt lock); marked Ready for build.<br>Changed 2026-12-16 by Gemini 4 Neon (Web): first design for 0.25.2-hardware covering Defect Check vs Rework, costly steel &amp; money repairs, dropping "gate" wording, Condition vs Wear cleanup, iterative Raptor program upgrades (1.0 → 1.1 → 1.2 → 2.0), and the lean Logs &amp; Run Export modal.</p>
+</div>
+</body>
+</html>
