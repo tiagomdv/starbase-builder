@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0.26.1-polish · design — starbase-builder</title>
+  <style>
+    :root{--bg:#1c2118;--panel:#2a2218;--panel2:#221c14;--border:#5a4830;--text:#e8d9b0;--muted:#a89878;--accent:#d4a84b;--link:#e8c56a;--code:#c4e08a}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.55}
+    .wrap{max-width:1100px;margin:0 auto;padding:1.25rem 1.25rem 2.25rem}
+    header{background:linear-gradient(180deg,#2a2218,#1c2118);border:1px solid var(--border);border-radius:.85rem;padding:1.1rem 1.25rem;margin-bottom:1rem}
+    h1{margin:.3rem 0 .4rem;font-size:1.55rem;color:#f5edd8}
+    h2{font-size:1.12rem;color:#f5edd8;margin:1.8rem 0 .6rem;padding-bottom:.35rem;border-bottom:1px solid var(--border)}
+    h3{font-size:.95rem;color:var(--accent);margin:1rem 0 .3rem}
+    p,li{font-size:.9rem}a{color:var(--link)}code{font-family:ui-monospace,Menlo,monospace;color:var(--code);font-size:.86em}strong{color:#f5edd8}
+    .tags{display:flex;flex-wrap:wrap;gap:.35rem}
+    .tag{font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid #6a5638;background:#3a2e20;color:#e8c56a}
+    .tag.blue{background:#1e2a33;border-color:#3d5a70;color:#a9d0ef}.tag.muted{background:#1e1a14;color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.5rem 0 .9rem}
+    th,td{border:1px solid var(--border);padding:.38rem .5rem;text-align:left;vertical-align:top}
+    th{background:var(--panel2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em}td{background:rgba(42,34,24,.45)}
+    .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.7rem;margin:.5rem 0}
+    .opt{background:var(--panel);border:1px solid var(--border);border-radius:.6rem;padding:.75rem .9rem}
+    .opt.pick{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+    .opt h3{margin-top:0}.opt .why{color:var(--muted);font-size:.8rem}
+    .note{background:var(--panel2);border-left:4px solid var(--accent);padding:.55rem .8rem;border-radius:.35rem;margin:.6rem 0}
+    .chg{color:var(--muted);font-size:12px;margin-top:2rem;border-top:1px solid var(--border);padding-top:.6rem}
+    .chg b{color:var(--accent)}
+
+    /* In-game UI mocks */
+    .mock{background:#0a0a0a;border:1px solid #3a3a3a;color:#f2f2f2;padding:14px 16px;margin:12px 0;font-size:12px;line-height:1.35;font-family:ui-monospace,Menlo,monospace}
+    .mk-top{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid #333;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+    .mk-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+    .mk-grid3{display:grid;grid-template-columns:220px 1fr 270px;gap:12px;align-items:start}
+    .mk-box{background:#0e0e0e;border:1px solid #2e2e2e;padding:10px 11px}
+    .mk-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1e1e1e;font-size:11px;color:#c8c8c8;gap:8px}
+    .mk-row b{color:#f2f2f2}
+    .mk-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0}
+    .mk-tab{text-align:center;padding:4px 6px;border:1px solid #3c3c3c;color:#9a9a9a;background:#0a0a0a;font-size:11px}
+    .mk-tab.on{border-color:#c4a15a;background:#1a150b;color:#f2f2f2;font-weight:650}
+    .mk-kv{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+    .mk-cell{background:#121212;border:1px solid #262626;padding:5px 7px}
+    .mk-cell span{display:block;font-size:10px;color:#8e8e8e}
+    .mk-cell b{display:block;font-size:12px;color:#f2f2f2;margin-top:1px}
+    .mk-btn{display:block;width:100%;border:1px solid #777;background:#111;color:#f2f2f2;padding:5px 8px;font-size:11px;text-align:left;margin-top:6px}
+    .mk-btn.fire{border-color:#e07030;background:#1a100a;color:#ffd8be;font-weight:650}
+    .mk-btn.build{border-color:#6a8ab0;background:#101418;color:#dceaff;font-weight:650}
+    .mk-btn.gold{border-color:#c4a15a;background:#1a150b;color:#f2e2b8}
+    .mk-tag{display:inline-block;font-size:10px;padding:0 5px;border:1px solid #555;color:#c8c8c8;margin-left:4px}
+    .mk-tag.good{border-color:#2b6447;background:#0e1d14;color:#3dd68c}
+    .mk-tag.warn{border-color:#c4a15a;background:#1a150b;color:#f2e2b8}
+    .mk-tag.bad{border-color:#e10600;background:#220c0c;color:#ff9e99}
+    .mk-kbd{display:inline-block;min-width:16px;text-align:center;font-size:10px;padding:0 4px;border:1px solid #555;background:#161616;color:#c4a15a;margin-right:6px}
+    .mk-toast{background:rgba(14,29,20,.96);border:1px solid #3dd68c;border-left:4px solid #3dd68c;padding:8px 11px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+    .mk-toast b{color:#3dd68c;font-size:13px}
+    .mk-toast small{display:block;color:#a8c8b6;font-size:10px;margin-top:2px}
+    .mk-cap{color:#888;font-size:11px;margin:8px 0 0;font-family:system-ui,sans-serif}
+    .mk-tbl{width:100%;border-collapse:collapse;font-size:11px;margin:6px 0}
+    .mk-tbl th,.mk-tbl td{border:0;border-bottom:1px solid #1f1f1f;padding:4px 4px;background:transparent}
+    .mk-tbl th{color:#888;font-size:10px;text-transform:none;letter-spacing:0}
+    @media(max-width:860px){.mk-grid,.mk-grid3{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="tags">
+      <span class="tag">0.26.1-polish</span>
+      <span class="tag blue">Shipped 2026-12-17</span>
+      <span class="tag muted">Phase 0 · Starbase</span>
+      <span class="tag muted">Playtest-driven balance &amp; UX freeze</span>
+    </div>
+    <h1>Open-Ended Progression, Right-Column Redesign, Hotkeys, Funding Callouts, and Tank Permit Fix</h1>
+    <p>Phase 0 reached Low Earth Orbit in <code>0.26.0-orbit</code>. Tiago's first full playtest of that build (Easy, seed <code>754777392</code>, Day 96) surfaced one hard progression softlock, a flatline in early factory learning, and three concrete UI pain points. This slice fixes every playtest finding, tunes the Easy / Medium / Hard cash curve, and freezes Phase 0 cleanly before Phase 1 recovery and component assembly begin.</p>
+  </header>
+
+  <h2>1. Scope (What ships in 0.26.1-polish vs Phase 1)</h2>
+  <p><code>0.26.1-polish</code> stays strictly inside Phase 0 polish and balance. It touches <code>index.html</code> (game rules, Inspector layout, funding toasts, hotkeys, and economy tuning) plus the living wiki entries. Deeper hardware-building overhauls belong in Phase 1 once stages return to the bays for reuse.</p>
+  <table>
+    <thead>
+      <tr><th>Item</th><th>Target</th><th>Why it sits here</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Tank / 50 m permit softlock fix</strong></td><td><code>0.26.1-polish</code></td><td>Blocks progression on live saves when the factory card reaches Tank targets before a soft 50 m hop opens the 150 m permit.</td></tr>
+      <tr><td><strong>Open-ended learning &amp; escalating milestone gates</strong></td><td><code>0.26.1-polish</code></td><td>Removes the fixed ceiling in <code>teach()</code> and replaces artificial per-height caps with real escalating 25 m, 50 m, 150 m, and 10 km gates.</td></tr>
+      <tr><td><strong>Goal &amp; milestone funding callouts</strong></td><td><code>0.26.1-polish</code></td><td>Names every goal in the log, adds stacking canvas funding toasts, and displays payout badges in Program Hub &rarr; Goals.</td></tr>
+      <tr><td><strong>Building hotkeys (<code>1</code>&ndash;<code>5</code>) + modal keys</strong></td><td><code>0.26.1-polish</code></td><td>Fast yard navigation without mouse hunting, with numbered badges on Land cards.</td></tr>
+      <tr><td><strong>Starfactory &amp; Orbital Pad Inspector redesign</strong></td><td><code>0.26.1-polish</code></td><td>Splits both crowded 280 px columns into two clean tabs (<code>Build | R&amp;D</code> and <code>Ops | Upgrades</code>) and drops redundant rows.</td></tr>
+      <tr><td><strong>Pad L1 warning &amp; post-150 m economy pass</strong></td><td><code>0.26.1-polish</code></td><td>Prevents building a Nose SN or Super Heavy while Orbital Pad is still level 1, and smooths the post-150 m expansion cash crunch across Easy / Medium / Hard.</td></tr>
+      <tr><td><strong>Component manufacturing &amp; bay assembly</strong></td><td><strong>Phase 1 (<code>1.5.0-components</code>)</strong></td><td>Manufacturing individual rings, domes, manifolds, and serialized Raptors to assemble in bays, plus material revisions that can temporarily regress one system when swapping parts. Logged into <code>wiki/roadmap.html</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Root Cause of the Day 96 SN6 Softlock</h2>
+  <p>In Tiago's Day 96 Run Report (<code>Permit: 50 m</code>, <code>SN5</code> and <code>SN6</code> both Tank SNs), Starfactory switched to building Tank SNs before the 150 m permit opened:</p>
+  <ol>
+    <li><code>SN1</code> landed softly at 25 m and opened the 50 m permit. <code>SN2</code> failed 50 m and <code>SN3</code> scrubbed, so the 150 m permit stayed locked.</li>
+    <li><code>SN4</code> ran cryo proof, tanking, and a burst test, pushing every hopper card value up to its Tank target. Because <code>nextShape()</code> only checked <code>G.permit &lt; 50</code> instead of <code>G.permit &lt; 150</code>, Starfactory switched to Tank SNs.</li>
+    <li><code>heightsFor()</code> only gives Tank SNs <code>[150]</code>, and <code>allowedHops()</code> strips every height above <code>G.permit</code> (50 m). That left <code>SN6</code> on the pad with zero legal heights and a dead <code>Hop · Pick a height.</code> button.</li>
+  </ol>
+  <div class="note">
+    <strong>Locked fix (safe for existing saves):</strong>
+    (1) <code>nextShape()</code> requires <code>G.permit &gt;= 150</code> in addition to the Tank card thresholds before switching from Hopper to Tank, and Starfactory's missing-for-tank line explicitly states <code>Needs a soft 50 m hop (150 m permit)</code>.
+    (2) <code>heightsFor()</code> returns <code>[50, 150]</code> for a Tank SN whenever <code>G.permit &lt; 150</code>, so Tiago's Day 96 save with <code>SN5</code> and <code>SN6</code> can fly 50 m immediately, earn the 150 m permit, and continue without restarting.
+    (3) If <code>allowedHops(v)</code> is ever empty on the pad, the disabled Hop button states the exact missing permit instead of <code>Pick a height.</code>
+  </div>
+
+  <h2>3. Options &amp; Locked Choices</h2>
+
+  <h3>3.1 Progression Curve: Fixing the Asymptote</h3>
+  <p>In <code>0.26.0-orbit</code>, <code>teach()</code> returns <code>0</code> once a system hits its fixed target (so <code>SN6 vs SN5</code> reads <code>every part the same</code>, and Landing starts at 2.7 m/s with a 2.7 m/s target and never moves at all). Meanwhile, SN1 starts above every 25 m and 50 m requirement, so 50 m only feels harder because of an artificial ceiling in <code>sysPassProb()</code>.</p>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · Escalating milestone gates + open-ended learning · picked</h3>
+      <p>Lower the starting Hopper card so SN1 fits 25 m at roughly <strong>69%</strong>. When 50 m opens, tighter leak, thrust, and landing gates drop that same hardware to roughly <strong>30%</strong>, requiring real iteration and Raptor 1.1/1.2 upgrades to climb back into the 70&ndash;85% range. Stepping to 150 m raises tank pressure and burn load again (~24&ndash;42% on entry), and 10 km raises thrust and adds Header + Relight. Remove the hard stop in <code>teach()</code>: past target, every measured test or flight still adds a diminishing open-ended step up to physical sanity bounds.</p>
+      <p class="why">Matches how real prototypes progress: each milestone moves the goalpost on the systems that matter most for that flight, and every test continues to make the next SN slightly stronger.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Keep current gates, only raise the target caps</h3>
+      <p>Keep SN1 starting above 50 m gates and rely on the artificial per-height probability ceiling (92% / 84% / 78%) to force retries.</p>
+      <p class="why">Rejected: players still see green numbers above every gate yet fail hidden ceiling rolls, and 50 m never feels like a real hardware step up from 25 m.</p>
+    </div>
+  </div>
+
+  <h3>3.2 Right-Column Redesign (Starfactory &amp; Orbital Pad)</h3>
+  <p>Both Inspectors currently pack live status, historical stats, upgrades, R&amp;D, and action cards into one 280 px scroll column. On Orbital Pad, empty tank-cap lines and 30-day fire history push the actual vehicle controls down the panel.</p>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · Local 2-tab split inside each Inspector · picked</h3>
+      <p><strong>Starfactory:</strong> <code>Build</code> (line switcher, compact 1-line-per-system card table, active job or held SN, Build / Roll) and <code>R&amp;D</code> (Raptor Program 1.0&ndash;2.0, Hot-Staging Ring, next-shape gaps, last SN comparison).<br>
+      <strong>Orbital Pad:</strong> <code>Ops</code> (compact 2-column status grid, active vehicle slot, current test/flight actions, methane/LOX load) and <code>Upgrades</code> (Pad L2/L3/L4, Water Deluge, CH4/LOX tank L2/L3, with a gold dot badge when an upgrade is ready to buy). Drop <code>Fires, last 30 days</code>, <code>Last fire</code>, and the duplicate <code>Flight planner</code> button from Pad Ops.</p>
+      <p class="why">Keeps zero extra modals, fits comfortably at 1280&times;800 with almost no scrolling, and separates daily test ops from one-time yard upgrades.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Move all upgrades and R&amp;D into a new Program Hub tab</h3>
+      <p>Strip upgrades out of Starfactory and Orbital Pad completely and add a sixth tab (<code>Engineering</code>) to the Program Hub modal.</p>
+      <p class="why">Rejected: forces players to open a full-screen modal just to upgrade Pad L2 or buy Raptor 1.1, and breaks the spatial link between clicking a building and improving it.</p>
+    </div>
+  </div>
+
+  <h3>3.3 Milestone &amp; Goal Funding Callouts</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · Named log lines + stacking map toast + Goals payout chips · picked</h3>
+      <p>Every <code>fundGoal()</code> and <code>fundNamed()</code> call prints the exact goal name in the log (<code>Goal complete: Finish a static fire (+60 money).</code>). A lightweight non-blocking toast stack at top-center of the map canvas displays the goal or milestone name, <code>+X money</code>, cadence bonus %, and any new monthly budget base, then fades cleanly after 4.5 seconds (click to dismiss). Completed rows in Program Hub &rarr; Goals show their earned payout badge.</p>
+      <p class="why">Gives immediate positive feedback without interrupting gameplay with another blocking modal.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Blocking celebration modal on every milestone</h3>
+      <p>Pause the game and show an OK dialog for each milestone grant.</p>
+      <p class="why">Rejected: already used for Phase 0 Complete; repeating it 5+ times breaks pacing and fights the Skip button.</p>
+    </div>
+  </div>
+
+  <h3>3.4 Building &amp; Modal Hotkeys</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · Number keys <code>1</code>&ndash;<code>5</code> for buildings + <code>P</code> / <code>F</code> / <code>G</code> for modals · picked</h3>
+      <p><code>1</code> Starfactory, <code>2</code> Mid Bay, <code>3</code> High Bay, <code>4</code> Mega Bay, <code>5</code> Orbital Pad (only selects buildings you own, with tiny keycap badges on the Land cards). <code>P</code> toggles Flight Planner, <code>F</code> toggles Program Hub (Fleet), and <code>G</code> opens Program Hub (Goals). Ignored whenever a text input is focused or a confirmation modal is open. No hotkeys for <code>End day</code> or <code>Skip</code> to prevent accidental day advances.</p>
+      <p class="why">Instant keyboard switching between Factory, Bays, and Pad with zero risk of accidentally burning overhead days.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Mnemonic letters (<code>S</code>, <code>M</code>, <code>H</code>, <code>B</code>, <code>O</code>)</h3>
+      <p>Map buildings to first letters instead of top-row numbers.</p>
+      <p class="why">Rejected: Mid Bay vs Mega Bay collide, and <code>1</code>&ndash;<code>5</code> directly mirrors the top-to-bottom Land list order.</p>
+    </div>
+  </div>
+
+  <h2>4. Locked Rules, Numbers, and Visual Mocks</h2>
+
+  <h3>4.1 Open-Ended Progression &amp; Escalating Milestone Gates</h3>
+  <p>The artificial per-height probability ceiling (<code>0.92 / 0.84 / 0.78</code>) is removed. <code>sysPassProb()</code> uses one unified curve across every hop height: <code>raw = 1 / (1 + exp(-(1.5 + 2.2 * z)))</code> multiplied by <code>ceil = min(1, 0.96 + mfgData * 0.001)</code> (reaching 100% cleanly once <code>mfgData &gt;= 40</code> and margin <code>z &gt;= 0.9</code>). Difficulty comes honestly from escalating hardware gates, and not every system jumps on every tier:</p>
+  <table>
+    <thead>
+      <tr><th>Milestone</th><th>Tank (bar)</th><th>Plumbing (kg/min)</th><th>Raptor (kN)</th><th>Landing (m/s)</th><th>Flight-only / Extra</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>SN1 Start Card</strong></td><td><code>5.8</code> (&plusmn;1.0)</td><td><code>0.95</code> (&plusmn;0.45)</td><td><code>1510</code> (&plusmn;60)</td><td><code>1.8</code> (&plusmn;0.9)</td><td>Raptor 1.0 (180 s)</td></tr>
+      <tr><td><strong>25 m hop gate</strong></td><td><code>5.5</code></td><td><code>&lt; 1.10</code></td><td><code>1487</code></td><td><code>1.6</code></td><td>Fresh SN1 &approx; <strong>69%</strong></td></tr>
+      <tr><td><strong>50 m hop gate</strong></td><td><code>5.5</code> (unchanged)</td><td><code>&lt; 0.80</code></td><td><code>1525</code></td><td><code>2.0</code></td><td>Post-25 m SN &approx; <strong>30%</strong> &rarr; iterate + Raptor 1.1 to <strong>74%+</strong></td></tr>
+      <tr><td><strong>Tank shape unlock</strong></td><td><code>&ge; 6.4</code></td><td><code>&le; 0.60</code></td><td><code>&ge; 1560</code></td><td><code>&ge; 2.3</code></td><td><strong>+ <code>permit &ge; 150</code></strong> (fixes SN6 softlock)</td></tr>
+      <tr><td><strong>150 m hop gate</strong></td><td><code>6.5</code></td><td><code>&lt; 0.55</code></td><td><code>1565</code></td><td><code>2.5</code></td><td>First Tank SN &approx; <strong>24&ndash;42%</strong> &rarr; iterate + Raptor 1.2 to <strong>80%+</strong></td></tr>
+      <tr><td><strong>10 km nose gate</strong></td><td><code>6.5</code> (unchanged)</td><td><code>&lt; 0.40</code></td><td><code>1590</code> (&times;3)</td><td><code>3.0</code></td><td>Header <code>3.0 bar</code> (starts <code>2.6</code>), Relight <code>&lt; 1.10 s</code> (starts <code>1.35</code>)</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Open-ended learning in <code>teach()</code>:</strong> Below the active tier target, <code>teach()</code> keeps the half-shortfall catch-up rule. Once the card meets or passes that target, <code>teach()</code> no longer returns <code>0</code>: a clean measured test advances the card by <code>1 &times; postStep</code> and a failure or burst advances it by <code>2 &times; postStep</code>, up to physical bounds:</p>
+  <table>
+    <thead>
+      <tr><th>System</th><th>Grid</th><th>Post-target clean step</th><th>Post-target failure/burst step</th><th>Physical bound</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Tank</td><td>0.1 bar</td><td><code>+0.1 bar</code></td><td><code>+0.2 bar</code></td><td><code>9.5 bar</code></td></tr>
+      <tr><td>Plumbing</td><td>0.05 kg/min</td><td><code>&minus;0.05 kg/min</code></td><td><code>&minus;0.10 kg/min</code></td><td><code>0.05 kg/min</code></td></tr>
+      <tr><td>Raptor</td><td>1 kN</td><td><code>+4 kN</code></td><td><code>+8 kN</code></td><td><code>1950 kN</code> (Hopper/Tank) · <code>2350 kN</code> (Nose/Stage)</td></tr>
+      <tr><td>Landing / Structure</td><td>0.1 m/s</td><td><code>+0.1 m/s</code></td><td><code>+0.2 m/s</code></td><td><code>5.5 m/s</code></td></tr>
+      <tr><td>Header tank (nose)</td><td>0.1 bar</td><td><code>+0.1 bar</code></td><td><code>+0.2 bar</code></td><td><code>5.5 bar</code></td></tr>
+      <tr><td>Relight (nose)</td><td>0.05 s</td><td><code>&minus;0.05 s</code></td><td><code>&minus;0.10 s</code></td><td><code>0.30 s</code></td></tr>
+    </tbody>
+  </table>
+  <p><strong>Simulated progression walk (verified):</strong></p>
+  <table>
+    <thead>
+      <tr><th>Program stage</th><th>Card (Tank / Leak / Raptor / Land)</th><th>Data</th><th>Target height</th><th>Combined odds</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>SN1 fresh out of Starfactory</td><td>5.8 / 0.95 / 1510 / 1.8</td><td>0</td><td>25 m</td><td><strong>69%</strong></td></tr>
+      <tr><td>After soft 25 m hop</td><td>5.9 / 0.90 / 1520 / 1.9</td><td>6&ndash;10</td><td>25 m / 50 m</td><td><strong>77%</strong> (25 m) &rarr; <strong>30%</strong> (50 m)</td></tr>
+      <tr><td>After 1st 50 m failure</td><td>6.0 / 0.80 / 1535 / 2.0</td><td>12&ndash;20</td><td>50 m</td><td><strong>55%</strong></td></tr>
+      <tr><td>After 2nd 50 m failure + Raptor 1.1</td><td>6.1 / 0.70 / 1565 / 2.1</td><td>18&ndash;32</td><td>50 m</td><td><strong>74%</strong></td></tr>
+      <tr><td>Tank unlock + pad tests</td><td>6.5 / 0.55 / 1570 / 2.4</td><td>25&ndash;40</td><td>150 m</td><td><strong>42%</strong></td></tr>
+      <tr><td>After 1&ndash;2 Tank iterations + Raptor 1.2</td><td>6.8 / 0.45 / 1595 / 2.7</td><td>38&ndash;52</td><td>150 m</td><td><strong>80%</strong></td></tr>
+      <tr><td>Continued open-ended growth</td><td>7.1 / 0.35 / 1620 / 3.0</td><td>48&ndash;60</td><td>150 m / 10 km core 4</td><td><strong>96%</strong> (150 m) &rarr; <strong>71%</strong> (10 km core 4)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.2 Visual Mock: Redesigned Inspectors, Land Hotkeys, and Funding Toast</h3>
+  <div class="mock">
+    <div class="mk-top">
+      <span><strong>In-Game Layout Preview</strong> · 1280&times;800</span>
+      <span><span class="mk-kbd">1</span>Factory <span class="mk-kbd">2</span>Mid Bay <span class="mk-kbd">3</span>High Bay <span class="mk-kbd">4</span>Mega Bay <span class="mk-kbd">5</span>Pad · <span class="mk-kbd">P</span>Planner <span class="mk-kbd">F</span>Fleet <span class="mk-kbd">G</span>Goals</span>
+    </div>
+    <div class="mk-grid3">
+      <!-- Land column -->
+      <div class="mk-box">
+        <div style="color:#c4a15a;border-bottom:1px solid #333;padding-bottom:3px;margin-bottom:6px;font-weight:650">Land · Hotkey badges</div>
+        <div class="mk-btn"><span class="mk-kbd">1</span><strong>Starfactory</strong><div style="color:#9a9a9a;font-size:10px">Builds an SN</div></div>
+        <div class="mk-btn"><span class="mk-kbd">2</span><strong>Mid Bay</strong><div style="color:#9a9a9a;font-size:10px">1 of 2 slots used</div></div>
+        <div class="mk-btn" style="border-color:#e10600;box-shadow:inset 3px 0 #e10600"><span class="mk-kbd">5</span><strong>Orbital Pad</strong><div style="color:#9a9a9a;font-size:10px">Pad level 1</div></div>
+        <div style="color:#888;font-size:10px;margin-top:8px">Unowned plots show no key badge until built.</div>
+      </div>
+
+      <!-- Canvas Toast + Starfactory -->
+      <div>
+        <div class="mk-toast">
+          <div>
+            <div style="color:#f5edd8;font-weight:650">Milestone: Soft 150 m tank landing</div>
+            <small>Cadence bonus 100% · Monthly budget base raised to 50</small>
+          </div>
+          <b>+125 money</b>
+        </div>
+        <div class="mk-toast" style="border-color:#c4a15a;border-left-color:#c4a15a;background:rgba(26,21,11,.96)">
+          <div>
+            <div style="color:#f5edd8;font-weight:650">Goal complete: Land a 150 m hop</div>
+            <small>Cadence bonus 100% · Click to dismiss</small>
+          </div>
+          <b style="color:#e8c56a">+60 money</b>
+        </div>
+
+        <div class="mk-box" style="margin-top:10px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><strong>Starfactory</strong><span style="color:#9a9a9a;font-size:10px">Holding 0 of 1 · Wiki</span></div>
+          <div class="mk-tabs">
+            <div class="mk-tab on">Build</div>
+            <div class="mk-tab">R&amp;D <span class="mk-tag warn">1 ready</span></div>
+          </div>
+          <table class="mk-tbl">
+            <thead><tr><th>System</th><th>Card</th><th>Spread</th><th>Data</th></tr></thead>
+            <tbody>
+              <tr><td>Tank</td><td><b>6.8 bar</b></td><td>&plusmn;0.5</td><td>48</td></tr>
+              <tr><td>Plumbing</td><td><b>0.40 kg/m</b></td><td>&plusmn;0.35</td><td>22</td></tr>
+              <tr><td>Raptor</td><td><b>1595 kN</b></td><td>&plusmn;34</td><td>40</td></tr>
+              <tr><td>Landing</td><td><b>2.7 m/s</b></td><td>&plusmn;0.6</td><td>28</td></tr>
+            </tbody>
+          </table>
+          <div style="color:#c4a15a;font-size:10px;margin:4px 0">Next: Tank SN (150 m) · Pad L2 warning shows here before Nose/Booster if Pad is L1.</div>
+          <div class="mk-btn build">Build SN7 · 28 steel<div style="color:#a9c4e0;font-size:10px">6 to 8 days (was 8 to 12). Tank shape.</div></div>
+        </div>
+      </div>
+
+      <!-- Orbital Pad -->
+      <div class="mk-box">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><strong>Orbital Pad</strong><span style="color:#9a9a9a;font-size:10px">Level 1 · Wiki</span></div>
+        <div class="mk-tabs">
+          <div class="mk-tab on">Ops</div>
+          <div class="mk-tab">Upgrades <span class="mk-tag warn">L2</span></div>
+        </div>
+        <div class="mk-kv">
+          <div class="mk-cell"><span>Limits</span><b>2000 kN · 20 kn</b></div>
+          <div class="mk-cell"><span>Cadence</span><b style="color:#3dd68c">100% (3 d)</b></div>
+          <div class="mk-cell"><span>Ground CH4 / LOX</span><b>4029 / 14502</b></div>
+          <div class="mk-cell"><span>Aboard</span><b>0 / 0 kg</b></div>
+        </div>
+        <div class="mk-btn" style="border-color:#666"><strong>SN6</strong> <span class="mk-tag">Tank</span> <span style="float:right;color:#c4a15a">Ready</span><div style="color:#9a9a9a;font-size:10px">50 m permit · 150 m opens after soft 50 m hop</div></div>
+        <div class="mk-btn fire">GO call · 50 m (78%)<div style="color:#e6b89c;font-size:10px">982 kg CH4 · 3535 kg LOX · 36 s burn</div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+          <div class="mk-btn" style="opacity:.45">Load CH4<div style="font-size:10px;color:#888">Full</div></div>
+          <div class="mk-btn" style="opacity:.45">Load LOX<div style="font-size:10px;color:#888">Full</div></div>
+        </div>
+        <div class="mk-btn">Return to Mid Bay · Open SN6</div>
+      </div>
+    </div>
+    <p class="mk-cap">Dropped from Orbital Pad Ops: <code>Fires, last 30 days</code> (already in the top bar), <code>Last fire</code>, idle tank-cap lines, and the duplicate <code>Flight planner</code> button (top-left range header opens Planner directly, or press <code>P</code>).</p>
+  </div>
+
+  <h3>4.3 UX Guardrails &amp; Economy Polish</h3>
+  <ul>
+    <li><strong>Pad L1 warning before Nose or Super Heavy:</strong> When <code>nextShape()</code> is <code>nose</code>, <code>ship</code>, or <code>booster</code> and <code>Orbital Pad</code> is still level 1 (2000 kN limit), Starfactory's <code>Build</code> tab shows an amber guardrail callout: <em>"Orbital Pad is level 1 (2000 kN). Multi-engine static fires need Pad level 2 (2600 kN, 40 steel, 3 days)."</em> It warns without hard-locking, so players can still build in parallel while upgrading the pad.</li>
+    <li><strong>Post-150 m cash-crunch smoothing (Easy / Medium / Hard):</strong> Landing 150 m unlocks High Bay (60 steel), Pad L2 (40 steel if not built yet), Tank L2 (48 steel), and Nose SNs (40 steel each) all at once. Adjustments locked for playtest verification:
+      <ul>
+        <li>Raise <code>MILESTONES.m150.grant</code> from <code>100</code> to <code>140</code> (Easy <code>175</code>, Medium <code>140</code>, Hard <code>105</code>) so a player who needed 2&ndash;3 extra 50 m / 150 m iterations under the new escalating gates can still buy High Bay + Pad L2 cleanly without stalling in overhead wait loops.</li>
+        <li>Raise <code>GOAL_PAY.hop_50</code> from <code>40</code> to <code>60</code> to reward clearing the newly meaningful 50 m gate step.</li>
+        <li>Keep <code>Medium</code> starting budget at <code>350</code>, <code>Easy</code> at <code>450</code>, <code>Hard</code> at <code>250</code>, and daily overhead unchanged so Hard stays genuinely tight.</li>
+      </ul>
+    </li>
+    <li><strong>Program Hub &rarr; Goals payout badges:</strong> Every row in Goals displays its base payout (for example <code>+60m</code>), and completed rows show the exact green badge of what it paid (or base amount for legacy saves).</li>
+  </ul>
+
+  <h2>5. Save v2 Compatibility &amp; Test Hooks</h2>
+  <ul>
+    <li><strong>100% additive Save v2:</strong> Existing <code>0.26.0-orbit</code> saves load with zero migration errors. Two optional UI-only fields (<code>factoryTab: "build"|"rd"</code>, <code>padTab: "ops"|"upgrades"</code>) default cleanly to <code>"build"</code> and <code>"ops"</code>.</li>
+    <li><strong>Day 96 save recovery:</strong> Because Tank SNs allow <code>[50, 150]</code> when <code>G.permit &lt; 150</code>, Tiago's Day 96 save with <code>SN5</code> and <code>SN6</code> on the pad is playable immediately on load.</li>
+    <li><strong>Test hooks (<code>__sb</code>):</strong> Add <code>__sb.setTab(building, tab)</code>, <code>__sb.toasts()</code>, and keep existing <code>__sb.hopChance()</code> / <code>__sb.orbitChance()</code> intact for automated verification.</li>
+  </ul>
+
+  <h2>6. Deferred to Phase 1 (<code>1.5.0-components</code>)</h2>
+  <p>Tiago's vision for manufacturing individual rocket components (rings, domes, plumbing manifolds, and serialized Raptors) and assembling them in the bays, including material/part revisions where a newer SN can regress on one system after a design swap or bolt on an older spare part when cash is tight, is logged into <code>wiki/roadmap.html</code> as Phase 1 row <code>1.5.0-components</code> (plus a full Backlog note). Once boosters and ships return intact from orbit in Phase 1, swapping serialized engines and refurbished barrels between SNs becomes the core loop.</p>
+
+  <h2>7. Browser Test Checklist for Tiago</h2>
+  <ol>
+    <li><strong>Day 96 save unstick:</strong> Load the Day 96 save with <code>SN6</code> (Tank SN) on the pad at <code>Permit: 50 m</code>; confirm <code>50 m</code> is selectable and flies cleanly, opening the 150 m permit.</li>
+    <li><strong>Escalating curve &amp; open-ended learning:</strong> Start a fresh game; verify SN1 shows ~65&ndash;75% at 25 m, drops to ~25&ndash;35% when 50 m opens, climbs after failures/Raptor 1.1, and continues improving past target on later SNs (never freezing at <code>every part the same</code>).</li>
+    <li><strong>Funding callouts:</strong> Complete a goal and a milestone; verify the named log entry, the non-blocking top-center canvas toast (auto-fade + click dismiss), and the payout badge in Program Hub &rarr; Goals.</li>
+    <li><strong>Hotkeys:</strong> Press <code>1</code>&ndash;<code>5</code> to jump between owned buildings, <code>P</code> / <code>F</code> / <code>G</code> for Planner / Fleet / Goals, and confirm typing in Logs search never triggers building switches.</li>
+    <li><strong>Redesigned right column:</strong> Check Starfactory (<code>Build | R&amp;D</code>) and Orbital Pad (<code>Ops | Upgrades</code>) at 1280&times;800; verify zero vertical crowding, upgrade badge alerts, and the Pad L1 warning before building Nose or Super Heavy.</li>
+  </ol>
+
+  <h2>8. Review Findings</h2>
+  <h3>Critic design review (against frozen <code>0.26.0-orbit</code> <code>index.html</code>, 2026-12-17)</h3>
+  <ol>
+    <li><strong>Blocker &mdash; Nose SN Pad L2 thrust ceiling (<code>mountLoadKn</code>):</strong> Multiplying average Nose thrust by <code>1.5</code> against <code>PAD_THRUST_L2</code> (2600 kN) capped per-engine thrust at 1733 kN, risking a 0% odds softlock after Raptor upgrades plus open-ended learning. Locked: cap Nose throttled hold-down at <code>Math.min(2400, Math.round(avg * 1.5))</code> (matching Ship/Booster while still exceeding Pad L1's 2000 kN), and cap Hopper/Tank open-ended thrust at <code>1950 kN</code>.</li>
+    <li><strong>Blocker &mdash; Hardcoded <code>1555</code> &amp; mass-computed <code>hopFloorKn()</code>:</strong> Locked explicit <code>floor</code> values on <code>HOP_PROFILE</code> (<code>1487 / 1525 / 1565 / 1590 kN</code>) and wired both <code>sfBarKn()</code> and <code>gateFor()</code> to <code>hopLoad(10000).floor</code>.</li>
+    <li><strong>Blocker &mdash; Day 96 <code>hop_tank</code> premature payout:</strong> A Tank SN flying 50 m (to unlock the 150 m permit) followed by one 150 m hop would hit <code>v.hops &gt;= 2</code>. Locked: track <code>v.hops150</code> (incremented only on 150 m soft landings) and gate <code>hop_tank</code> and its cadence goal on <code>v.hops150</code>.</li>
+    <li><strong>High &mdash; Named logs, Company Milestones, and earned payouts:</strong> Wired <code>fundGoal()</code> to look up labels from <code>GOAL_ITEMS</code>, persisted <code>goalPaid</code> and <code>milestonePaid</code> in Save v2, and added a Company Milestones strip to Program Hub &rarr; Goals.</li>
+    <li><strong>High &mdash; Leftover <code>G.permit &lt; 50</code> checks:</strong> Updated <code>missingFor()</code>, <code>factoryProgressHtml()</code>, <code>factoryCardHtml()</code>, and <code>buildRunReport()</code> to <code>G.permit &lt; 150</code>.</li>
+    <li><strong>High &mdash; Hotkey modifier guard:</strong> Guarded <code>1</code>&ndash;<code>5</code>, <code>P</code>, <code>F</code>, and <code>G</code> with <code>!ev.ctrlKey &amp;&amp; !ev.metaKey &amp;&amp; !ev.altKey</code> plus input and blocking-dialog checks so browser shortcuts (<code>Ctrl/Cmd+F</code>, <code>Ctrl/Cmd+P</code>) remain intact.</li>
+    <li><strong>Medium &mdash; Suppress Pad Ops footer on Upgrades tab:</strong> Suppressed <code>#insp-acts</code> Ops buttons when viewing Pad <code>Upgrades</code> or Starfactory <code>R&amp;D</code>.</li>
+  </ol>
+  <h3>Critic build review (2026-12-17)</h3>
+  <ol>
+    <li><strong>Pass 1 (3 fixes):</strong> Wrapped Orbital Pad <code>Upgrades</code> content in <code>&lt;div class="upg"&gt;</code> for <code>.upg .u</code>/<code>.u-btn</code> styling; added active R&amp;D job progress bar at the top of Starfactory's <code>R&amp;D</code> tab; synced the remaining in-game Wiki thrust string (<code>1487 / 1525 / 1565 kN</code>).</li>
+    <li><strong>Pass 2 &mdash; <code>logCategory()</code> Economy routing:</strong> Matched <code>Goal complete:</code> and <code>Milestone funding:</code> prefixes first so payouts land in <code>Logs &rarr; Economy</code> instead of getting swallowed by domain keywords.</li>
+    <li><strong>Pass 2 &mdash; Raptor Program physical bounds:</strong> Clamped <code>raptor_rev</code> thrust increments in <code>finishFactoryJob()</code> and <code>ensureNoseCard()</code> to <code>sysBound()</code> (<code>1950 kN</code> Hopper/Tank, <code>2350 kN</code> Nose/Stage) and <code>relight</code> to <code>SYS.relight.bound</code> (<code>0.30 s</code>).</li>
+    <li><strong>Pass 2 &mdash; Day-96 Tank SN tanking gate:</strong> Aligned <code>padTestChance()</code> tanking leak gate for Tank SNs at <code>permit &lt; 150</code> with <code>sfBarKn()</code> (<code>50 m</code> gate <code>0.80 kg/min</code>).</li>
+    <li><strong>Pass 2 &mdash; Pad Upgrades badge, Toast collision, &amp; Live Rocket Window hotkeys:</strong> Gated Pad structure badges on <code>padEmptyForWork() &amp;&amp; !padWorkOn(G.day)</code> and tank badges on <code>!fluidsMoving()</code>; offset <code>#fund-toasts</code> to <code>top: 68px</code> under <code>#map-wrap.hop-on</code> so it clears <code>#hop-count</code>; guarded <code>1</code>&ndash;<code>5</code>/<code>P</code>/<code>F</code>/<code>G</code> with <code>G.rocketSheet == null</code>; reset Inspector <code>scrollTop</code> on tab switches; removed dead <code>#btn-plan-pad</code> listener and stale <code>0.26.0-orbit</code> Wiki phrasing.</li>
+  </ol>
+
+  <p class="chg"><b>Changes</b><br>Changed 2026-12-17 by Gemini 4 Neon (Web): 0.26.1-polish shipped and frozen after Tiago sign-off; page marked Shipped.<br>Changed 2026-12-17 by Gemini 4 Neon (Web): completed Critic build review Pass 2 (6 fixes + 3 cleanups applied and verified across 13,447 script lines); awaiting Tiago browser playtest.<br>Changed 2026-12-17 by Gemini (Neon) (Web): locked all 7 Critic design review findings into §4.1 and §8, built <code>0.26.1-polish</code> into <code>index.html</code>, and completed Critic build review (3 fixes applied); awaiting Tiago browser playtest.<br>Changed 2026-12-17 by Gemini (Neon) (Web): initial design draft for <code>0.26.1-polish</code> from Tiago's <code>0.26.0-orbit</code> playtest (Day 96 Run Report): Tank/50 m permit softlock fix, open-ended learning and escalating milestone gates, funding toasts and named logs, building hotkeys <code>1</code>&ndash;<code>5</code>, Starfactory (<code>Build | R&amp;D</code>) and Orbital Pad (<code>Ops | Upgrades</code>) right-column redesign, Pad L1 guardrail, and post-150 m economy pass; deferred component assembly and part revisions to Phase 1 (<code>1.5.0-components</code>).</p>
+</div>
+</body>
+</html>
