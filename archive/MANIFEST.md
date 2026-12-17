@@ -40,3 +40,4 @@
 | index-0.24.1-turn-based-economy.html | 0.24.1-turn-based-economy | Playable site before Starfactory compares the new SN with the last one, and the rocket window shows Base, Current, and Wear. |
 | index-0.24.2-serial-comparison-and-wear.html | 0.24.2-serial-comparison-and-wear | Playable site before the tower, stacking, and the full-stack wet dress rehearsal. |
 | index-0.25.0-stack.html | 0.25.0-stack | Playable site before the active-job clock, concurrent Active Queue, site construction and rollout days, weather fronts, cadence bonus, and animation skips. |
+| index-0.25.1-pacing.html | 0.25.1-pacing | Playable site before Defect Check vs Rework, costly steel+money repairs, 3-tone Condition bars, Starfactory Raptor Program (1.0–2.0), wider residual build spreads, and the Logs & Run Export modal. |

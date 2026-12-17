@@ -11,9 +11,9 @@ Open `index.html` in any modern browser. There is no build step and no external 
 Buy steel and land plots on the left panel, build a prototype at Starfactory, roll it to Mid Bay, and move it out to the Orbital Pad. On the pad, you run a cryo proof, a tanking test, and a static fire before attempting a hop.
 
 Each serial number (SN) tracks four hardware ratings in real units:
-- **Tank:** burst pressure in bar (5.5 bar gate for hoppers, 6.5 bar for tank SNs).
+- **Tank:** burst pressure in bar (5.5 bar target for hoppers, 6.5 bar for tank SNs).
 - **Plumbing:** methane leak rate in kg/min (lower is better).
-- **Raptor:** sea-level thrust in kN, plus 180 seconds of engine life.
+- **Raptor:** sea-level thrust in kN, plus 180 to 240 seconds of engine life through the Starfactory Raptor Program.
 - **Landing:** maximum touchdown speed the legs can survive in m/s.
 
 Damage from hard landings or missed fires can be repaired in Mid Bay, while fatigue stays for the life of the vehicle. Every test teaches the Starfactory card so the next SN leaves the hall stronger. Hoppers fly 25 m and 50 m hops. Once the 50 m permit is open and the factory card clears all four targets, Starfactory builds the full-width tank shape for 150 m hops. A soft 150 m tank landing unlocks High Bay and the 3-Raptor 10 km nose prototype, adding flight-only header-tank pressure and 2-of-3 Raptor relight ratings. The same landing opens Mega Bay and the Super Heavy Booster (33 Raptors) line, which shares Starfactory's one build slot with the nose line. Landing a 10 km nose prototype softly adds the full-scale Ship (6 Raptors) line. Both stages qualify through progressive static fires, and the booster's 14- and 33-engine fires need the launch mount (Orbital Pad level 3). Every repeated build, bay check, and long repair gets faster as the program earns Experience.
@@ -22,7 +22,9 @@ Goals, Wiki, and Fleet are always one click away. The Wiki reads live numbers st
 
 ## Status
 
-**Live release:** `0.25.1-pacing` (next up: `0.25.2-hardware`, `0.25.3-program-ui`, then `0.26.0-suborbital`).
+**Live release:** `0.25.2-hardware` (next up: `0.25.3-program-ui`, then `0.26.0-suborbital`).
+
+- **Defect Check & Rework, costly repairs, Condition bars, Raptor Program, and Run Export (`0.25.2-hardware`):** Replaced hidden Shop Refurb with a clear Check → Defect / Low margin → Rework flow (separate Rework and Repair buttons), dropped the word "gate" from player-facing UI and Wiki, added proportional steel + money costs to all post-test damage repairs, replaced the blank Health bar with a 3-tone Condition bar (green usable, red repairable, amber permanent fatigue, starting at 100%), moved Raptor upgrades into a 4-step Starfactory Raptor Program (`1.0 → 1.1 → 1.2 → 2.0`, 180–240 s life), widened factory manufacturing spreads with mature residual floors and clamped Check 1/2 bands so QA checks matter on high-stakes vehicles and contracts, fixed strong SNs teaching unfinished factory cards, and added a lean Logs & Run Export modal (reconciled Cash Ledger, dated run log, Copy report / Download `.txt`, plus Copy run report on Out of money).
 
 - **Active-job clock, yard timers, weather fronts, cadence bonus, and animation skips (`0.25.1-pacing`):** Days auto-advance whenever jobs are active (`1.2 s/day`) and auto-pause on finished events or open modals. Five concurrent tracks (Starfactory, Site Crew, Bays, Transporter, Orbital Pad) run in parallel in a clickable Active Queue. Plots, bay slots, tank upgrades, and Pad L2 take Site Crew days; rollouts take 1–2 days; seeded Gulf weather fronts replace the 10-day cycle; flight and milestone payouts add a 60% floor + 40% decaying cadence bonus; all animations support one-click Skip animation (`Space`) or `Anim: 1x / 3x / Off`, bay jobs started inside the Rocket Window tick live, and the top bar groups time controls on the right with Flight Planner on the Orbital Pad and top-left Range readout.
 
@@ -55,7 +57,7 @@ The full version table lives in [`wiki/roadmap.html`](wiki/roadmap.html).
 3. **Branch choice (any order):** Starlink satellites, the Moon and Mars (starting with an orbital depot), or the Falcon story at its real sites (California, Kwajalein, Cape Canaveral, Vandenberg, and 39A).
 4. **Later chapters:** Compute, yard expansion, longer flights, artwork and sound, and a multi-site fleet desk.
 
-**Next:** `0.25.2-hardware` → `0.25.3-program-ui` → `0.26.0-suborbital`.
+**Next:** `0.25.3-program-ui` → `0.26.0-suborbital` → `0.27.0-orbit`.
 
 **Future feature:** more difficulty dials beyond the starting budget, set by the mode one at a time: daily overhead, interest and the debt limit, weather and forecast error, part build spread, failure risk, and Experience gain.
 
