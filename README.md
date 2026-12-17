@@ -22,7 +22,9 @@ Goals, Wiki, and Fleet are always one click away. The Wiki reads live numbers st
 
 ## Status
 
-**Live release:** `0.25.3-program-ui` (next up: `0.26.0-suborbital`, then `0.27.0-orbit`).
+**Live release:** `0.26.0-orbit` (next up: `0.26.1-polish` to balance and freeze Phase 0).
+
+- **Full-stack launch to orbit, Water Deluge, Hot-Staging Ring, and Phase 0 Complete (`0.26.0-orbit`):** Completes the Phase 0 R&D-to-orbit arc. Adds the **Water Deluge** steel plate and pumps on the Orbital Pad (`70 steel`, `5 days`, empty pad, `+0/day` upkeep, `40 money` goal; launching Flight 1 without it adds a surfaced `−0.25` Liftoff reliability penalty, tears up the launch mount for 6 visible repair days, and locks further full-stack launches until built) and the **Hot-Staging Ring** in Starfactory (`40 steel`, `3 days`, `30 money` goal; raises stage separation from a `45%` mechanical baseline to an S-curve with `+0.35` ring bonus). Adds a 7-day waiting-stack readiness window after WDR (`Ready · N d left`, re-qualified by a 1-day partial fill with zero extra data), a 5-phase **Full-Stack Flight Watch** (`T-10` → `Liftoff` → `Max-Q` → `Hot-Stage` → `Orbit`, with one-click `Space` skip, honest zero-leak odds intervals, and 5-day stand-down on loss), **Orbit Cards** and `Orbited` Past SN tracking in the Program Hub, and the celebratory **Phase 0 Complete** summary screen (`200 money` cadence-scaled goal, Run Report export, and Keep Playing).
 
 - **Compact Rocket Window & unified Program Hub (`0.25.3-program-ui`):** Redesigned the Rocket Window into a `940 px` Blueprint Cockpit (left cutaway/specs/Retire-Burst rail beside a 5-column Parts Matrix with en-dash spans, inline cost tags, zero sub-row bloat, and no Refurb bait on healthy >50%-life Raptors) so 9-row 3-Raptor nose SNs fit `1280×800` cleanly. Consolidated Fleet, Goals, Experience, and Logs into one fixed-frame 5-tab **Program Hub** (`Fleet · Progression · Goals · Experience · Logs`) with an honest, zero-leak inline SVG **SN-to-SN Progression Graph**, visual Cash Ledger spend bar, category filters, and live search. Non-stage `Test to burst` now awards `+8` tank manufacturing data.
 
@@ -54,12 +56,12 @@ Goals, Wiki, and Fleet are always one click away. The Wiki reads live numbers st
 
 The full version table lives in [`wiki/roadmap.html`](wiki/roadmap.html).
 
-1. **Phase 0 (Starbase):** Starship development in Texas up to orbit: Raptor and methane, pad tests, four measurable systems, low hops, the tank hop, the shop and hop chance, the 10 km nose prototype, separate ship and booster stages, full stack, suborbital flight, and orbit.
+1. **Phase 0 (Starbase):** Starship development in Texas up to orbit: Raptor and methane, pad tests, four measurable systems, low hops, the tank hop, the shop and hop chance, the 10 km nose prototype, separate ship and booster stages, full stack, Water Deluge, Hot-Staging Ring, and orbital flight.
 2. **Phase 1 (Recovery and catch):** Bring the booster back, catch it with the tower, inspect and refurbish it, and raise the factory rate.
 3. **Branch choice (any order):** Starlink satellites, the Moon and Mars (starting with an orbital depot), or the Falcon story at its real sites (California, Kwajalein, Cape Canaveral, Vandenberg, and 39A).
 4. **Later chapters:** Compute, yard expansion, longer flights, artwork and sound, and a multi-site fleet desk.
 
-**Next:** `0.26.0-suborbital` → `0.27.0-orbit` → `0.28.0-tracking`.
+**Next:** `0.26.1-polish` (Phase 0 balance & freeze) → Phase 1 (`1.0.0-recovery`, `1.1.0-catch`).
 
 **Future feature:** more difficulty dials beyond the starting budget, set by the mode one at a time: daily overhead, interest and the debt limit, weather and forecast error, part build spread, failure risk, and Experience gain.
 

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0.26.0-orbit · design — starbase-builder</title>
+  <style>
+    :root{--bg:#1c2118;--panel:#2a2218;--panel2:#221c14;--border:#5a4830;--text:#e8d9b0;--muted:#a89878;--accent:#d4a84b;--link:#e8c56a;--code:#c4e08a}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.55}
+    .wrap{max-width:1100px;margin:0 auto;padding:1.25rem 1.25rem 2.25rem}
+    header{background:linear-gradient(180deg,#2a2218,#1c2118);border:1px solid var(--border);border-radius:.85rem;padding:1.1rem 1.25rem;margin-bottom:1rem}
+    h1{margin:.3rem 0 .4rem;font-size:1.55rem;color:#f5edd8}
+    h2{font-size:1.12rem;color:#f5edd8;margin:1.8rem 0 .6rem;padding-bottom:.35rem;border-bottom:1px solid var(--border)}
+    h3{font-size:.95rem;color:var(--accent);margin:1rem 0 .3rem}
+    p,li{font-size:.9rem}a{color:var(--link)}code{font-family:ui-monospace,Menlo,monospace;color:var(--code);font-size:.86em}strong{color:#f5edd8}
+    .tags{display:flex;flex-wrap:wrap;gap:.35rem}
+    .tag{font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid #6a5638;background:#3a2e20;color:#e8c56a}
+    .tag.blue{background:#1e2a33;border-color:#3d5a70;color:#a9d0ef}.tag.muted{background:#1e1a14;color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.5rem 0 .9rem}
+    th,td{border:1px solid var(--border);padding:.38rem .5rem;text-align:left;vertical-align:top}
+    th{background:var(--panel2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em}td{background:rgba(42,34,24,.45)}
+    .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.7rem;margin:.5rem 0}
+    .opt{background:var(--panel);border:1px solid var(--border);border-radius:.6rem;padding:.75rem .9rem}
+    .opt.pick{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+    .opt h3{margin-top:0}.opt .why{color:var(--muted);font-size:.8rem}
+    .note{background:var(--panel2);border-left:4px solid var(--accent);padding:.55rem .8rem;border-radius:.35rem;margin:.6rem 0}
+    .chg{color:var(--muted);font-size:12px;margin-top:2rem;border-top:1px solid var(--border);padding-top:.6rem}
+    .chg b{color:var(--accent)}
+
+    /* In-game UI mocks */
+    .mock{background:#0a0a0a;border:1px solid #3a3a3a;color:#f2f2f2;padding:14px 16px;margin:12px 0;font-size:12px;line-height:1.35;font-family:ui-monospace,Menlo,monospace}
+    .mk-top{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid #333;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+    .mk-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+    .mk-box{background:#101010;border:1px solid #2e2e2e;padding:10px 12px}
+    .mk-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1e1e1e;font-size:11px;color:#c8c8c8}
+    .mk-row b{color:#f2f2f2}
+    .mk-btn{display:inline-block;border:1px solid #888;background:#111;color:#f2f2f2;padding:4px 9px;font-size:11px;text-align:center}
+    .mk-btn.fire{border-color:#e07030;background:#1a100a;color:#ffd8be;font-weight:650}
+    .mk-btn.gold{border-color:#c4a15a;background:#1a150b;color:#f2e2b8;font-weight:650}
+    .mk-tag{display:inline-block;font-size:10px;padding:0 5px;border:1px solid #555;color:#c8c8c8;margin-left:4px}
+    .mk-tag.good{border-color:#2b6447;background:#0e1d14;color:#3dd68c}
+    .mk-tag.warn{border-color:#c4a15a;background:#1a150b;color:#f2e2b8}
+    .mk-tag.bad{border-color:#e10600;background:#220c0c;color:#ff9e99}
+    .mk-cap{color:#888;font-size:11px;margin:8px 0 0;font-family:system-ui,sans-serif}
+    .mk-win{background:linear-gradient(180deg,#121a14,#0a0a0a);border:1px solid #3dd68c;padding:16px 18px;max-width:560px;margin:0 auto}
+    .mk-win-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+    .mk-stat{background:#0e0e0e;border:1px solid #2b2b2b;padding:8px 10px}
+    .mk-stat b{display:block;font-size:18px;color:#c4a15a}
+    .mk-stat span{font-size:10px;color:#9a9a9a}
+    @media (max-width:740px){.mk-grid{grid-template-columns:1fr}.mk-win-grid{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="tags">
+      <span class="tag">Shipped · 2026-12-17</span>
+      <span class="tag blue">Target: 0.26.0-orbit</span>
+      <span class="tag muted">After 0.25.3-program-ui</span>
+      <span class="tag muted">Before 0.26.1-polish</span>
+      <span class="tag muted">2026-12-17</span>
+    </div>
+    <h1>Full-stack launch to orbit, Water Deluge, Hot-Staging Ring, and Phase 0 Complete</h1>
+    <p>The climax of Phase 0. Merges the planned suborbital and orbital rows into one cohesive full-stack launch arc: build the <strong>Water Deluge</strong> steel plate and pumps (or learn why you need them on Flight 1), install the <strong>Hot-Staging Ring</strong> so Super Heavy and Ship separate cleanly in flight, watch the <strong>33-Raptor full-stack ascent to orbit</strong> with honest S-curve odds and a 5-day stand-down on a lost stack, record your <strong>Orbit Card</strong>, and celebrate on the <strong>Phase 0 Complete</strong> summary screen.</p>
+    <p>Flow: Design → Critic design review → Build → Critic build review → Tiago playtest → Freeze. Shipped and frozen on <code>2026-12-17</code>; previous release archived as <code>archive/index-0.25.3-program-ui.html</code>.</p>
+  </header>
+
+  <h2>1. Scope</h2>
+  <table>
+    <tr><th>In scope (0.26.0-orbit)</th><th>Out of scope (later rows)</th></tr>
+    <tr><td>
+      <ul>
+        <li><strong>Water Deluge plate &amp; pumps:</strong> Orbital Pad upgrade (<code>70 steel</code>, <code>5 days</code>, empty pad, <code>+0/day</code> upkeep, <code>40 money</code> goal). Launching a full stack without it still flies, but 33 Raptors tear up the launch mount and close the pad for <code>6</code> visible repair days until repaired and the deluge is built.</li>
+        <li><strong>Hot-Staging Ring:</strong> Starfactory program upgrade (<code>40 steel</code>, <code>3 days</code>, unlocked once Tower is up or after a first full-stack launch). Raises stage separation odds from a risky baseline (<code>~45%</code>) to a reliable hot-staging curve (<code>~90%+</code>); a short ring fails separation and the debrief names it.</li>
+        <li><strong>Full-stack Launch to Orbit:</strong> Enabled on a stacked, <code>Ready for flight</code> vehicle via the Flight Planner and manual GO/Scrub call (reusing exact wind forecast error bands and T-0 scrub rules). Full 5-phase ascent watch: <code>T-10 Count → 33-Raptor Liftoff &amp; Climb → Max-Q → Hot-Staging Separation → Ship Burn to Orbit</code>.</li>
+        <li><strong>Honest S-curve odds &amp; loss consequences:</strong> Zero-leak interval preview (<code>XX–YY%</code>) before commit. Lost stack destroys both stages, triggers a <code>5-day</code> range stand-down, writes <code>+12</code> manufacturing data on the culprit system and <code>+6</code> on others, and teaches both stage cards forward.</li>
+        <li><strong>Waiting-stack readiness rule (backlog item):</strong> A stack sitting <code>Ready for flight</code> loses readiness after <code>7 days</code> on the pad and requires a fresh partial fill (<code>12 money</code>, <code>1 day</code>) to re-qualify.</li>
+        <li><strong>Orbit Record &amp; Phase 0 Complete modal:</strong> Reaching orbit pays the <code>Reach orbit</code> goal (<code>200 money</code>), records an <strong>Orbit Card</strong> (day, stack names, payload reserve in tonnes, flight number) in Program Hub → Progression/Records, and opens the celebratory <strong>Phase 0 Complete</strong> summary screen (run stats, Copy Run Report, Start New Game, or Keep Playing).</li>
+        <li><strong>Run Report &amp; Save v2:</strong> Additive Save v2 fields + updated <code>buildRunReport()</code> and <code>window.__sb</code> test hooks.</li>
+      </ul>
+    </td><td>
+      <ul>
+        <li>Economy rebalancing across Easy / Medium / Hard &amp; post-150 m UX guardrails → <code>0.26.1-polish</code></li>
+        <li>Paying contracts &amp; booster recovery/catch → Phase 1 (<code>1.0.0-recovery</code>, <code>1.1.0-catch</code>)</li>
+        <li>Multi-rocket live tracking boxes → Phase 1 / Phase 9</li>
+        <li>Building sprites, sound, and final animation pass → Phase 8</li>
+      </ul>
+    </td></tr>
+  </table>
+
+  <h2>2. Why merge suborbital and orbit into 0.26.0-orbit</h2>
+  <ul>
+    <li><strong>One unforgettable climax:</strong> In a 60–90 minute Phase 0 session, reaching the Tower and WDR already takes ~125–150 game days. Splitting suborbital and orbit into two separate build-test-stack cycles would add ~30 minutes of repetitive pad ops without new core mechanics.</li>
+    <li><strong>Real SpaceX drama, honest player agency:</strong> Players can choose to rush Flight 1 right after WDR (risking mount concrete damage without the Water Deluge and a ~45% separation check without the Hot-Staging Ring, just like IFT-1 on 20 April 2023) or invest <code>110 steel</code> and <code>8 days</code> up front to fly Flight 1 fully equipped and shoot straight for orbit.</li>
+    <li><strong>Clean finish line:</strong> Ending Phase 0 with a celebratory <strong>Phase 0 Complete</strong> screen gives players a rewarding payoff and a clean Run Report snapshot to share, while still allowing sandbox continuation.</li>
+  </ul>
+
+  <h2>3. Options</h2>
+
+  <h3>3.1 How the Water Deluge works</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · Optional before Flight 1, required after mount damage (70 st, 5 d, +0/day) · picked</h3>
+      <p>Available on Orbital Pad once Pad level 4 (Tower) is complete. Players <em>can</em> launch Flight 1 without it, but launching over bare concrete adds a visible <strong>&minus;0.25 reliability penalty</strong> on <code>Liftoff &amp; Climb</code> (concrete debris / engine-out hazard) and 33 Raptors tear up the mount, closing the pad for <code>6 days</code> of visible mount repair (<code>Mount repair · Day N</code>) and locking future full-stack launches until the Water Deluge is installed. Building it adds <code>+0/day</code> upkeep so late-game overhead stays flat at <code>6/day</code>.</p>
+      <p class="why">Matches real Starbase history (IFT-1 tore the pad, IFT-2 flew over the steel deluge plate) without soft-locking players who forgot to build it first, and avoids adding yet another daily overhead tax.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Hard lock before Flight 1</h3>
+      <p>Disable the Launch button until Water Deluge is built.</p>
+      <p class="why">Turns the deluge into a passive checklist item and removes the memorable "concrete crater" lesson.</p>
+    </div>
+  </div>
+
+  <h3>3.2 How the Hot-Staging Ring works</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · One-time Starfactory program upgrade (40 st, 3 d) · picked</h3>
+      <p>Lives in Starfactory's program panel (like the Raptor Program) once the Tower is up. Without it, full-stack stage separation runs on a baseline <code>45%</code> mechanical-flip check (debrief names the missing Hot-Staging Ring on failure). Installing it permanently fits the vented interstage ring to all current and future stacks, raising separation to an S-curve driven by Ship + Booster structure &amp; thrust (<code>~92–98%</code>).</p>
+      <p class="why">Zero extra bay micromanagement on every single booster, clear cause-and-effect in the debrief, and fits the <code>40 steel</code> budget cleanly alongside Tower and Deluge.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Per-booster dry-mass kit</h3>
+      <p>Make Hot-Staging Ring a 5th dry-mass kit bolted onto each booster in Mega Bay.</p>
+      <p class="why">Adds repetitive per-vehicle clicking and complicates the 4-system Parts Matrix.</p>
+    </div>
+  </div>
+
+  <h3>3.3 Waiting-stack readiness rule (backlog resolution)</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · 7-day readiness window after WDR · picked</h3>
+      <p>Once a stack passes full WDR, it stays <code>Ready for flight</code> for <code>7 days</code> (<code>G.stack.readyUntil = G.day + 7</code>). If it sits on the pad past Day <code>readyUntil</code> without launching, it loses <code>Ready for flight</code> and requires a quick <code>1-day</code> partial fill (<code>12 money</code>) to re-qualify (refreshing <code>readyUntil = G.day + 7</code> with <code>0</code> extra manufacturing data or factory teaching so parked stacks cannot farm data). The pad card shows <code>Ready · N d left</code>.</p>
+      <p class="why">Long enough to wait out any 2–3 day Gulf storm front without punishing normal weather planning, while preventing indefinite pad camping.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Never expires</h3>
+      <p>Leave <code>Ready for flight</code> permanent.</p>
+      <p class="why">Leaves the open backlog note unresolved and removes any urgency to catch a weather window after WDR.</p>
+    </div>
+  </div>
+
+  <h2>4. Locked rules, numbers, and visual mocks</h2>
+
+  <h3>4.1 Water Deluge &amp; Mount Damage</h3>
+  <ul>
+    <li><strong>Upgrade location:</strong> Orbital Pad Inspector → Upgrades, unlocked when <code>towerUp()</code> (Pad level 4) is true.</li>
+    <li><strong>Cost &amp; time:</strong> <code>70 steel</code>, <code>5 days</code> on <code>G.siteJob</code> (<code>kind: "deluge"</code>, included in <code>siteJobClosesPad()</code>), requires empty pad (<code>padEmptyForWork()</code>), requires <code>!G.padRepairUntil || G.day &gt;= G.padRepairUntil</code>, allowed during range stand-down, blocked while in debt, <code>+0/day</code> upkeep. Completing it sets <code>G.deluge = true</code> and pays goal <code>Build the water deluge</code> (<code>40 money</code>).</li>
+    <li><strong>Launching without Deluge:</strong> Allowed once. Applies a surfaced <strong>&minus;0.25 reliability penalty</strong> on <code>Liftoff &amp; Climb</code> (concrete debris / engine-out hazard shown on Stack card and <code>#go-sheet</code>), and 33-Raptor exhaust tears up the mount regardless of flight outcome: sets <code>G.padRepairUntil = G.day + 6</code> and <code>G.delugeRequired = true</code>.</li>
+    <li><strong>Timer precedence:</strong> <code>G.padRepairUntil</code> (<code>6 d</code>) and <code>G.standDownUntil</code> (<code>5 d</code> on stack loss) tick in <strong>parallel</strong>. Wired into <code>padClosedUntil()</code>, <code>padWorkOn()</code>, <code>padWorkKind()</code> (<code>"repair"</code>), <code>padWorkLabel()</code> (<code>"Mount repair"</code>), <code>padWorkLine()</code>, <code>hasActiveJobs()</code>, <code>skipPlan()</code>, <code>renderJobNote()</code>, <code>renderPlanner()</code>, and <code>dayTick()</code>. Water Deluge construction can start once mount repair finishes, even if stand-down is still active.</li>
+  </ul>
+
+  <h3>4.2 Hot-Staging Ring</h3>
+  <ul>
+    <li><strong>Upgrade location:</strong> Starfactory Inspector → Program Upgrades (below Raptor Program), unlocked when <code>towerStartedOrUp()</code> is true.</li>
+    <li><strong>Cost &amp; time:</strong> <code>40 steel</code>, <code>3 days</code> on <code>G.factoryJob</code> (<code>kind: "hotstage"</code>, explicitly handled in <code>jobSave()</code>, <code>renderJobNote()</code>, <code>renderPlanner()</code>, and <code>renderInspector()</code>), blocked while in debt (matches Raptor Program). Sets <code>G.hotStageRing = true</code> and pays goal <code>Fit the hot-staging ring</code> (<code>30 money</code>).</li>
+    <li><strong>Separation odds:</strong> Without <code>G.hotStageRing</code>, stage separation has a fixed <code>45%</code> pass probability (clearly shown in the Launch preview as <code>Stage sep: 45% (no hot-staging ring)</code>). With <code>G.hotStageRing</code>, stage separation uses the S-curve average of Booster <code>land</code> (structure) and Ship <code>thrust</code> with <code>+0.35</code> ring bonus (typically <code>92–99%</code>).</li>
+  </ul>
+
+  <h3>4.3 Full-Stack Launch to Orbit &amp; Flight Watch</h3>
+  <ul>
+    <li><strong>Preconditions:</strong> Stacked, <code>G.stack.wdrClean === true</code>, <code>G.day &lt;= G.stack.readyUntil</code>, <code>!G.padRepairUntil || G.day &gt;= G.padRepairUntil</code>, <code>(!G.delugeRequired || G.deluge)</code>, ground tanks hold <code>7,604 kg CH4</code> and <code>27,378 kg LOX</code>, no stand-down, pad not used today.</li>
+    <li><strong>Planner &amp; GO / Scrub Call:</strong> <code>planFlight()</code>, <code>renderPlanner()</code>, <code>maybeOpenPlannedGoCall()</code>, <code>openGoCall()</code>, <code>renderGoCall()</code>, and <code>resolveGoCall()</code> explicitly accept a stacked booster when <code>G.stack &amp;&amp; G.stack.boosterId === v.id &amp;&amp; G.stack.wdrClean</code> (allowing <code>v.status === "stacked"</code> alongside <code>"ready"</code>). Shows morning wind forecast error band (<code>±2 kn</code>), pad wind limit (<code>28 kn</code>), zero-leak total orbit odds interval (<code>XX–YY%</code>) via <code>playerKnownRange()</code>, and compact phase breakdown (<code>Liftoff · Max-Q · Hot-Stage · Orbit</code>). T-0 scrub vents loaded propellant, adds <code>0.05 bar</code> tank fatigue to both stages, logs <code>scrub_t0</code> on both stages, keeps <code>G.stack</code> intact, and charges the range fee only on amber/red forecasts.</li>
+    <li><strong>Mid-flight determinism &amp; reload safety:</strong> All 5 orbital watch phases (<code>orbit_count</code>, <code>orbit_liftoff</code>, <code>orbit_maxq</code>, <code>orbit_sep</code>, <code>orbit_burn</code>) register in <code>isHopKind()</code>, <code>dayHeld()</code>, <code>fluidsMoving()</code>, and <code>skipAnim()</code>. Uses <code>peekSeeded()</code> during watch and commits <code>G.rollCount</code> on resolution; <code>savePayload()</code> restores an active orbital launch to <code>status = "stacked"</code> with pre-launch tanks and intact <code>G.stack</code> so refreshing mid-ascent never corrupts the stack or rerolls odds.</li>
+    <li><strong>5-phase Flight Watch (~22 s at 1x, one-click <code>Skip animation [Space]</code>):</strong>
+      <ol>
+        <li><code>T-10 Count</code> (4 s compressed): pad vent plumes, camera locks to wide orbital ascent frame.</li>
+        <li><code>Liftoff &amp; Climb</code> (5 s, 0 → 18 km): 33 Raptors light (checks Booster <code>thrust</code> + <code>leak</code>).</li>
+        <li><code>Max-Q</code> (4 s, 18 → 45 km): peak aerodynamic load (checks Booster <code>tank</code> + <code>land</code>).</li>
+        <li><code>Hot-Staging Separation</code> (4 s, 45 → 72 km): Ship 6 Raptors ignite atop the ring (checks <code>hotStageRing</code> separation roll; Booster is expended downrange).</li>
+        <li><code>Ship Burn to Orbit</code> (5 s, 72 → 210 km, 7.8 km/s): Ship burns to orbital insertion (checks Ship <code>tank</code> + <code>leak</code> + <code>thrust</code>).</li>
+      </ol>
+    </li>
+    <li><strong>Outcome on Orbit:</strong>
+      <ul>
+        <li>Ship reaches <code>210 km</code> and <code>7.80 km/s</code> (LEO). Both stages are marked <code>v.orbited = true</code> (persisted in <code>vehicleSave()</code>/<code>applySave()</code>), freed from bay slots, logged with event kind <code>orbit</code> (dot <code>O</code>), and displayed as <code>Orbited</code> (not red <code>Lost</code>/<code>Scrap</code>) across Fleet Past SNs, Service Records, Per-Line Summary, <code>bestFlightText()</code>, and <code>buildRunReport()</code>.</li>
+        <li>Writes <code>+10</code> manufacturing data to all Ship and Booster systems, records <code>G.orbits.push({ day, flight, booster, ship, payloadT })</code>, pays goal <code>Reach orbit</code> (<code>200 money</code>, cadence-scaled via <code>CADENCE_GOALS.orbit</code> from <code>G.stack.stackedDay</code>), and opens the <strong>Phase 0 Complete</strong> modal (<code>#orbit-win-ask</code>, registered in <code>anyModalOpen()</code> and <code>Escape</code>; first orbit only).</li>
+      </ul>
+    </li>
+    <li><strong>Outcome on Failure:</strong>
+      <ul>
+        <li>Debrief names the exact phase and failing system (e.g., <code>Stage separation failed — no Hot-Staging Ring</code> or <code>Ship tank failed during orbital burn</code>).</li>
+        <li>Both stages are lost, range closes for <code>5 days</code> (<code>standDownUntil</code>), culprit system receives <code>+12</code> data (others <code>+6</code>), both stage build lines earn <code>+1</code> Experience, and stage cards teach forward.</li>
+      </ul>
+    </li>
+  </ul>
+
+  <div class="mock">
+    <div class="mk-top">
+      <span><strong>Orbital Pad · Level 4 (Tower)</strong> · Stack: SH 1 + Ship 1</span>
+      <span class="mk-tag good">Ready · 6 d left</span>
+    </div>
+    <div class="mk-grid">
+      <div class="mk-box">
+        <div class="mk-row"><span>Water Deluge</span><b><span class="mk-tag good">Installed</span></b></div>
+        <div class="mk-row"><span>Hot-Staging Ring</span><b><span class="mk-tag good">Fitted</span></b></div>
+        <div class="mk-row"><span>Full Load</span><b>7,604 CH4 · 27,378 LOX</b></div>
+        <div class="mk-row"><span>Payload Reserve</span><b>91.0 t to LEO</b></div>
+        <div class="mk-row" style="border:0"><span>Orbit Odds</span><b style="color:#3dd68c">76–84%</b></div>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <span class="mk-btn fire" style="flex:1">Launch to orbit (GO call)</span>
+          <span class="mk-btn">Destack 6m</span>
+        </div>
+      </div>
+      <div class="mk-box">
+        <div style="color:#c4a15a;font-size:11px;margin-bottom:6px">FLIGHT WATCH HUD (ACTIVE LAUNCH)</div>
+        <div class="mk-row"><span>Phase</span><b>Hot-Staging Separation</b></div>
+        <div class="mk-row"><span>Altitude</span><b>68.4 km</b></div>
+        <div class="mk-row"><span>Velocity</span><b>2.42 km/s</b></div>
+        <div class="mk-row"><span>Engines</span><b>Ship 6/6 Raptors lit</b></div>
+        <div style="margin-top:8px;height:6px;background:#1c1c1c;border:1px solid #333"><div style="width:68%;height:100%;background:#3dd68c"></div></div>
+      </div>
+    </div>
+    <p class="mk-cap">Orbital Pad Stack Card with Launch to Orbit + live 5-phase Flight Watch HUD (one-click Skip animation [Space] supported).</p>
+  </div>
+
+  <div class="mock">
+    <div class="mk-win">
+      <div style="color:#3dd68c;font-size:11px;letter-spacing:0.08em;text-transform:uppercase">Phase 0 Complete · Orbit Achieved</div>
+      <div style="font-size:20px;font-weight:700;color:#f5edd8;margin:4px 0">Ship 1 reached Low Earth Orbit</div>
+      <div style="color:#b8b8b8;font-size:12px">210 km · 7.80 km/s · Launched atop SH 1 on Day 143 · Medium mode</div>
+      <div class="mk-win-grid">
+        <div class="mk-stat"><b>Day 143</b><span>Program day</span></div>
+        <div class="mk-stat"><b>91.0 t</b><span>LEO payload reserve</span></div>
+        <div class="mk-stat"><b>11 SNs</b><span>Vehicles built</span></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <span class="mk-btn gold">Keep playing</span>
+        <span class="mk-btn">Copy Run Report</span>
+        <span class="mk-btn">Start new game</span>
+      </div>
+    </div>
+    <p class="mk-cap">Phase 0 Complete celebratory summary modal (z-index: 95, shown once on first orbit).</p>
+  </div>
+
+  <h2>5. Economy Cash Walk (Easy / Medium / Hard)</h2>
+  <p>Simulated in Python from <strong>Pass Ship &amp; Booster (Day 115)</strong> through <code>Tower (150 st, 8 d) → Tank L3 (96 st, 4 d) → Deluge (70 st, 5 d) → Stack &amp; WDR → Hot-Staging Ring (40 st, 3 d) → Orbit</code>, including daily overhead (<code>5 → 6/day</code>) and 30-day monthly budgets (<code>110 → 130 base + clean tests</code>):</p>
+  <table>
+    <tr><th>Scenario</th><th>Mode</th><th>Cash at Pass Booster</th><th>Lowest Cash</th><th>Cash at Orbit</th><th>Orbit Day</th></tr>
+    <tr><td rowspan="3"><strong>Tidy Run</strong><br>(Deluge + Ring before Flight 1, Orbit on Flight 1)</td><td>Easy</td><td>950</td><td>742</td><td>1,163</td><td>143</td></tr>
+    <tr><td>Medium</td><td>750</td><td>542</td><td>938</td><td>143</td></tr>
+    <tr><td>Hard</td><td>550</td><td>342</td><td>713</td><td>143</td></tr>
+    <tr><td rowspan="3"><strong>Rough Run</strong><br>(Tight post-150 m entry + 1 lost full stack + rebuild + Deluge + Ring → Orbit on Flight 2)</td><td>Easy</td><td>520</td><td>286</td><td>646</td><td>180</td></tr>
+    <tr><td>Medium</td><td>380</td><td>121</td><td>481</td><td>180</td></tr>
+    <tr><td>Hard</td><td>240</td><td><strong>−44</strong> (brief debt, &gt; −250 limit)</td><td>316</td><td>180</td></tr>
+  </table>
+  <div class="note"><strong>Takeaway:</strong> Zero soft-locks across all three difficulties. Easy and Medium stay solvent even after losing an entire full stack, while Hard dips briefly into the credit line on a rough run without hitting the <code>−250</code> wall.</div>
+
+  <h2>6. Wiki &amp; Run Report updates</h2>
+  <table>
+    <tr><th>Target</th><th>Update</th></tr>
+    <tr><td><code>wiki/buildings.html</code></td><td>Add Water Deluge (Orbital Pad) and Hot-Staging Ring (Starfactory) entries</td></tr>
+    <tr><td><code>wiki/mechanics.html</code></td><td>Add Full-Stack Launch to Orbit, 7-day stack readiness window, mount damage without deluge, and hot-staging separation rules</td></tr>
+    <tr><td><code>wiki/vehicles.html</code> &amp; <code>wiki/home.html</code></td><td>Update Phase 0 finish line to Orbit Card &amp; Phase 0 Complete; link <code>0.26.0-orbit-design.html</code></td></tr>
+    <tr><td><code>buildRunReport()</code></td><td>Include Water Deluge / Hot-Staging Ring status, orbital flight count, first orbit day, and LEO payload reserve</td></tr>
+  </table>
+
+  <h2>7. Save v2 &amp; test hooks</h2>
+  <ul>
+    <li><strong>Save stays on version 2</strong> (strictly additive fields with clean defaults for <code>0.25.3-program-ui</code> saves):
+      <ul>
+        <li><code>G.deluge</code> (bool, default <code>false</code>), <code>G.delugeRequired</code> (bool, default <code>false</code>), <code>G.padRepairUntil</code> (int day, default <code>0</code>)</li>
+        <li><code>G.hotStageRing</code> (bool, default <code>false</code>)</li>
+        <li><code>G.orbits</code> (array of <code>{ day, flight, booster, ship, payloadT }</code>, default <code>[]</code>), <code>G.phase0CompleteSeen</code> (bool, default <code>false</code>)</li>
+        <li><code>G.stack.readyUntil</code> (int day, default <code>G.day + 7</code> on migrated <code>wdrClean</code> stacks)</li>
+        <li>Per-vehicle <code>v.orbited</code> (bool, default <code>false</code>) so expended orbital stages stay distinct from <code>Lost</code> and <code>Retired</code></li>
+        <li>New <code>G.objectives</code> keys: <code>deluge</code>, <code>hotstage</code>, <code>orbit</code> (default <code>false</code>)</li>
+      </ul>
+    </li>
+    <li><strong>Test hooks (<code>window.__sb</code>):</strong> <code>upgradeDeluge()</code>, <code>upgradeHotStage()</code>, <code>orbitChance()</code>, <code>launchOrbit()</code>, plus <code>snap()</code> fields <code>deluge</code>, <code>delugeRequired</code>, <code>padRepairUntil</code>, <code>hotStageRing</code>, <code>orbits</code>.</li>
+  </ul>
+
+  <h2>8. Browser test checklist for Tiago</h2>
+  <ol>
+    <li>Build the Tower, Tank L3, and pass WDR; verify the stack shows <code>Ready · 7 d left</code> and expires cleanly if you skip 7+ days, requiring a 1-day partial fill to re-qualify.</li>
+    <li>Test launching Flight 1 <strong>without</strong> Water Deluge: verify the flight still launches, the pad closes for 6 visible repair days, the debrief names the Water Deluge plate, and a second full-stack launch stays locked until Deluge is built.</li>
+    <li>Build Water Deluge (<code>70 st</code>, <code>5 d</code>) and Hot-Staging Ring (<code>40 st</code>, <code>3 d</code>); verify launch preview odds jump cleanly and zero secret ratings leak.</li>
+    <li>Launch to orbit via GO Call: watch all 5 flight phases (and test <code>Skip animation [Space]</code>); verify <strong>Phase 0 Complete</strong> modal opens on first orbit with accurate stats, working <code>Copy Run Report</code>, and <code>Keep playing</code>.</li>
+  </ol>
+
+  <h2>9. Review findings</h2>
+  <p><strong>Design made by:</strong> Gemini 4 Neon (Web), 2026-12-17.<br><strong>Critic design review (Pass 1 &amp; Final Pass 2, audited against frozen <code>0.25.3-program-ui</code> <code>index.html</code>):</strong> Gemini 4 Neon (Web), 2026-12-17.</p>
+  <p><strong>Verdict: scope kept (all Option A picks locked); 5 blockers and 5 high/medium findings caught against live code and resolved before build.</strong></p>
+  <table>
+    <tr><th>Severity &amp; Finding</th><th>Fix locked into spec</th></tr>
+    <tr><td><strong>Blocker #1 (Dominant-strategy loophole):</strong> Launching Flight 1 without Water Deluge had zero Liftoff reliability penalty—only 6 days of post-launch repair. Skipping the 70-steel deluge on Flight 1 was strictly optimal because reaching orbit wins Phase 0 immediately.</td><td>§3.1, §4.1: Launching without <code>G.deluge</code> applies a surfaced <strong>&minus;0.25 reliability penalty</strong> on <code>Liftoff &amp; Climb</code> (concrete debris / engine-out hazard shown on Stack card and <code>#go-sheet</code>), in addition to <code>6 d</code> mount repair and mandatory deluge afterward.</td></tr>
+    <tr><td><strong>Blocker #2 (Pad-lock &amp; timer precedence gaps):</strong> Live <code>padClosedUntil()</code>, <code>padWorkOn()</code>, <code>siteJobClosesPad()</code>, <code>skipPlan()</code>, <code>hasActiveJobs()</code>, <code>renderJobNote()</code>, and <code>renderPlanner()</code> only inspected <code>G.padWorkUntil</code> and existing <code>G.siteJob</code> kinds, omitting <code>G.padRepairUntil</code> and <code>kind: "deluge"</code>.</td><td>§4.1: Wired <code>G.padRepairUntil</code> and <code>siteJob.kind === "deluge"</code> into all 7 helpers. Locked parallel ticking for <code>padRepairUntil</code> (<code>6 d</code>) and <code>standDownUntil</code> (<code>5 d</code>); Deluge build starts after mount repair clears and may run during stand-down on an empty pad.</td></tr>
+    <tr><td><strong>Blocker #3 (Planner &amp; GO Call stage lockouts):</strong> Live <code>planFlight()</code>, <code>renderPlanner()</code>, and <code>maybeOpenPlannedGoCall()</code> reject <code>isStage(v)</code>, and <code>renderGoCall()</code> closes immediately unless <code>v.status === "ready"</code> (whereas a stacked booster is <code>"stacked"</code>).</td><td>§4.3: Added explicit orbital-launch path across <code>planFlight()</code>, <code>renderPlanner()</code>, <code>maybeOpenPlannedGoCall()</code>, <code>openGoCall()</code>, <code>renderGoCall()</code>, and <code>resolveGoCall()</code> when <code>G.stack &amp;&amp; G.stack.boosterId === v.id &amp;&amp; G.stack.wdrClean</code>.</td></tr>
+    <tr><td><strong>Blocker #4 (Mid-orbit reload stack corruption):</strong> Live <code>savePayload()</code> resets any active <code>hopLive()</code> vehicle to <code>status = "ready"</code>, which would corrupt a stacked booster on reload while <code>G.stack</code> still exists.</td><td>§4.3: Orbital launch motions carry <code>orbit: true</code>; <code>savePayload()</code> restores them to <code>status = "stacked"</code> with pre-launch tanks and intact <code>G.stack</code>, keeping <code>G.rollCount</code> untouched until resolution.</td></tr>
+    <tr><td><strong>Blocker #5 (Expended orbital stages counted as Lost/Scrap):</strong> Live <code>loseVehicle()</code>, <code>fleetTabHtml()</code>, <code>recordHtml()</code>, and <code>recordsHtml()</code> classify every destroyed vehicle without <code>v.retired</code> as red <code>Lost</code>/<code>Scrap</code>.</td><td>§4.3, §7: Added persisted <code>v.orbited</code> flag and <code>orbit</code> event kind (dot <code>O</code>) so orbital Ship &amp; Booster display as <code>Orbited</code> across Fleet Past SNs, Service Records, Per-Line Summary, <code>bestFlightText()</code>, and <code>buildRunReport()</code>.</td></tr>
+    <tr><td><strong>High #6 (Waiting-stack partial fill data-farming loop):</strong> Live <code>finishWdr()</code> grants <code>+2</code> tank/plumbing data and factory teaching on repeat partial fills, allowing players to park and farm data every 7 days.</td><td>§3.3: Running partial fill on an already-<code>wdrClean</code> stack refreshes <code>readyUntil = G.day + 7</code> with <code>0</code> extra manufacturing data and <code>0</code> factory card teaching. Backfill <code>readyUntil = G.day + 7</code> on migrated <code>0.25.3</code> saves.</td></tr>
+    <tr><td><strong>High #7 (<code>hotstage</code> factory job fallthrough):</strong> Live <code>renderJobNote()</code> and <code>renderPlanner()</code> default unrecognized <code>G.factoryJob.kind</code> values to <code>"Dry mass"</code> / <code>"Lighten"</code>.</td><td>§4.2: Explicitly handle <code>kind: "hotstage"</code> in <code>jobSave()</code>, <code>renderJobNote()</code>, <code>renderPlanner()</code>, and <code>renderInspector()</code>.</td></tr>
+    <tr><td><strong>High #8 (Zero-leak separation &amp; T-0 scrub parity):</strong> Stage separation odds must never leak hidden Ship/Booster ratings, and orbital T-0 scrubs must apply fatigue and scrub events to both stages.</td><td>§4.3: <code>orbitChance()</code> computes intervals strictly from <code>playerKnownRange()</code>; orbital T-0 scrubs apply <code>0.05 bar</code> tank fatigue and <code>scrub_t0</code> events to both stages while keeping <code>G.stack</code> intact.</td></tr>
+    <tr><td><strong>Medium #9 (Modal &amp; log integration):</strong> New <code>#orbit-win-ask</code> modal and new log wording need clock pause, Escape handling, cadence scaling, and Logs tab category matching.</td><td>§4.3: Register <code>#orbit-win-ask</code> (<code>z-index: 95</code>) in <code>anyModalOpen()</code> and <code>Escape</code>; add <code>orbit</code> to <code>CADENCE_GOALS</code>; extend <code>logCategory()</code> for orbit/deluge/hot-staging/mount repair.</td></tr>
+    <tr><td><strong>Medium #10 (1280&times;800 Stack card &amp; HUD fit):</strong> Multiple stacked warning banners on the Orbital Pad card could push Launch/Destack buttons below the 800 px fold.</td><td>§4.3: Render one priority-ordered status badge on the Stack card (<code>Mount repair</code> &gt; <code>Building deluge</code> &gt; <code>Stand-down</code> &gt; <code>Expired</code> &gt; <code>Ready · Nd left</code>) and short phase labels (<code>T-10</code>, <code>Liftoff</code>, <code>Max-Q</code>, <code>Hot-Stage</code>, <code>Orbit</code>) in the live Flight Watch HUD.</td></tr>
+  </table>
+  <p><strong>Design sign-off:</strong> All Pass 1 and Pass 2 blockers and high/medium findings were resolved and locked against live <code>0.25.3-program-ui</code> code.</p>
+  <h3>Critic build review (Pass 1 &amp; Pass 2 diff audit, 2026-12-17)</h3>
+  <p><strong>Build made by:</strong> Gemini (Neon) (Web), 2026-12-17.<br><strong>Critic build review:</strong> Gemini (Neon) (Web), 2026-12-17 (line-by-line 99-hunk diff audit against frozen <code>0.25.3-program-ui</code>, viewport geometry check at 1280&times;800, static HTML/JS lexer check, and <code>AGENTS.md</code> prose check).</p>
+  <ul>
+    <li><strong>Static checks passed:</strong> 82 unique static HTML IDs (0 duplicates), 708 unique JS functions (0 duplicates), 0 JS lexer/syntax errors, 0 exclamation marks in new logs.</li>
+    <li><strong>Pass 1 findings fixed (6):</strong> (1) removed 3 exclamation marks in orbital <code>log()</code> lines; (2) split <code>orbitClock</code> from <code>hopClock</code> in <code>renderInspector()</code> for orbital copy; (3) suppressed <code>drawHopMark()</code> beach dot during orbital ascent; (4) added <code>padWorkOn(G.day)</code> guard in <code>wdrBlockedWhy()</code>; (5) fixed <code>window.__sb.openGoCall()</code> so <code>"orbit"</code> is not coerced to <code>NaN</code>; (6) synced build records here.</li>
+    <li><strong>Pass 2 diff-audit findings fixed (1 blocker + 5 high/medium):</strong>
+      <ul>
+        <li><strong>Blocker — <code>drawOrbitStack()</code> viewport clipping:</strong> <code>s = 1.05</code> under <code>G.cam.zoom &asymp; 3.05</code> rendered a 346 px stack that clipped off the top of the 1280&times;800 canvas at T-10. Scaled stack to <code>s = 0.28</code> (~92 px on screen), capped climb to 200 m world-scaled (~177 px), tightened <code>orbit_sep</code> gap, and scaled engine plumes proportionally.</li>
+        <li><strong>High — 5 missed <code>v.orbited</code> checks:</strong> updated <code>fitWord()</code>, <code>recordHtml()</code> (suppressed red <code>Last miss:</code> on orbited stages), <code>progressionData()</code> tooltips, <code>placeLabel()</code> / <code>slotRow()</code>, and <code>window.__sb.snap()</code> fleet rows.</li>
+        <li><strong>High — stale expired readiness copy:</strong> updated <code>placeLabel()</code> and <code>renderRocketSheet()</code> stacked banner to reflect <code>stackReadyExpired()</code> and remaining days.</li>
+        <li><strong>High — silent orbital factory lessons:</strong> wired <code>logLesson(b, ...)</code> and <code>logLesson(ship, ...)</code> into both success and failure branches of <code>finishOrbitLaunch()</code>.</li>
+        <li><strong>Medium — phase 3 label without ring &amp; Active Queue overlap:</strong> changed phase 3 label to <code>Stage sep</code> when <code>!G.hotStageRing</code>, and computed <code>G.padWorkUntil</code> queue label from <code>G.padWork.kind</code> directly so it never duplicates <code>Mount repair</code>.</li>
+      </ul>
+    </li>
+  </ul>
+  <p><strong>Build sign-off:</strong> Zero open blockers across Pass 1 and Pass 2. Frozen and shipped as <code>0.26.0-orbit</code> on 2026-12-17.</p>
+
+  <p class="chg"><b>Changes</b><br>Changed 2026-12-17 by Gemini 4 Neon (Web): Frozen and marked Shipped as <code>0.26.0-orbit</code>; previous release archived as <code>archive/index-0.25.3-program-ui.html</code>.<br>Changed 2026-12-17 by Gemini (Neon) (Web): Critic build review Pass 2 (99-hunk diff audit against <code>0.25.3-program-ui</code>) — fixed <code>drawOrbitStack()</code> viewport clipping blocker, 5 missed <code>v.orbited</code> UI/snap spots, expired-readiness banner copy, orbital <code>logLesson()</code> reporting, no-ring <code>Stage sep</code> label, and Active Queue <code>padWork</code> label.<br>Changed 2026-12-17 by Gemini 4 Neon (Web): Built <code>0.26.0-orbit</code> into <code>index.html</code> and completed Critic build review (all 6 Pass-1 polish/edge-case fixes applied and verified); awaiting Tiago browser playtest.<br>Changed 2026-12-17 by Gemini 4 Neon (Web): Final Critic design review (Pass 1 &amp; Pass 2 against frozen <code>0.25.3-program-ui</code> <code>index.html</code>) — 5 blockers and 5 high/medium findings caught and locked into §3, §4, §7, and §9 (no-deluge &minus;0.25 liftoff penalty, parallel repair/stand-down timer pipeline, Planner/GO Call stacked-booster support, mid-orbit reload <code>status="stacked"</code> preservation, <code>v.orbited</code> Past SN distinction, zero-data partial-fill re-qualification, <code>hotstage</code> UI/save wiring, zero-leak <code>orbitChance()</code>, modal/log integration, and 1280&times;800 status priority); marked Ready for build.<br>Changed 2026-12-17 by Gemini 4 Neon (Web): initial design draft for <code>0.26.0-orbit</code> (Water Deluge, Hot-Staging Ring, 5-phase full-stack launch to orbit, 7-day waiting-stack rule, Orbit Card, Phase 0 Complete modal, and Easy/Medium/Hard cash walk); awaiting Critic design review.</p>
+</div>
+</body>
+</html>
