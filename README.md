@@ -22,7 +22,9 @@ Goals, Wiki, and Fleet are always one click away. The Wiki reads live numbers st
 
 ## Status
 
-**Live release:** `0.25.2-hardware` (next up: `0.25.3-program-ui`, then `0.26.0-suborbital`).
+**Live release:** `0.25.3-program-ui` (next up: `0.26.0-suborbital`, then `0.27.0-orbit`).
+
+- **Compact Rocket Window & unified Program Hub (`0.25.3-program-ui`):** Redesigned the Rocket Window into a `940 px` Blueprint Cockpit (left cutaway/specs/Retire-Burst rail beside a 5-column Parts Matrix with en-dash spans, inline cost tags, zero sub-row bloat, and no Refurb bait on healthy >50%-life Raptors) so 9-row 3-Raptor nose SNs fit `1280×800` cleanly. Consolidated Fleet, Goals, Experience, and Logs into one fixed-frame 5-tab **Program Hub** (`Fleet · Progression · Goals · Experience · Logs`) with an honest, zero-leak inline SVG **SN-to-SN Progression Graph**, visual Cash Ledger spend bar, category filters, and live search. Non-stage `Test to burst` now awards `+8` tank manufacturing data.
 
 - **Defect Check & Rework, costly repairs, Condition bars, Raptor Program, and Run Export (`0.25.2-hardware`):** Replaced hidden Shop Refurb with a clear Check → Defect / Low margin → Rework flow (separate Rework and Repair buttons), dropped the word "gate" from player-facing UI and Wiki, added proportional steel + money costs to all post-test damage repairs, replaced the blank Health bar with a 3-tone Condition bar (green usable, red repairable, amber permanent fatigue, starting at 100%), moved Raptor upgrades into a 4-step Starfactory Raptor Program (`1.0 → 1.1 → 1.2 → 2.0`, 180–240 s life), widened factory manufacturing spreads with mature residual floors and clamped Check 1/2 bands so QA checks matter on high-stakes vehicles and contracts, fixed strong SNs teaching unfinished factory cards, and added a lean Logs & Run Export modal (reconciled Cash Ledger, dated run log, Copy report / Download `.txt`, plus Copy run report on Out of money).
 
@@ -57,7 +59,7 @@ The full version table lives in [`wiki/roadmap.html`](wiki/roadmap.html).
 3. **Branch choice (any order):** Starlink satellites, the Moon and Mars (starting with an orbital depot), or the Falcon story at its real sites (California, Kwajalein, Cape Canaveral, Vandenberg, and 39A).
 4. **Later chapters:** Compute, yard expansion, longer flights, artwork and sound, and a multi-site fleet desk.
 
-**Next:** `0.25.3-program-ui` → `0.26.0-suborbital` → `0.27.0-orbit`.
+**Next:** `0.26.0-suborbital` → `0.27.0-orbit` → `0.28.0-tracking`.
 
 **Future feature:** more difficulty dials beyond the starting budget, set by the mode one at a time: daily overhead, interest and the debt limit, weather and forecast error, part build spread, failure risk, and Experience gain.
 

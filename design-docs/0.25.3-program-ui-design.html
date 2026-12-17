@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0.25.3-program-ui · design — starbase-builder</title>
+  <style>
+    :root{--bg:#1c2118;--panel:#2a2218;--panel2:#221c14;--border:#5a4830;--text:#e8d9b0;--muted:#a89878;--accent:#d4a84b;--link:#e8c56a;--code:#c4e08a}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.55}
+    .wrap{max-width:1100px;margin:0 auto;padding:1.25rem 1.25rem 2.25rem}
+    header{background:linear-gradient(180deg,#2a2218,#1c2118);border:1px solid var(--border);border-radius:.85rem;padding:1.1rem 1.25rem;margin-bottom:1rem}
+    h1{margin:.3rem 0 .4rem;font-size:1.55rem;color:#f5edd8}
+    h2{font-size:1.12rem;color:#f5edd8;margin:1.8rem 0 .6rem;padding-bottom:.35rem;border-bottom:1px solid var(--border)}
+    h3{font-size:.95rem;color:var(--accent);margin:1rem 0 .3rem}
+    p,li{font-size:.9rem}a{color:var(--link)}code{font-family:ui-monospace,Menlo,monospace;color:var(--code);font-size:.86em}strong{color:#f5edd8}
+    .tags{display:flex;flex-wrap:wrap;gap:.35rem}
+    .tag{font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid #6a5638;background:#3a2e20;color:#e8c56a}
+    .tag.blue{background:#1e2a33;border-color:#3d5a70;color:#a9d0ef}.tag.muted{background:#1e1a14;color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.5rem 0 .9rem}
+    th,td{border:1px solid var(--border);padding:.38rem .5rem;text-align:left;vertical-align:top}
+    th{background:var(--panel2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em}td{background:rgba(42,34,24,.45)}
+    .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.7rem;margin:.5rem 0}
+    .opt{background:var(--panel);border:1px solid var(--border);border-radius:.6rem;padding:.75rem .9rem}
+    .opt.pick{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+    .opt h3{margin-top:0}.opt .why{color:var(--muted);font-size:.8rem}
+    .note{background:var(--panel2);border-left:4px solid var(--accent);padding:.55rem .8rem;border-radius:.35rem;margin:.6rem 0}
+    .chg{color:var(--muted);font-size:12px;margin-top:2rem;border-top:1px solid var(--border);padding-top:.6rem}
+    .chg b{color:var(--accent)}
+
+    /* In-game UI mocks */
+    .mock{background:#0a0a0a;border:1px solid #3a3a3a;color:#f2f2f2;padding:14px 16px;margin:12px 0;font-size:12px;line-height:1.35;font-family:ui-monospace,Menlo,monospace}
+    .mk-top{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid #333;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+    .mk-cockpit{display:grid;grid-template-columns:182px 1fr;gap:16px;align-items:start}
+    .mk-rail{background:#0d1014;border:1px solid #2b3038;padding:10px}
+    .mk-bp{height:152px;background:radial-gradient(#242b35 1px,transparent 1px);background-size:12px 12px;border:1px solid #20262e;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+    .mk-specs{font-size:11px;display:grid;gap:3px;color:#b8b8b8;margin-bottom:10px}
+    .mk-specs div{display:flex;justify-content:space-between;border-bottom:1px solid #1b1f25;padding-bottom:2px}
+    .mk-specs b{color:#f2f2f2}
+    .mk-disp{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+    .mk-tbl{width:100%;border-collapse:collapse;font-size:11px;margin:0}
+    .mk-tbl th,.mk-tbl td{border:0;border-bottom:1px solid #222;padding:6px 6px;background:transparent;vertical-align:middle}
+    .mk-tbl th{color:#9a9a9a;font-size:10px;text-transform:none}
+    .mk-bar{height:7px;width:90px;background:#1c1c1c;position:relative;overflow:hidden;border:1px solid #333}
+    .mk-bar .ok{position:absolute;left:0;top:0;bottom:0;background:#3dd68c}
+    .mk-bar .dmg{position:absolute;top:0;bottom:0;background:#e10600}
+    .mk-bar .fat{position:absolute;right:0;top:0;bottom:0;background:#6b5632}
+    .mk-btn{display:inline-block;border:1px solid #888;background:#111;color:#f2f2f2;padding:2px 6px;font-size:11px;text-align:center}
+    .mk-btn.gold{border-color:#c4a15a;color:#f2e2b8;background:#1a150b}
+    .mk-btn.red{border-color:#c95050;color:#ffd0cc;background:#1c0e0e}
+    .mk-tag{display:inline-block;font-size:10px;padding:0 4px;border:1px solid #555;color:#c8c8c8;margin-left:4px}
+    .mk-tag.def{border-color:#c4a15a;color:#f2e2b8;background:#1a150b}
+    .mk-tag.dmg{border-color:#e10600;color:#ff9e99;background:#220c0c}
+    .mk-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:10px}
+    .mk-tab{border:1px solid #3a3a3a;background:#101010;color:#9a9a9a;padding:5px 6px;text-align:center;font-size:11px}
+    .mk-tab.on{border-color:#c4a15a;background:#1a150b;color:#f2f2f2;font-weight:650}
+    .mk-chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;align-items:center}
+    .mk-chip{border:1px solid #383838;padding:2px 7px;font-size:11px;color:#a8a8a8}
+    .mk-chip.on{border-color:#c4a15a;background:#1a150b;color:#f2f2f2}
+    .mk-cap{color:#888;font-size:11px;margin:8px 0 0;font-family:system-ui,sans-serif}
+    @media (max-width:740px){.mk-cockpit{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="tags">
+      <span class="tag">Shipped · 2026-12-17</span>
+      <span class="tag blue">Target: 0.25.3-program-ui</span>
+      <span class="tag muted">After 0.25.2-hardware</span>
+      <span class="tag muted">Before 0.26.0-suborbital</span>
+      <span class="tag muted">2026-12-17</span>
+    </div>
+    <h1>Compact Rocket Window redesign and unified Program &amp; Fleet Hub</h1>
+    <p>Final polish pass of the <code>0.25.x</code> series before flying the full stack in <code>0.26.0-suborbital</code>. Redesigns the <strong>Rocket Window</strong> into a compact two-column Blueprint Cockpit that fits even a 9-row 3-Raptor nose prototype cleanly at 1280×800 with zero sub-row sprawl, and consolidates the separate Fleet, Goals, Experience, and Logs modals into one tabbed <strong>Program Hub</strong> featuring an honest, zero-leak <strong>SN-to-SN Progression Graph</strong> and a <strong>filterable &amp; searchable Run Log</strong>.</p>
+    <p>Flow: Design → Design review → Build → Build review. No gameplay rules, costs, or odds change in this slice—pure UI clarity, data visualization, and ergonomics. Shipped and frozen on <code>2026-12-17</code> after Tiago's browser playtest and Day 155 run-log polish fixes.</p>
+  </header>
+
+  <h2>1. Scope</h2>
+  <table>
+    <tr><th>In scope (0.25.3-program-ui)</th><th>Out of scope (later rows)</th></tr>
+    <tr><td>
+      <ul>
+        <li><strong>Compact Rocket Window redesign (Blueprint Cockpit):</strong> 184 px left blueprint rail (vehicle cutaway, compact Specs list, side-by-side <code>Retire</code> / <code>Burst</code> controls) beside a clean 5-column Parts Matrix (<code>Part · Built → Now · Wear · Condition · Actions</code>) with inline cost tags and zero <code>&lt;tr class="sub"&gt;</code> bloat</li>
+        <li><strong>Unified 5-tab Program Hub modal:</strong> merges Fleet (Active + Past SNs + Service Records), <strong>Progression</strong> (inline SVG SN-to-SN chart + Per-line Summary + Program Firsts), <strong>Goals</strong>, <strong>Experience</strong> (process learning bars + Raptor Program &amp; debt summary), and <strong>Logs</strong> (Cash Ledger spend bar + category filters + live text search + Run Export) into one consistent <code>980 × 680 px</code> frame</li>
+        <li><strong>Keep familiar entry points:</strong> Left <code>Goals</code>, right <code>Fleet</code>, and footer <code>Logs</code> buttons stay where players expect them and open the unified Program Hub directly to that tab</li>
+        <li><strong>Zero-leak SVG Progression Graph:</strong> plots factory build card + spread envelope across SN1 → SN2 → … → <code>Next</code> against the target line, adding measured dots strictly when <code>sysExact(v, k)</code> is true</li>
+        <li><strong>Filterable &amp; searchable Run Log:</strong> category filter chips (<code>All · Flights · Pad · Bay · Factory · Economy · Scrubs</code>), search box, newest/oldest toggle, and visual Cash Ledger breakdown bar</li>
+      </ul>
+    </td><td>
+      <ul>
+        <li>No changes to economy, build spreads, odds, repair costs, or Save v2 schema (fully backwards compatible with <code>0.25.2-hardware</code> saves)</li>
+        <li>Suborbital full-stack flight, hot-staging ring, and water deluge → <code>0.26.0-suborbital</code></li>
+        <li>Orbital contracts → <code>0.27.0-orbit</code></li>
+        <li>Map artwork / custom building sprites → <code>0.29.0-picture</code></li>
+      </ul>
+    </td></tr>
+  </table>
+
+  <h2>2. Why this pass matters now</h2>
+  <ul>
+    <li><strong>Four overlapping modals with three different sizes:</strong> Today, checking a run means bouncing between <code>Goals</code> (440 px wide, hiding Process Experience on tab 2), <code>Fleet</code> (960 px wide, 3 tabs), and <code>Logs</code> (820 px wide). Merging them into one fixed-frame 5-tab <strong>Program Hub</strong> turns program oversight into a single click-and-tab workflow.</li>
+    <li><strong>No visual way to see factory progress:</strong> Every SN since <code>0.24.2</code> records its exact <code>v.build</code> card and spread, yet players can only read text deltas one build at a time. Plotting <code>SN1 → SN2 → … → Next</code> against the target line makes the core Starbase Builder learning loop immediately tangible.</li>
+    <li><strong>Rocket Window vertical sprawl:</strong> In <code>0.25.2</code>, an empty <code>0 kg methane · 0 kg oxygen</code> bar appears even in bays, Base and Current repeat identical spans on fresh parts, <code>&lt;tr class="sub"&gt;</code> notes expand rows vertically, and Retire/Burst stack under the table—forcing scrolling on 9-row 3-Raptor nose SNs.</li>
+    <li><strong>Unfiltered 400-line log wall:</strong> Finding a specific SN's scrubs, flights, or overhead spikes inside 200+ dated log entries requires manual scrolling.</li>
+  </ul>
+
+  <h2>3. Options</h2>
+
+  <h3>3.1 Rocket Window composition</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · Two-column Blueprint Cockpit (184 px left rail + 5-column Parts Matrix) · picked</h3>
+      <p>Places the vehicle SVG cutaway on a dark blueprint grid in a 184 px left rail, with compact vehicle Specs and side-by-side <code>Retire</code> / <code>Burst</code> buttons directly underneath. The right pane holds only relevant status banners (fuel shown only when fueled/detanking) and a crisp 5-column Parts Matrix (<code>Part · Built → Now · Wear · Condition · Actions</code>) with compact inline cost labels on buttons and zero sub-rows.</p>
+      <p class="why">Uses the empty space under the SVG cutaway, removes duplicate Base/Current text on fresh parts, and fits all 9 rows of a 3-Raptor Nose SN in ~560 px height at 1280×800 without scrolling.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Multi-card hardware grid</h3>
+      <p>Replace the parts table with a 2-column grid of system cards below a horizontal vehicle header.</p>
+      <p class="why">9 cards on a 3-Raptor Nose SN exceed 800 px height and break fast vertical scanning of Wear and Condition bars.</p>
+    </div>
+  </div>
+
+  <h3>3.2 Program &amp; Fleet modal architecture</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · Unified 5-tab Program Hub (Fleet · Progression · Goals · Experience · Logs) with deep-link buttons · picked</h3>
+      <p>One consistent <code>980 × min(82vh, 680px)</code> modal with 5 tabs. The existing <code>Goals</code> (left), <code>Fleet</code> (right), and <code>Logs</code> (footer) buttons remain in place and open the Hub directly to their tab, so muscle memory is preserved while players can tab freely across Fleet, Progression graphs, Goals, Experience, and Logs in one window.</p>
+      <p class="why">Zero extra top-bar clutter, zero modal-size jumping when switching views, and puts the SN progression graph right beside Fleet records.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Keep three separate modals and add a 4th tab to Fleet</h3>
+      <p>Keep Goals, Fleet, and Logs as separate modals; add a Graph tab to Fleet and filters to Logs.</p>
+      <p class="why">Leaves Process Experience buried inside Goals and keeps three separate modal layouts to maintain.</p>
+    </div>
+  </div>
+
+  <h2>4. Locked layout, rules, and visual mocks</h2>
+
+  <h3>4.1 Compact Rocket Window (Blueprint Cockpit)</h3>
+  <ul>
+    <li><strong>Modal size:</strong> <code>width: min(940px, 100%)</code>, <code>max-height: calc(100vh - 32px)</code>. Top bar shows SN name, shape badge, current place, cadence bonus, short warning (if any), live <code>Day N · ● Running</code> pill when ticking a bay job, and <code>Close</code>.</li>
+    <li><strong>Left Blueprint Rail (<code>172 px</code>):</strong>
+      <ul>
+        <li>Centered vehicle cutaway SVG (<code>148 × 230 px</code> max) over a subtle blueprint dot-grid (<code>#0b0e12</code>).</li>
+        <li>Compact Specs list: <code>Dry mass</code>, <code>Flight mass</code> (when hop picked), <code>Raptor</code> (rev + Isp), <code>Thrust</code>, <code>Eng mass</code>, <code>Burns</code>.</li>
+        <li>When <code>v.status === "in_bay"</code>: compact 2-button Disposition row (<code>Retire +N st</code> and <code>Burst 1d</code>, exact rules in tooltips).</li>
+        <li>Footer wiki link (<code>Flight numbers</code> / <code>Stage rules</code>).</li>
+      </ul>
+    </li>
+    <li><strong>Right Main Pane:</strong>
+      <ul>
+        <li><strong>Contextual status strip only:</strong> Onboard propellant row renders <em>only</em> when <code>rocketHoldsFuel(v)</code> or <code>v.needsDetank</code> (with <code>Vent</code> / <code>Empty</code> button); stage dry-mass + LEO reserve bar renders only on Ships/Boosters; active bay job pill renders when <code>v.refurbPart</code> is running; stacked-with link renders when stacked; past fate banner renders on destroyed/retired SNs.</li>
+        <li><strong>5-column Parts Matrix:</strong> <code>Part</code> · <code>Built → Now</code> · <code>Wear</code> · <code>Condition</code> · <code>Bay actions</code>.
+          <ul>
+            <li><code>Built → Now</code> shows one value/span when unchanged (<code>5.8–6.6 bar</code>), or muted base + live value when worn/kitted (<code>6.7 → 6.5 bar</code>), followed by inline <code>Defect</code>, <code>Low margin</code>, or <code>Damaged</code> tag.</li>
+            <li>Zero <code>&lt;tr class="sub"&gt;</code> sub-rows: 1- and 2-button rows carry compact inline costs (<code>Chk 15m</code>, <code>Rework 14m·2st</code>, <code>Repair 6st·10m</code>, <code>Refurb 14st·10m</code>); on Ship/Booster rows that add a 3rd <code>+Mass</code>/<code>Strip</code> kit button, labels tighten to <code>Chk</code> / <code>Rework</code> / <code>Repair</code> / <code>+Mass</code> inside a <code>192 px</code> action column with full cost, days, card-match, and shortage notes in tooltips so 3 buttons never wrap.</li>
+            <li>All existing button IDs (<code>#btn-check-*</code>, <code>#btn-rework-*</code>, <code>#btn-repair-*</code>, <code>#btn-kit-*</code>, <code>#btn-strip-*</code>, <code>#btn-retire</code>, <code>#btn-burst</code>, <code>#btn-vent</code>, <code>#btn-empty</code>) remain identical.</li>
+          </ul>
+        </li>
+      </ul>
+    </li>
+  </ul>
+
+  <div class="mock">
+    <div class="mk-top">
+      <span><strong>SN4</strong> <span class="mk-tag">Nose · Raptor 1.1</span> · High Bay slot 1 · <span style="color:#c4a15a">Cadence bonus: 100% (9 d grace)</span></span>
+      <span style="color:#9a9a9a">Close</span>
+    </div>
+    <div class="mk-cockpit">
+      <div class="mk-rail">
+        <div class="mk-bp">
+          <svg width="62" height="132" viewBox="0 0 62 132">
+            <path d="M31 6 C42 20 46 36 46 50 L46 112 L16 112 L16 50 C16 36 20 20 31 6 Z" fill="#171b21" stroke="#8a95a5" stroke-width="1.5"/>
+            <line x1="16" y1="54" x2="46" y2="54" stroke="#454e5c" stroke-dasharray="3 2"/>
+            <line x1="16" y1="84" x2="46" y2="84" stroke="#454e5c" stroke-dasharray="3 2"/>
+            <path d="M23 112 L20 124 L27 124 L26 112 M31 112 L28 124 L34 124 L32 112 M39 112 L36 124 L42 124 L40 112" fill="#9aa4b2"/>
+            <path d="M16 26 L6 38 L16 42 M46 26 L56 38 L46 42 M16 92 L4 108 L16 112 M46 92 L58 108 L46 112" fill="#232933" stroke="#6c7685"/>
+          </svg>
+        </div>
+        <div class="mk-specs">
+          <div><span>Dry mass</span><b>120,000 kg</b></div>
+          <div><span>Raptor</span><b>1.1 · 330 s</b></div>
+          <div><span>Eng mass</span><b>1960×3 kg</b></div>
+          <div><span>Burns</span><b>3/3/3</b></div>
+        </div>
+        <div class="mk-disp">
+          <span class="mk-btn">Retire +10st</span>
+          <span class="mk-btn">Burst 1d</span>
+        </div>
+      </div>
+      <div>
+        <table class="mk-tbl">
+          <tr><th>Part</th><th>Built → Now</th><th>Wear</th><th>Condition</th><th style="text-align:right">Bay actions</th></tr>
+          <tr><td><b>Tank</b><br><small style="color:#888">Chk 2/2</small></td><td>6.5–7.1 bar <span class="mk-tag def">Low margin</span></td><td style="color:#888">Fresh</td><td><div class="mk-bar"><div class="ok" style="width:100%"></div></div></td><td style="text-align:right"><span class="mk-btn">Chk 15m</span> <span class="mk-btn gold">Rework 14m·2st</span></td></tr>
+          <tr><td><b>Plumbing</b></td><td>0.30 → <span style="color:#ff8e88">0.65 kg/m</span> <span class="mk-tag dmg">Damaged</span></td><td>+0.05f · +0.30d</td><td><div class="mk-bar"><div class="ok" style="width:42%"></div><div class="dmg" style="left:42%;width:50%"></div><div class="fat" style="width:8%"></div></div></td><td style="text-align:right"><span class="mk-btn red">Repair 2st·6m</span></td></tr>
+          <tr><td><b>Landing</b></td><td>3.1–3.7 m/s</td><td style="color:#888">Fresh</td><td><div class="mk-bar"><div class="ok" style="width:100%"></div></div></td><td style="text-align:right"><span class="mk-btn">Chk 15m</span></td></tr>
+          <tr><td><b>Header</b></td><td style="color:#888">Measured on 10 km</td><td style="color:#888">Fresh</td><td><div class="mk-bar"><div class="ok" style="width:100%"></div></div></td><td style="text-align:right"><span class="mk-btn">Chk 15m</span></td></tr>
+          <tr><td><b>Relight</b></td><td style="color:#888">Measured on 10 km</td><td style="color:#888">Fresh</td><td><div class="mk-bar"><div class="ok" style="width:100%"></div></div></td><td style="text-align:right"><span class="mk-btn">Chk 15m</span></td></tr>
+          <tr><td><b>Raptor 1</b></td><td>1595 → 1594 kN</td><td>−1f · 195/200s · 3b</td><td><div class="mk-bar"><div class="ok" style="width:96%"></div><div class="fat" style="width:4%"></div></div></td><td style="text-align:right"><span class="mk-btn">Refurb 8st·6m</span></td></tr>
+          <tr><td><b>Raptor 2</b></td><td>1542 kN <span class="mk-tag def">Defect</span></td><td>−1f · 195/200s · 3b</td><td><div class="mk-bar"><div class="ok" style="width:96%"></div><div class="fat" style="width:4%"></div></div></td><td style="text-align:right"><span class="mk-btn gold">Rework 16m·2st</span></td></tr>
+          <tr><td><b>Raptor 3</b></td><td>1612 → 1611 kN</td><td>−1f · 195/200s · 3b</td><td><div class="mk-bar"><div class="ok" style="width:96%"></div><div class="fat" style="width:4%"></div></div></td><td style="text-align:right"><span class="mk-btn">Refurb 8st·6m</span></td></tr>
+        </table>
+      </div>
+    </div>
+    <p class="mk-cap">Blueprint Cockpit fits an entire 3-Raptor Nose SN cleanly in one view without sub-rows, empty-fuel banners, or vertical scrolling at 1280×800.</p>
+  </div>
+
+  <h3>4.2 Unified Program &amp; Fleet Hub (<code>#program-sheet</code>)</h3>
+  <ul>
+    <li><strong>Single fixed-height frame:</strong> <code>width: min(980px, 100%)</code>, <code>height: min(680px, calc(100vh - 32px))</code>, flex column so header + 5-tab bar stay pinned while only the active tab content scrolls.</li>
+    <li><strong>Deep-link entry buttons:</strong> Clicking <code>Goals</code>, <code>Fleet</code>, or <code>Logs</code> opens the Program Hub directly to that tab (switching tabs if open on another tab, or closing if already open on that tab). All three share one <code>Escape</code> handler, one <code>anyModalOpen()</code> check, and one cached <code>renderProgramHub()</code> renderer (keeping legacy thin wrappers so zero existing callers break). Also fixes a carried-over duplicate <code>#broke-copy</code> ID in <code>#broke-ask</code> (renaming the button to <code>#broke-export</code>) and updates <code>fallbackCopy()</code> to check <code>G.programSheet &amp;&amp; G.programTab === "logs"</code>.</li>
+    <li><strong>Tab 1 · Fleet:</strong> Sub-filter chips (<code>Active (N)</code> / <code>Past (N)</code> + line/end chips on Past), split list on left and Service Record on right (with <code>Open rocket window</code> on active SNs and dot legend on Past).</li>
+    <li><strong>Tab 2 · Progression (SN-to-SN Graph &amp; Records):</strong>
+      <ul>
+        <li><strong>Line pills:</strong> <code>Hopper &amp; Tank</code>, <code>Nose</code>, <code>Ship</code>, <code>Booster</code> (defaults to the active Starfactory line).</li>
+        <li><strong>System pills:</strong> <code>Tank</code>, <code>Plumbing</code>, <code>Raptor</code>, <code>Landing</code> (<code>Structure</code> on stages), plus <code>Header</code> and <code>Relight</code> on Nose.</li>
+        <li><strong>Zero-leak SVG chart (<code>viewBox="0 0 680 210"</code>):</strong>
+          <ul>
+            <li>Plots every SN built on that line (with a <code>v.build</code> record) left-to-right, plus a rightmost <strong><code>Next</code></strong> point showing Starfactory's live card right now (works cleanly with 0, 1, or 10+ SNs).</li>
+            <li>Shaded gold envelope = factory build spread (<code>card ± spread</code>), visually narrowing as manufacturing data grows toward the residual spread floor.</li>
+            <li>Solid gold line = factory card at build time. Horizontal dashed green line + soft target-side shade = next-step target (with <code>↓ lower is better</code> indicator on Plumbing &amp; Relight).</li>
+            <li><strong>Measured dots (zero-leak, as-built rating):</strong> plotted strictly when <code>sysExact(v, k)</code> is true—plotting <strong>as-built <code>s.rating</code></strong> (not post-wear <code>sysNow</code>) so hard-landing wear never makes Starfactory's build look worse than what left the hall, with wear/fate shown in the hover tooltip. On <code>Nose · Raptor</code>, requires all 3 engines exact (<code>engs.every(engExact)</code>) and plots the limiting (weakest) engine's built thrust with all 3 values in the tooltip. Unmeasured active SNs never plot a dot and never influence Y-axis scale.</li>
+            <li><strong>High-SN X-axis scaling &amp; navigation:</strong> short X labels (<code>SN1</code>, <code>SN2</code>, …, <code>Next</code>) thin automatically past 9 SNs (always keeping first, last SN, and <code>Next</code>) with full day/fate tooltips; clicking any plotted SN point or label jumps straight to that SN's Service Record in the Fleet tab.</li>
+          </ul>
+        </li>
+        <li>Below the chart: compact <strong>Per-line Summary</strong> table and <strong>Program Firsts</strong> grid (retaining everything from the old Records tab).</li>
+      </ul>
+    </li>
+    <li><strong>Tab 3 · Goals:</strong> Progress bar (<code>X of 22 completed</code>), <code>All</code> / <code>Open only</code> filter toggle, highlighted current goal, cadence-bonus tag on flight/qualification goals, and the <code>In real life</code> note.</li>
+    <li><strong>Tab 4 · Experience:</strong> Top status strip (<code>Raptor Program Rev</code>, <code>Monthly base</code>, and <code>Debt status</code> if applicable), followed by a compact table of every learning process showing Experience count, current vs base days, and a horizontal progress bar toward its learning floor.</li>
+    <li><strong>Tab 5 · Logs &amp; Ledger:</strong>
+      <ul>
+        <li>Reconciled Cash Ledger summary cards + a single horizontal stacked spend bar showing exact share of Money Out (Steel, Overhead, Bay, Pad, Propellant, Raptor, Scrubs).</li>
+        <li>Filter bar kept outside the log list container so typing never loses focus: category chips (<code>All</code>, <code>Flights</code>, <code>Pad</code>, <code>Bay</code>, <code>Factory</code>, <code>Economy</code>, <code>Scrubs</code>), search input (<code>Search logs…</code>), and <code>Newest</code> / <code>Oldest</code> toggle.</li>
+        <li>Pure classifier <code>logCategory(row)</code> categorizes every entry deterministically from message text so all migrated Save v2 entries filter cleanly without changing the save format.</li>
+        <li><code>Copy report</code>, <code>Download .txt</code>, and <code>Show text</code> buttons remain right in the toolbar.</li>
+      </ul>
+    </li>
+  </ul>
+
+  <div class="mock">
+    <div class="mk-top">
+      <span><strong>Program Hub</strong> · Day 62 · Medium · Money 248 · Overhead −2/day</span>
+      <span style="color:#9a9a9a">Close</span>
+    </div>
+    <div class="mk-tabs">
+      <div class="mk-tab">Fleet (1 · 2)</div>
+      <div class="mk-tab on">Progression</div>
+      <div class="mk-tab">Goals (11 left)</div>
+      <div class="mk-tab">Experience</div>
+      <div class="mk-tab">Logs (148)</div>
+    </div>
+    <div class="mk-chips">
+      <span class="mk-chip on">Hopper &amp; Tank</span><span class="mk-chip">Nose</span><span class="mk-chip">Ship</span><span class="mk-chip">Booster</span>
+      <span style="color:#444">|</span>
+      <span class="mk-chip on">Tank (bar)</span><span class="mk-chip">Plumbing</span><span class="mk-chip">Raptor</span><span class="mk-chip">Landing</span>
+    </div>
+    <svg width="100%" viewBox="0 0 680 176" style="background:#06080b;border:1px solid #262c34;display:block">
+      <!-- Target zone shading above 6.8 bar -->
+      <rect x="48" y="14" width="612" height="44" fill="rgba(61,214,140,0.07)"/>
+      <line x1="48" y1="58" x2="660" y2="58" stroke="#3dd68c" stroke-dasharray="5 4" stroke-width="1"/>
+      <text x="656" y="53" fill="#3dd68c" font-size="10" text-anchor="end">Target 6.8 bar</text>
+      <!-- Grid lines -->
+      <line x1="48" y1="100" x2="660" y2="100" stroke="#1b2028"/>
+      <line x1="48" y1="142" x2="660" y2="142" stroke="#1b2028"/>
+      <text x="42" y="61" fill="#888" font-size="10" text-anchor="end">6.8</text>
+      <text x="42" y="103" fill="#888" font-size="10" text-anchor="end">6.2</text>
+      <text x="42" y="145" fill="#888" font-size="10" text-anchor="end">5.6</text>
+      <!-- Spread envelope polygon -->
+      <polygon points="100,44 260,37 420,30 580,30 580,86 420,86 260,121 100,156" fill="rgba(196,161,90,0.16)" stroke="none"/>
+      <!-- Card polyline -->
+      <polyline points="100,100 260,79 420,58 580,58" fill="none" stroke="#c4a15a" stroke-width="2"/>
+      <!-- Card hollow circles -->
+      <circle cx="100" cy="100" r="4" fill="#06080b" stroke="#c4a15a" stroke-width="2"/>
+      <circle cx="260" cy="79" r="4" fill="#06080b" stroke="#c4a15a" stroke-width="2"/>
+      <circle cx="420" cy="58" r="4" fill="#06080b" stroke="#c4a15a" stroke-width="2"/>
+      <circle cx="580" cy="58" r="4.5" fill="#c4a15a" stroke="#fff" stroke-width="1.2"/>
+      <!-- Exact measured dots (only for tested SNs) -->
+      <circle cx="100" cy="86" r="4.5" fill="#e10600"/>
+      <circle cx="260" cy="65" r="4.5" fill="#3dd68c"/>
+      <!-- X labels -->
+      <text x="100" y="166" fill="#d8d8d8" font-size="10" text-anchor="middle">SN1 (D15)</text>
+      <text x="260" y="166" fill="#d8d8d8" font-size="10" text-anchor="middle">SN2 (D38)</text>
+      <text x="420" y="166" fill="#d8d8d8" font-size="10" text-anchor="middle">SN3 (D58)</text>
+      <text x="580" y="166" fill="#c4a15a" font-size="10" text-anchor="middle">Next card</text>
+    </svg>
+    <p class="mk-cap">Progression tab: gold line = factory card at build time; shaded gold band = build spread narrowing with data; green/red dots = exact measured SN ratings (zero secret-rating leak on untested SN3).</p>
+  </div>
+
+  <h2>5. Wiki &amp; documentation updates</h2>
+  <table>
+    <tr><th>Page</th><th>Change</th></tr>
+    <tr><td><code>wiki/vehicles.html</code></td><td>Update Rocket Window section for the Blueprint Cockpit layout (left silhouette/specs/disposition rail + 5-column Parts Matrix) and Program Hub Fleet/Progression tabs</td></tr>
+    <tr><td><code>wiki/mechanics.html</code></td><td>Note the SN-to-SN Progression graph and filterable/searchable Run Log inside the unified Program Hub</td></tr>
+    <tr><td><code>wiki/home.html</code></td><td>Link <code>0.25.3-program-ui-design.html</code> and add <code>Program Hub</code> to Words</td></tr>
+    <tr><td>In-game Wiki</td><td>Keep in-game Wiki concise; note Program Hub tabs in <em>Time at Starbase</em> and <em>Starfactory</em></td></tr>
+  </table>
+
+  <h2>6. Save &amp; test hooks</h2>
+  <ul>
+    <li><strong>Zero save format change:</strong> Save stays on <strong>version 2</strong> with no new persisted fields required (UI tab/filter state lives cleanly in memory on <code>G</code> and resets on reload).</li>
+    <li><strong>Backwards-compatible state &amp; hooks:</strong> Keep <code>G.programSheet</code> + <code>G.programTab</code> synced with legacy shortcuts; add <code>__sb.openProgram(tab)</code> and <code>__sb.progressionData(line, key)</code> to <code>window.__sb</code> so automated checks can verify the zero-leak chart data directly.</li>
+  </ul>
+
+  <h2>7. Browser test for Tiago</h2>
+  <ol>
+    <li>Open a fresh Hopper and a 3-Raptor Nose SN in the redesigned <strong>Rocket Window</strong> at 1280×800: verify the left Blueprint Rail shows cutaway, specs, and <code>Retire</code> / <code>Burst</code>, the Parts Matrix has no sub-row clutter or empty-fuel box, and all 9 nose rows fit cleanly without vertical scrolling.</li>
+    <li>Click <code>Fleet</code>, <code>Goals</code>, and <code>Logs</code>: verify all three open the unified <strong>Program Hub</strong> straight to the matching tab inside one consistent frame, and switching across all 5 tabs never jumps the modal height.</li>
+    <li>Open the <strong>Progression</strong> tab after building 2+ SNs: verify the SVG chart renders build cards, narrowing spread envelopes, target line, and <code>Next</code> preview; verify untested active SNs show <em>no</em> measured dot (zero leak) while tested SNs show exact dots, and clicking an SN label jumps to its Service Record.</li>
+    <li>Open the <strong>Logs</strong> tab: verify the Cash Ledger spend bar matches totals, test category filter chips (<code>Flights</code>, <code>Bay</code>, <code>Scrubs</code>, etc.) and typing in the search box (verify typing never loses focus and Space inside search never triggers Skip animation), and verify <code>Copy report</code> / <code>Download .txt</code> still work.</li>
+  </ol>
+
+  <h2>8. Review findings</h2>
+  <p><strong>Design made by:</strong> Gemini 4 Neon (Web), 2026-12-17.<br><strong>Design reviewed by:</strong> Gemini 4 Neon (Web), 2026-12-17, audited against frozen <code>0.25.2-hardware</code> <code>index.html</code>.</p>
+  <p><strong>Verdict: scope kept; 1 blocker and 4 high findings caught and resolved before build.</strong></p>
+  <table>
+    <tr><th>Finding</th><th>Fix applied</th></tr>
+    <tr><td><strong>Blocker:</strong> Plotting <code>v.sys[k].rating</code> or including it in Y-axis auto-scaling on the Progression graph would leak hidden ratings of untested active SNs</td><td>§4.2: Y-axis bounds and plotted points use strictly <code>v.build.card[k] ± v.build.spread[k]</code>, target, live <code>Next</code> card ± spread, and measured dots ONLY when <code>sysExact(v, k)</code> is true</td></tr>
+    <tr><td><strong>High:</strong> Rebuilding the entire Program Hub DOM during live ticks or filter clicks would steal keyboard focus from the Logs search <code>&lt;input&gt;</code></td><td>§4.2: split Logs search/filter toolbar from the scrollable <code>.logs-list</code> container and update only the list + match count on keystrokes</td></tr>
+    <tr><td><strong>High:</strong> 0-SN or 1-SN lines on the Progression graph would divide by zero on X spacing, and pre-<code>0.24.2</code> SNs lack <code>v.build</code></td><td>§4.2: always include the rightmost <code>Next</code> factory card point, guard single-point X centering, and skip legacy SNs missing <code>v.build</code> with an explanatory caption</td></tr>
+    <tr><td><strong>High:</strong> Removing <code>#fleet-sheet</code>, <code>#goal-sheet</code>, and <code>#logs-sheet</code> could break <code>anyModalOpen()</code>, <code>Escape</code> closing, or existing button bindings</td><td>§4.2, §6: route all three entry buttons, <code>anyModalOpen()</code>, and <code>Escape</code> through one unified <code>G.programSheet</code> / <code>G.programTab</code> controller while keeping all Rocket Window action IDs intact</td></tr>
+    <tr><td><strong>High:</strong> On lower-is-better systems (<code>Plumbing</code>, <code>Relight</code>), green target shading above the line would invert visual meaning</td><td>§4.2: shade below the dashed target line on <code>SYS[k].low</code> systems with an explicit <code>↓ lower is better</code> badge</td></tr>
+  </table>
+  
+  <h3>Critic design review (Pass 2, audited against frozen 0.25.2-hardware index.html) · 2026-12-17</h3>
+  <p><strong>Verdict: 1 carried-over blocker and 4 design/ergonomics findings caught and locked into §4 before build.</strong></p>
+  <table>
+    <tr><th>Finding</th><th>Fix locked</th></tr>
+    <tr><td><strong>Blocker (carried over from 0.25.2):</strong> Both <code>&lt;p id="broke-copy"&gt;</code> and <code>&lt;button id="broke-copy"&gt;</code> share the same ID in <code>#broke-ask</code>, so the click listener bound to the paragraph instead of the button; plus <code>fallbackCopy()</code> checked removed <code>G.logsSheet</code></td><td>§4.2: rename the Out-of-money export button to <code>#broke-export</code> (keeping <code>#broke-copy</code> on the dialog title paragraph) and update <code>fallbackCopy()</code> to check <code>G.programSheet &amp;&amp; G.programTab === "logs"</code></td></tr>
+    <tr><td><strong>High:</strong> Plotting post-wear <code>sysNow</code> on the Progression graph would make a battered SN look like a weak factory build; and Nose <code>thrust</code> tracks 3 separate engines in <code>v.engines</code></td><td>§4.2: plot <strong>as-built <code>s.rating</code></strong> when <code>sysExact(v, k)</code> is true (and for Nose <code>thrust</code>, require <code>engs.every(engExact)</code> and plot the limiting engine's built thrust with all 3 in tooltip)</td></tr>
+    <tr><td><strong>High:</strong> Ship/Booster rows with 3 buttons (<code>Check</code> + <code>Rework/Repair</code> + <code>+Mass/Strip</code>) would overflow a narrow action column if all 3 carried inline cost strings</td><td>§4.1: widen Rocket Window to <code>940 px</code> with <code>172 px</code> left rail and <code>192 px</code> action column; tighten 3-button stage rows to compact labels with full costs in tooltips</td></tr>
+    <tr><td><strong>High:</strong> 10+ SNs on one line would cause overlapping X-axis labels inside the <code>680 px</code> Progression SVG</td><td>§4.2: use compact <code>SN1</code>/<code>SN2</code>/<code>Next</code> ticks, thin intermediate labels past 9 SNs, and make both dots and labels clickable to open Service Records</td></tr>
+    <tr><td><strong>Medium:</strong> Clicking an already-open deep-link button (e.g. clicking <code>Logs</code> while already on the Logs tab) should toggle the Hub closed, and legacy <code>renderFleetList</code>/<code>renderObjectives</code>/<code>renderLogsModal</code> call sites need zero regressions</td><td>§4.2: toggle close when re-clicking the active tab's launcher button, switch tabs otherwise, and keep thin wrapper functions forwarding to cached <code>renderProgramHub()</code></td></tr>
+  </table>
+  <p><strong>Sign-off:</strong> all Pass 1 and Pass 2 blockers and high findings resolved. Page marked <strong>Ready for build</strong>.</p>
+
+  
+  <h3>Build notes &amp; Critic builder review · Gemini 4 Neon (Web), 2026-12-17</h3>
+  <p>Implemented in <code>index.html</code> (<code>0.25.3-program-ui</code>): redesigned the Rocket Window into the <code>940 px</code> Blueprint Cockpit (<code>172 px</code> left silhouette/specs/disposition rail + 5-column Parts Matrix with inline costs and zero sub-row bloat, fitting 9-row 3-Raptor Nose SNs cleanly at 1280×800), replaced the separate Fleet, Goals, and Logs modals with the unified 5-tab <strong>Program Hub</strong> (<code>#program-sheet</code>, <code>980 × 680 px</code>) with deep-link toggle launchers, built the zero-leak inline SVG SN-to-SN <strong>Progression Graph</strong>, upgraded Experience and Goals tabs, and added the filterable &amp; searchable Run Log with Cash Ledger spend bar. Fixed the carried-over duplicate <code>#broke-copy</code> ID (export button renamed to <code>#broke-export</code>).</p>
+  <p><strong>Critic builder pass (3 fixes applied before browser test):</strong> (1) Replaced <code>cardForShape()</code>/<code>mfgForShape()</code> calls inside <code>progressionData()</code> with pure non-mutating <code>previewLineCardVal()</code> / <code>previewLineMfg()</code> / <code>previewLineSpread()</code> helpers so clicking locked <code>Nose</code>/<code>Ship</code>/<code>Booster</code> lines on the Progression tab never initializes lazy factory cards prematurely; (2) Removed <code>G.logCat</code> and <code>G.logOrder</code> from the Logs tab rebuild signature so clicking filter chips or sort toggles updates the list in place without rebuilding the toolbar; (3) Removed one stale <code>G.logsSheet = false</code> line in <code>applySave()</code> and verified <code>logCategory()</code> against all 216 real Day 77 run log entries (expanding Pad/Flight/Bay/Economy matchers so only startup tips stay in Other). Verified 0 duplicate HTML IDs, 0 stale modal flags, 0 literal newlines in quotes, and 686 unique balanced functions.</p>
+
+
+  <h3>Critic build review (Pass 2, full CSS/DOM/layout/zero-leak audit) · Gemini 4 Neon (Web), 2026-12-17</h3>
+  <p><strong>Verdict: 1 blocker, 3 high findings, and 3 medium refinements found and fixed; ready for Tiago's browser playtest.</strong></p>
+  <table>
+    <tr><th>Finding</th><th>Fix applied</th></tr>
+    <tr><td><strong>Blocker:</strong> <code>#wiki-sheet</code> (<code>z-index: 40</code>) sat before <code>#rocket-sheet</code> (<code>40</code>) and <code>#program-sheet</code> (<code>46</code>) in the DOM, so clicking <em>Flight numbers in wiki</em> / <em>Stage rules in wiki</em> inside the Rocket Window opened Wiki invisibly behind the Rocket Window</td><td>Raised <code>#wiki-sheet</code> to <code>z-index: 50</code> (above Rocket Window, Planner, GO Call, and Program Hub; below Restart/Mode/Broke dialogs)</td></tr>
+    <tr><td><strong>High:</strong> Worn/damaged rows in the 5-column Parts Matrix repeated <code>" to "</code> and units twice (e.g., <code>0.25 to 0.50 kg/min → 0.60 to 0.85 kg/min</code>), overflowing the cell</td><td>Added <code>compactSpan()</code> with en-dashes and a single trailing unit (<code>0.25–0.50 → 0.60–0.85 kg/min</code>) across both <code>partRowHtml()</code> and <code>engineRowHtml()</code></td></tr>
+    <tr><td><strong>High:</strong> <code>R1:1595 R2:1542 R3:1612</code> overflowed the <code>154 px</code> inner width of the left Blueprint Rail on 3-Raptor Nose SNs while duplicating the 3 Raptor rows beside it</td><td>Changed Nose rail Thrust summary to compact <code>N/3 tested</code> (with individual engines right next to it in the Parts Matrix)</td></tr>
+    <tr><td><strong>High:</strong> Progression SVG X-axis labels crowded immediately before <code>Next</code> at 11+ SNs, and Y-axis grid lines were drawn at raw unquantized floats offset from their quantized labels</td><td>Guarded intermediate X labels with <code>i &lt;= n - 2 - stepLabel</code> (verified across <code>n = 1..25</code>) and quantized + deduplicated Y ticks via <code>qv(key, raw)</code></td></tr>
+    <tr><td><strong>Medium:</strong> <code>progressionData()</code> fell back to <code>currentSpread()</code> on legacy SNs missing <code>v.build.spread</code></td><td>Switched fallback to pure non-mutating <code>previewLineSpread(line, key)</code></td></tr>
+    <tr><td><strong>Medium:</strong> Logs tab rebuild <code>sig</code> omitted <code>G.money</code> / <code>overheadPerDay()</code> and <code>Show text</code> never toggled its label to <code>Hide text</code></td><td>Added money &amp; overhead to Logs <code>sig</code> and synced <code>Show text</code> / <code>Hide text</code> across toggles and redraws</td></tr>
+    <tr><td><strong>Medium:</strong> 29 dead CSS rules from removed <code>#fleet-sheet</code>/<code>#goal-sheet</code>/<code>#logs-sheet</code> plus unused <code>G.goalTab</code> and <code>#btn-structure</code> remained in <code>index.html</code></td><td>Removed all obsolete modal CSS rules and dead JS references</td></tr>
+  </table>
+
+
+  <p><strong>Playtest fixes (from Day 155 run log, 2026-12-17):</strong> (1) Tightened <code>partFixAllowed()</code> for Raptors so healthy engines above 50% life (and sufficient for the next flight, with &gt;1 burn left on nose SNs) no longer show a bait <code>Refurb 14st·10m</code> button right after a 5-second static fire; (2) Awarded <code>+8</code> tank manufacturing data on non-stage <code>Test to burst</code> (matching cryo-proof bursts) and updated the <code>Burst</code> tooltip to call out when the tank card is already at target versus Retire's steel return.</p>
+
+  <h2>9. Sources</h2>
+  <ul>
+    <li>Live codebase audit: frozen <code>0.25.2-hardware</code> <code>index.html</code>, <code>wiki/roadmap.html</code>, and <code>design-docs/0.25.2-hardware-design.html</code>.</li>
+  </ul>
+
+  <p class="chg"><b>Changes</b><br>Changed 2026-12-17 by Gemini 4 Neon (Web): marked Shipped and frozen as <code>0.25.3-program-ui</code> after Tiago's browser playtest.<br>Changed 2026-12-17 by Gemini 4 Neon (Web): playtest fixes from Day 155 run log (hide unnecessary Raptor Refurb above 50% life; award +8 tank data on non-stage Test to burst with clear target-met tooltip).<br>Changed 2026-12-17 by Gemini 4 Neon (Web): Critic build review Pass 2 (7 fixes: raised <code>#wiki-sheet</code> z-index to 50 above Rocket Window &amp; Program Hub, added <code>compactSpan()</code> single-unit Parts Matrix formatting, fixed Nose Blueprint Rail thrust overflow, fixed 11+ SN X-axis label thinning &amp; quantized Y ticks, pure spread fallback, Logs sig + Show/Hide text toggle, and removed dead modal CSS/JS).<br>Changed 2026-12-17 by Gemini 4 Neon (Web): built <code>0.25.3-program-ui</code> into <code>index.html</code> and completed Critic builder review (3 fixes: pure non-mutating progression previews, stable Logs toolbar signature, and real-log category calibration + stale flag cleanup); marked Build reviewed.<br>Changed 2026-12-17 by Gemini 4 Neon (Web): Critic design review Pass 2 against live 0.25.2-hardware code (5 findings locked: fixed carried-over duplicate <code>#broke-copy</code> ID &amp; <code>fallbackCopy()</code>, as-built exact dots &amp; 3-engine Nose rule on Progression graph, 3-button Ship/Booster action-column fit, 10+ SN X-axis label thinning, and deep-link toggle + wrapper compatibility).<br>Changed 2026-12-17 by Gemini 4 Neon (Web): initial design and Critic design review for <code>0.25.3-program-ui</code> (Blueprint Cockpit Rocket Window, unified 5-tab Program Hub, zero-leak SN-to-SN SVG Progression Graph, and filterable/searchable Run Log); marked Ready for build.</p>
+</div>
+</body>
+</html>
