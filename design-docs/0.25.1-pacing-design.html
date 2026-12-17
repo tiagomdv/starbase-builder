@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0.25.1-pacing · design — starbase-builder</title>
+  <style>
+    :root{--bg:#1c2118;--panel:#2a2218;--panel2:#221c14;--border:#5a4830;--text:#e8d9b0;--muted:#a89878;--accent:#d4a84b;--link:#e8c56a;--code:#c4e08a}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.55}
+    .wrap{max-width:1080px;margin:0 auto;padding:1.25rem 1.25rem 2rem}
+    header{background:linear-gradient(180deg,#2a2218,#1c2118);border:1px solid var(--border);border-radius:.85rem;padding:1.1rem 1.25rem;margin-bottom:1rem}
+    h1{margin:.3rem 0 .4rem;font-size:1.55rem;color:#f5edd8}
+    h2{font-size:1.12rem;color:#f5edd8;margin:1.8rem 0 .6rem;padding-bottom:.35rem;border-bottom:1px solid var(--border)}
+    h3{font-size:.95rem;color:var(--accent);margin:1rem 0 .3rem}
+    p,li{font-size:.9rem}a{color:var(--link)}code{font-family:ui-monospace,Menlo,monospace;color:var(--code);font-size:.86em}strong{color:#f5edd8}
+    .tags{display:flex;flex-wrap:wrap;gap:.35rem}
+    .tag{font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid #6a5638;background:#3a2e20;color:#e8c56a}
+    .tag.blue{background:#1e2a33;border-color:#3d5a70;color:#a9d0ef}.tag.muted{background:#1e1a14;color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.5rem 0 .9rem}
+    th,td{border:1px solid var(--border);padding:.38rem .5rem;text-align:left;vertical-align:top}
+    th{background:var(--panel2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em}td{background:rgba(42,34,24,.45)}
+    .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.7rem;margin:.5rem 0}
+    .opt{background:var(--panel);border:1px solid var(--border);border-radius:.6rem;padding:.7rem .9rem}
+    .opt.pick{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+    .opt h3{margin-top:0}.opt .why{color:var(--muted);font-size:.8rem}
+    .flow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.5rem 0}
+    .flow span{background:var(--panel);border:1px solid var(--border);border-radius:.45rem;padding:.3rem .6rem;font-size:.82rem}.flow i{color:var(--muted);font-style:normal}
+    .flow span.new{border-color:var(--accent);color:#f5edd8}
+    .note{background:var(--panel2);border-left:4px solid var(--accent);padding:.55rem .8rem;border-radius:.35rem;margin:.6rem 0}
+    .chg{color:var(--muted);font-size:12px;margin-top:2rem;border-top:1px solid var(--border);padding-top:.6rem}
+    .chg b{color:var(--accent)}
+
+    .mock{background:#0a0a0a;border:1px solid #333;color:#f2f2f2;padding:14px 16px;margin:12px 0;font-size:12px;line-height:1.35;font-family:ui-monospace,Menlo,monospace}
+    .mk-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid #333}
+    .mk-pill{border:1px solid #666;padding:2px 7px;background:#111;color:#f2f2f2;font-size:11px}
+    .mk-pill.gold{border-color:#c4a15a;color:#f2e2b8}.mk-pill.run{border-color:#3dd68c;color:#9ff0c0}
+    .mk-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:12px;margin-top:12px}
+    .mk-box{border:1px solid #2f2f2f;background:#101010;padding:10px}
+    .mk-box h4{margin:0 0 6px;font-size:11px;color:#c4a15a;font-weight:600;text-transform:uppercase}
+    .mk-qrow{display:flex;justify-content:space-between;gap:8px;padding:4px 6px;margin-top:4px;background:#151515;border-left:3px solid #c4a15a}
+    .mk-qrow.pad{border-left-color:#e07030}.mk-qrow.road{border-left-color:#6a9a8a}.mk-qrow.site{border-left-color:#6a8ab0}
+    .mk-cal{display:grid;grid-template-columns:54px repeat(7,1fr);border:1px solid #333;margin-top:6px;font-size:10px}
+    .mk-cal div{padding:4px 3px;border-right:1px solid #1f1f1f;border-bottom:1px solid #1f1f1f}
+    .mk-cal .h{background:#151515;color:#c4a15a;font-weight:600}
+    .mk-cal .ok{color:#3dd68c}.mk-cal .amb{color:#d4a84b;background:#1a150b}.mk-cal .bad{color:#ff8e88;background:#261212}.mk-cal .job{background:#1b180e;color:#e8d9a0}
+    .mk-skipbar{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:12px;padding:6px 12px;background:#14110a;border:1px solid #c4a15a}
+    .mk-cap{color:#888;font-size:11px;margin:8px 0 0;font-family:system-ui,sans-serif}
+    @media (max-width:720px){.mk-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="tags">
+      <span class="tag">Shipped</span>
+      <span class="tag blue">Target: 0.25.1-pacing</span>
+      <span class="tag muted">After 0.25.0-stack</span>
+      <span class="tag muted">Before 0.25.2-hardware</span>
+      <span class="tag muted">2026-12-16</span>
+    </div>
+    <h1>Active-job clock, yard timers, weather fronts, cadence bonus, and animation skips</h1>
+    <p>Days advance automatically whenever the yard has active work, and stop on their own the moment the player has a decision to make. Buildings and rollouts now take real schedule days, concurrent jobs show in one live queue, multi-day Gulf weather fronts tighten the Flight Planner, finished SNs carry a decaying cadence bonus that rewards moving quickly from build to flight, and every animation sequence can be skipped in one click without altering game time or odds.</p>
+    <p>Flow: Design → Design review → Build → Build review. This is the first of three <code>0.25.x</code> patches before <code>0.26.0-suborbital</code> (followed by <code>0.25.2-hardware</code> and <code>0.25.3-program-ui</code>). The design review in §8 has been applied to §4–§7 and this page is Ready for build.</p>
+  </header>
+
+  <h2>1. Scope</h2>
+  <table>
+    <tr><th>In scope (0.25.1-pacing)</th><th>Out of scope (later rows)</th></tr>
+    <tr><td>
+      <ul>
+        <li>Unified active-job day clock driven by the frame loop, replacing <code>maybeAutoEndDay()</code>, with separate manual pause and modal auto-pause</li>
+        <li>Concurrent Active Queue strip on the map corner showing every live build, site job, bay job, rollout, and pad op (hidden during flights)</li>
+        <li>Construction times for new plots, pad level 2, tank farm upgrades, and bay slots on a dedicated Site Crew track (<code>G.siteJob</code>)</li>
+        <li>Rollout times in game days (Factory to Bay, Bay to Pad, Pad to Bay) tracked on vehicle state rather than transient animation state</li>
+        <li>Cached seeded multi-day weather fronts replacing the repeating 10-day sky loop</li>
+        <li>Post-build cadence bonus (60% floor plus decaying 40% speed bonus) on flight and qualification payouts with campaign-length grace windows</li>
+        <li>Full-sequence Skip animation bar above the log (and 1x / 3x / Off setting) for roads, lifts, fills, static fires, and hops</li>
+      </ul>
+    </td><td>
+      <ul>
+        <li>Check vs Rework defect flow, dropping the word "gate", costly steel and money repairs, Wear vs Health cleanup, and iterative Raptor upgrades → <code>0.25.2-hardware</code></li>
+        <li>Compact Rocket Window redesign and unified Program &amp; Fleet modal with SN1–SN5 progression graph → <code>0.25.3-program-ui</code></li>
+        <li>Launch pad damage and water deluge → <code>0.26.0-suborbital</code></li>
+        <li>Chopstick catch and tower arm damage → Phase 1</li>
+        <li>Second transporter or second construction crew → Phase 6 (Yard)</li>
+      </ul>
+    </td></tr>
+  </table>
+
+  <h2>2. Why these changes belong together</h2>
+  <p>In <code>0.25.0-stack</code>, every day costs crew and yard overhead, yet the player has to click <strong>End day</strong> or <strong>Skip</strong> repeatedly while builds and bay jobs run. At the same time, plots appear instantly, rollouts out of the factory and back from the pad cost zero days, Pad level 2 leaves 7 out of every 10 days green, and goal payouts stay flat no matter how long a finished SN sits in a bay. Meanwhile, repeat flights lock the player into 25 to 39 seconds of unskippable animations.</p>
+  <p>Putting time, weather, cadence pressure, and animation skips into one patch fixes the rhythm of the whole game before <code>0.25.2-hardware</code> tunes maintenance costs and <code>0.25.3-program-ui</code> redraws the modals.</p>
+
+  <h2>3. Options</h2>
+
+  <h3>3.1 When the day clock runs</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · Auto-run on active jobs, pause on events · picked</h3>
+      <p>The clock stays idle when nothing is running. Starting any timed job starts days ticking automatically (<code>1.2 s/day</code>). The clock pauses automatically when any job finishes, a GO call triggers, or money hits the Day 30 limit, and holds while any modal is open without overriding manual pause.</p>
+      <p class="why">Removes End-day busywork while protecting the player from bleeding daily overhead while reading modals or deciding the next move. Pressing Resume or starting a new job resumes ticking if other work is still active.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Auto-run continuously until completely idle</h3>
+      <p>Days keep ticking as long as any job exists anywhere in the yard, even after another job finishes.</p>
+      <p class="why">Forces players to race the Pause button whenever a short bay check finishes during a 14-day Starfactory build, causing accidental overhead loss.</p>
+    </div>
+  </div>
+
+  <h3>3.2 Concurrency model for open events</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · Gated by physical slots and crews · picked</h3>
+      <p>Starfactory (1 build), each Bay (1 job per hall), Orbital Pad (1 op), Transporter (1 road move), and Site Crew (1 plot or upgrade build) all run at the same time in parallel.</p>
+      <p class="why">Matches what is already on the map, makes every new bay and crew slot feel concrete, and creates genuine schedule choices when multiple jobs compete.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Unlimited parallel construction and transport</h3>
+      <p>Any number of plots, upgrades, and rollouts run simultaneously with no crew or transporter cap.</p>
+      <p class="why">Removes the scheduling puzzle between expanding the yard and moving hardware out to catch a weather window.</p>
+    </div>
+  </div>
+
+  <h3>3.3 Post-build funding pressure</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · 60% base floor + 40% decaying cadence bonus · picked</h3>
+      <p>Flight and qualification goals and milestone grants keep a 60% floor. The remaining 40% starts full when the SN leaves Starfactory, holds during a realistic campaign grace window, then drops 4% per extra day.</p>
+      <p class="why">Rewards moving cleanly from build to flight while ensuring a multi-day storm front never causes an unfair bankruptcy.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Uncapped daily payout decay</h3>
+      <p>The entire payout drains toward zero the longer an SN sits unflown.</p>
+      <p class="why">Too punishing when paired with multi-day storm fronts and 5-day stand-downs.</p>
+    </div>
+  </div>
+
+  <h3>3.4 Weather model</h3>
+  <div class="opts">
+    <div class="opt pick">
+      <h3>A · Cached seeded multi-day weather fronts · picked</h3>
+      <p>Replace the repeating 10-day cycle with seeded 2 to 4 day fronts (Fair, Wind front, Gulf storm), guaranteed Fair recovery after every storm, and windy-day gusts in the 19 to 30 kn band so Pad level 1 stays playable while Pad level 2 faces regular amber and red streaks.</p>
+      <p class="why">Creates real wait-or-gamble decisions in the Flight Planner and makes the cadence bonus tense instead of automatic.</p>
+    </div>
+    <div class="opt">
+      <h3>B · Independent random daily rolls</h3>
+      <p>Each day rolls clear, wind, or storm independently with higher storm odds.</p>
+      <p class="why">No sustained bad-weather streaks; waiting 1 day almost always clears the sky.</p>
+    </div>
+  </div>
+
+  <h2>4. Locked rules and numbers</h2>
+
+  <h3>4.1 Active-job clock, single tick path, and pause separation</h3>
+  <div class="flow">
+    <span>Idle (no active jobs)</span><i>→</i>
+    <span class="new">Player starts any timed job</span><i>→</i>
+    <span class="new">Running (1.2 s/day via frame loop)</span><i>→</i>
+    <span class="new">Event finishes or GO call opens</span><i>→</i>
+    <span>Paused for decision</span>
+  </div>
+  <ul>
+    <li><strong>Unified tick path:</strong> Remove <code>G.endDayPending</code> and <code>maybeAutoEndDay()</code>. Keep <code>G.padDay = G.day</code> strictly to prevent running two pad actions on the same calendar day. Timed pad ops (rollout to pad, cryo proof, tanking, WDR, stack/destack, inspection) advance through the same frame-loop accumulator (<code>G.dayAcc</code>) as factory, site, and bay jobs, so no job ever skips a tick or double-ticks.</li>
+    <li><strong>What counts as an active job (<code>hasActiveJobs()</code>):</strong> a Starfactory build (<code>G.factoryJob</code>), a Site Crew job (<code>G.siteJob</code>), a Bay job (<code>v.refurbPart</code>), a Transporter rollout (<code>v.status === "rolling"</code> with <code>v.rollLeft &gt; 0</code>), a timed Pad test (<code>proof</code>, <code>tanking</code>, <code>wdr_partial</code>, <code>wdr_full</code>), a data review or post-hop inspection (<code>inspect</code>), or a Stack/Destack pad op (<code>G.padWorkUntil</code>).</li>
+    <li><strong>Tick rate and determinism:</strong> Driven inside the main frame loop and <code>step(dt)</code> (never a separate <code>setInterval</code>). Rate is <code>1.2 s</code> per game day in normal play and <code>0.25 s</code> in <code>index.html?test</code>. The accumulator holds while any fill, static fire, or hop animation is playing (<code>dayHeld()</code>).</li>
+    <li><strong>Manual pause vs modal auto-pause:</strong> <code>G.paused</code> tracks manual pause and post-event stop only. Open sheets (Wiki, Fleet, Goals, Rocket Window, Planner, GO Call, Restart, Out of money) pause ticking through a derived check (<code>anyModalOpen()</code>) without mutating <code>G.paused</code>. Closing a modal resumes ticking only if <code>!G.paused</code> and <code>hasActiveJobs()</code>. Starting a new job clears <code>G.paused</code> so the yard starts moving right away.</li>
+    <li><strong>Three header states:</strong> The top bar displays a clear status pill next to Day: <strong>Running</strong> (green, active jobs ticking), <strong>Paused</strong> (amber, active jobs held manually or after an event finish), or <strong>Idle</strong> (muted, no active jobs).</li>
+    <li><strong>Auto-stop events:</strong> <code>dayTick()</code> sets <code>G.paused = true</code> whenever any job completes, a range stand-down ends, a monthly budget pays, a GO call opens, or <code>G.gameOver</code> triggers.</li>
+    <li><strong>Manual controls stay live:</strong> <strong>End day</strong> advances 1 day when idle (for example, waiting out a storm) or when paused. <strong>Skip</strong> still jumps straight to the next event and stops on the last payable day from Day 30 onward.</li>
+  </ul>
+
+  <h3>4.2 Concurrent Active Queue</h3>
+  <p>Five independent tracks run in parallel, shown in one compact <strong>Active Queue</strong> box in the top-left corner of the map (<code>#job-note</code>). During flights (<code>#map-wrap.hop-on</code>), the queue hides automatically so it never collides with <code>#flight-panel</code> or the hop altitude readouts.</p>
+  <table>
+    <tr><th>Track</th><th>Capacity</th><th>Queue label example</th><th>Click action</th></tr>
+    <tr><td>Starfactory</td><td>1 build</td><td><code>Factory · SN2 · 6 d</code></td><td>Selects Starfactory</td></tr>
+    <tr><td>Site Crew</td><td>1 plot or upgrade build</td><td><code>Site · High Bay · 3 d</code></td><td>Selects building</td></tr>
+    <tr><td>Bays</td><td>1 job per bay (Mid, High, Mega)</td><td><code>Mid Bay · SN1 check · 2 d</code></td><td>Opens that SN</td></tr>
+    <tr><td>Transporter</td><td>1 yard road move</td><td><code>Road · SN1 → Pad · 1 d</code></td><td>Opens that SN</td></tr>
+    <tr><td>Orbital Pad</td><td>1 test, review, or stack op</td><td><code>Pad · Cryo proof · 1 d</code></td><td>Selects Orbital Pad</td></tr>
+  </table>
+  <p>If a track is busy, starting a second job on that same track refuses with a plain one-line message naming the job currently holding it.</p>
+
+  <h3>4.3 Building and upgrade construction time (<code>G.siteJob</code>)</h3>
+  <p>Site Crew owns all construction and yard upgrades in <code>G.siteJob</code>, leaving <code>G.padWork</code> and <code>G.padWorkUntil</code> strictly for chopsticks <code>stack</code> and <code>destack</code> ops. This lets Site Crew build High Bay, Mega Bay, bay slots, or ground tanks while the tower stacks a Ship.</p>
+  <p>Buying a plot or upgrade pays the steel immediately and starts <code>G.siteJob</code>. While a plot is under construction, the building draws with scaffolding on the map, cannot start work inside it, and does <strong>not</strong> charge its <code>+1/day</code> upkeep until the day it finishes.</p>
+  <table>
+    <tr><th>Site Crew job</th><th>Steel (unchanged)</th><th>Days <em>tune</em></th><th>Closes Orbital Pad?</th></tr>
+    <tr><td>Starfactory, Mid Bay, Orbital Pad plots</td><td>40 / 50 / 40</td><td>2 days each</td><td>Orbital Pad plot: yes (pad unusable until built)</td></tr>
+    <tr><td>High Bay plot</td><td>60</td><td>4 days</td><td>No (+1/day upkeep starts on completion)</td></tr>
+    <tr><td>Mega Bay plot</td><td>90</td><td>5 days</td><td>No (+1/day upkeep starts on completion)</td></tr>
+    <tr><td>Add a bay slot (Mid / High / Mega)</td><td>30 / 40 / 60</td><td>2 days</td><td>No (existing slots stay usable)</td></tr>
+    <tr><td>Ground tank upgrade (L2 or L3)</td><td>24 / 48</td><td>2 days</td><td>No (old tank cap stays usable until finished)</td></tr>
+    <tr><td>Orbital Pad level 2</td><td>40</td><td>3 days</td><td>Yes (pad must be empty to start)</td></tr>
+    <tr><td>Launch mount (Pad L3) &amp; Tower (Pad L4)</td><td>80 / 150</td><td>6 / 8 days</td><td>Yes (pad must be empty; unchanged from 0.24/0.25)</td></tr>
+  </table>
+
+  <h3>4.4 Multi-day rollout state</h3>
+  <p>Rolling an SN occupies the Transporter and takes whole game days. The vehicle record itself (<code>v.status === "rolling"</code>, <code>v.rollLeft</code>, <code>v.rollTotal</code>, <code>v.rollDest</code>, <code>v.rollDestId</code>, <code>v.rollSlot</code>) is the single source of truth for slot and pad occupancy. <code>G.rollouts</code> holds only the short visual road or lift animation.</p>
+  <p>Accordingly, <code>bayLoad()</code>, <code>baySlotTaken()</code>, <code>returnClaim()</code>, <code>padBusy()</code>, <code>padEmptyForWork()</code>, <code>vehicleBusyUntil()</code>, and <code>savePayload()</code> all read vehicle rollout fields directly so a finished 2-second animation never frees a slot or pad early.</p>
+  <table>
+    <tr><th>Move</th><th>Days <em>tune</em></th><th>Money cost</th><th>Pad action?</th></tr>
+    <tr><td>Starfactory → Bay</td><td>1 day</td><td>0</td><td>No (frees factory hold when rollout starts)</td></tr>
+    <tr><td>Bay → Orbital Pad (Hopper, Tank, Nose, Ship)</td><td>1 day</td><td>4 (unchanged)</td><td>Yes (reserves pad during rollout)</td></tr>
+    <tr><td>Mega Bay → Orbital Pad (Super Heavy)</td><td>2 days</td><td>4</td><td>Yes (reserves pad during rollout)</td></tr>
+    <tr><td>Orbital Pad → Bay (Return)</td><td>1 day</td><td>0</td><td>No (pad frees as soon as lower finishes)</td></tr>
+    <tr><td>Post-hop landing mark → Mount</td><td>1 day</td><td>0</td><td>No (runs before the 1-day inspection)</td></tr>
+  </table>
+  <p>The short 2-second road animation plays when the move begins (and can be skipped), while the SN arrives at its destination when <code>v.rollLeft</code> hits 0 in <code>dayTick()</code>. The Flight Planner marks rollout days on the Pad row automatically.</p>
+
+  <h3>4.5 Cached seeded weather fronts</h3>
+  <p><code>weatherOn(day)</code> replaces the 10-day repeating array with deterministic seeded fronts generated sequentially from <code>G.seed</code> and memoized in an in-memory cache (<code>G.weatherCache</code>, cleared when seed changes) so redraws stay O(1).</p>
+  <table>
+    <tr><th>Front type</th><th>Length <em>tune</em></th><th>Wind range</th><th>Share</th><th>Effect on Pad L1 (20 kn) / L2 (28 kn)</th></tr>
+    <tr><td>Fair window</td><td>2 to 3 days</td><td>7 to 15 kn</td><td>~45%</td><td>Open on L1 and L2</td></tr>
+    <tr><td>Wind front</td><td>2 to 4 days</td><td>19 to 30 kn</td><td>~35%</td><td>Mostly closed on L1 (occasional 19–20 kn opening); marginal amber or red on L2</td></tr>
+    <tr><td>Gulf storm</td><td>2 to 3 days</td><td>32 to 42 kn</td><td>~20%</td><td>Closed on all pads; cold cryo and tanking still run</td></tr>
+  </table>
+  <ul>
+    <li><strong>Opening grace:</strong> Days 1 through 4 are always a Fair window (<code>8–14 kn</code>) so the first build and opening tests never stall on Day 1 RNG.</li>
+    <li><strong>Front transitions:</strong> Every Gulf storm is immediately followed by a Fair window, preventing back-to-back storms and capping worst-case closed stretches around 5 to 6 days (a Wind front running into a Storm).</li>
+    <li><strong>Forecast error bands:</strong> Unchanged from <code>0.22.0-nose</code> (<code>±6</code> at D+3 down to <code>±2 kn</code> on flight morning, active from 50 m onward).</li>
+  </ul>
+
+  <h3>4.6 Post-build cadence bonus</h3>
+  <p>Flight goals (<code>hop</code>, <code>hop_25</code>, <code>hop_50</code>, <code>hop_150</code>, <code>hop_tank</code>, <code>hop_10km</code>, <code>pass_ship</code>, <code>pass_booster</code>, <code>wdr_full</code>) and milestone grants (<code>m150</code>, <code>m10k</code>, <code>mship</code>, <code>mboost</code>, <code>mwdr</code>) scale by how quickly the qualifying vehicle flew after leaving Starfactory (<code>v.builtDay</code>). Legacy SNs from pre-<code>0.24.2</code> saves without <code>v.builtDay</code> receive 100%.</p>
+  <p><code>payout = round(basePay × (0.60 + 0.40 × cadenceFactor))</code></p>
+  <table>
+    <tr><th>Vehicle line</th><th>Grace window <em>tune</em></th><th>Decay after grace</th><th>Floor reached at</th></tr>
+    <tr><td>Starhopper &amp; Tank SN (first flight)</td><td>10 days from build</td><td>−4% of bonus per day</td><td>35 days after build (60% floor)</td></tr>
+    <tr><td>Tank SN second flight (<code>hop_tank</code>)</td><td>16 days from build</td><td>−4% of bonus per day</td><td>41 days after build (60% floor)</td></tr>
+    <tr><td>Nose prototype (10 km)</td><td>12 days from build</td><td>−4% of bonus per day</td><td>37 days after build (60% floor)</td></tr>
+    <tr><td>Ship</td><td>12 days from build</td><td>−4% of bonus per day</td><td>37 days after build (60% floor)</td></tr>
+    <tr><td>Super Heavy booster</td><td>16 days from build</td><td>−4% of bonus per day</td><td>41 days after build (60% floor)</td></tr>
+    <tr><td>Full stack (WDR)</td><td>10 days from stack finish</td><td>−4% of bonus per day</td><td>35 days after stack finish (60% floor)</td></tr>
+  </table>
+  <ul>
+    <li><strong>Where you see it:</strong> The Rocket Window header and the Orbital Pad card show one plain line on eligible SNs: <code>Cadence bonus: 100% (5 d grace left)</code> or <code>Cadence bonus: 80% (−4%/day)</code>.</li>
+    <li><strong>What stays flat:</strong> Building and infrastructure goals (<code>place_all</code>, <code>build_rocket</code>, <code>multi_bay</code>, <code>pad_l2</code>, <code>pad_l3</code>, <code>tower</code>, <code>stack</code>) and the 30-day monthly budget base always pay 100%.</li>
+    <li><strong>Log transparency:</strong> When a scaled goal pays, the log prints both numbers: <code>Land a 150 m hop pays 54 (60 base, 75% cadence bonus).</code></li>
+  </ul>
+
+  <h3>4.7 Full-sequence Skip animations</h3>
+  <ul>
+    <li><strong>Dedicated bottom bar:</strong> Whenever any animation plays (road roll, raise, lower, tank fill, static fire, low hop, or 10 km flight), a centered <strong>Skip animation</strong> bar appears at the bottom of the map above <code>#log</code> (safe from <code>#flight-panel</code> and hop HUDs). Shortcut: <code>Space</code> (ignored when a button or input has focus, or when a modal is open).</li>
+    <li><strong>One-click full sequence:</strong> Clicking <strong>Skip animation</strong> resolves the entire active sequence in a single click: Fill + Static fire jumps straight to fire outcome; Fill + Count + Burn or 10 km phases (climb, belly, flip, land) jumps straight to landing debrief; Roll + Raise finishes the visual move without shortening <code>v.rollLeft</code>. <code>unlockHopCam()</code> always runs on skip.</li>
+    <li><strong>Header speed toggle:</strong> A small header chip cycles <code>Anim: 1x</code> → <code>Anim: 3x</code> → <code>Anim: Off</code> (saved in localStorage). At <code>Off</code>, rolls, lifts, fills, fires, and hops resolve immediately without calling <code>lockHopCam()</code>, printing their normal debrief straight to the log.</li>
+  </ul>
+
+  <h3>4.8 Visual mock</h3>
+  <div class="mock">
+    <div class="mk-bar">
+      <span><strong style="color:#d4a84b">● Window marginal</strong> · Wind 26 ±2 kn</span>
+      <span>Money <b style="color:#c4a15a">284</b> <small style="color:#c98a80">−3/day</small> · Steel <b style="color:#c4a15a">42</b></span>
+      <span>
+        <span class="mk-pill run">● Running</span>
+        <span class="mk-pill">Day 19</span>
+        <span class="mk-pill gold">End day</span>
+        <span class="mk-pill">Pause</span>
+        <span class="mk-pill">Anim: 1x</span>
+      </span>
+    </div>
+    <div class="mk-grid">
+      <div class="mk-box">
+        <h4>Active Queue (4 running · hidden during flight)</h4>
+        <div class="mk-qrow"><span>Factory · SN4 (tank)</span><b>6 d</b></div>
+        <div class="mk-qrow site"><span>Site · High Bay</span><b>3 d</b></div>
+        <div class="mk-qrow road"><span>Road · SN3 → Pad</span><b>1 d</b></div>
+        <div class="mk-qrow pad"><span>Mid Bay · SN2 weld repair</span><b>2 d</b></div>
+      </div>
+      <div class="mk-box">
+        <h4>Flight Planner · 7-day window (SN3 · Cadence bonus 100%, 4 d grace left)</h4>
+        <div class="mk-cal">
+          <div class="h">Row</div><div class="h">D19</div><div class="h">D20</div><div class="h">D21</div><div class="h">D22</div><div class="h">D23</div><div class="h">D24</div><div class="h">D25</div>
+          <div class="h">Wind</div><div class="amb">26±2</div><div class="bad">29±3</div><div class="bad">36±4</div><div class="bad">34±6</div><div class="ok">12?</div><div class="ok">10?</div><div class="ok">13?</div>
+          <div class="h">Pad</div><div class="job">Roll</div><div class="job">Proof</div><div class="job">Tank</div><div>Open</div><div class="ok">Fly</div><div>—</div><div>—</div>
+          <div class="h">Site</div><div class="job">HB</div><div class="job">HB</div><div class="job">HB</div><div>—</div><div>—</div><div>—</div><div>—</div>
+        </div>
+      </div>
+    </div>
+    <div class="mk-skipbar">
+      <span>SN3 rolling to Orbital Pad · 1 s</span>
+      <span class="mk-pill gold">Skip animation [Space]</span>
+    </div>
+    <p class="mk-cap">Top bar shows Running / Paused / Idle pill and Anim speed chip. Top-left map corner shows the clickable Active Queue (hidden during flights). Bottom-center bar above the log holds Skip animation cleanly clear of flight telemetry.</p>
+  </div>
+
+  <h3>4.9 Cash walk note</h3>
+  <p>Building Starfactory first (2 days) lets SN1 start on Day 3 while Site Crew builds Mid Bay (2 days) and Orbital Pad (2 days) in parallel, adding only 2 days of opening crew overhead (<code>−4 money</code>). Multi-day rollouts add roughly 2 to 3 days per SN cycle. Against the <code>0.25.0-stack</code> tidy cash walk (Medium ended at <code>907</code> and Hard at <code>683</code>), the mid-game gets noticeably tighter without stalling Hard (<code>250</code> budget) before Day 30. Verify both tidy and rough Hard runs during the build review.</p>
+
+  <h2>5. Wiki entries to update</h2>
+  <table>
+    <tr><th>Page</th><th>Change</th></tr>
+    <tr><td><code>wiki/mechanics.html</code></td><td>Active-job auto-advance and pause rules, weather fronts, cadence bonus grace windows and floor, full-sequence animation skip</td></tr>
+    <tr><td><code>wiki/buildings.html</code></td><td>Plot, bay-slot, pad L2, and tank upgrade construction days; Site Crew and Transporter concurrency</td></tr>
+    <tr><td><code>wiki/roadmap.html</code></td><td>Add <code>0.25.1-pacing</code>, <code>0.25.2-hardware</code>, and <code>0.25.3-program-ui</code> rows ahead of <code>0.26.0-suborbital</code></td></tr>
+    <tr><td>In-game Wiki</td><td>Update <em>Time at Starbase</em> and <em>Money and overhead</em> with the active-job clock, rollout days, weather fronts, and cadence bonus</td></tr>
+  </table>
+
+  <h2>6. Save &amp; test hooks</h2>
+  <ul>
+    <li>Save stays on <strong>version 2</strong> with additive defaults. Remove <code>endDayPending</code> from save payloads.</li>
+    <li>Buildings add optional <code>buildLeft</code> and <code>buildTotal</code> (default <code>0</code> on old saves so existing buildings stay finished).</li>
+    <li>Site Crew adds <code>G.siteJob</code> (<code>{ kind, targetId, daysLeft, totalDays }</code>). On load, any <code>0.25.0</code> save with <code>G.padWork.kind</code> equal to <code>"mount"</code> or <code>"tower"</code> migrates cleanly into <code>G.siteJob</code>, leaving <code>G.padWork</code> for <code>stack</code> and <code>destack</code>.</li>
+    <li>Vehicles add <code>rollLeft</code>, <code>rollTotal</code>, <code>rollDest</code>, <code>rollDestId</code>, and <code>rollSlot</code> for multi-day rollouts; <code>G.stack</code> adds <code>stackedDay</code> for WDR cadence grace. Legacy SNs missing <code>builtDay</code> default to 100% cadence bonus.</li>
+    <li>Global settings add <code>G.animMode</code> (<code>"1x" | "3x" | "off"</code>, default <code>"1x"</code>).</li>
+    <li><code>weatherOn(day)</code> derives fronts purely from <code>G.seed</code> into an in-memory <code>G.weatherCache</code> (no save blob).</li>
+    <li><code>window.__sb</code> test hooks add <code>setAnimMode(mode)</code> and <code>skipAnim()</code>; <code>snap()</code> exposes <code>siteJob</code>, <code>animMode</code>, and <code>running</code>.</li>
+  </ul>
+
+  <h2>7. Browser test for Tiago</h2>
+  <ol>
+    <li>Start a new Medium run and buy Starfactory: the plot appears with scaffolding (2 days), appears in the Active Queue, header reads <strong>Running</strong>, and days auto-advance without clicking End day.</li>
+    <li>While Starfactory builds, manually click Pause, open Wiki, then close Wiki: verify the clock stays <strong>Paused</strong> (modal close never overrides manual pause). Click Resume, open Wiki, close Wiki: verify ticking resumes.</li>
+    <li>When Starfactory finishes on Day 3, verify the clock stops automatically so no extra overhead day leaks. Start SN1 and buy Mid Bay in parallel: both show in the Active Queue and tick together.</li>
+    <li>Try buying Orbital Pad while Mid Bay is still building: Site Crew blocks the second build with a clear message until Mid Bay finishes.</li>
+    <li>Roll SN1 from Starfactory to Mid Bay (1 day) and Mid Bay to Orbital Pad (1 day): press <strong>Skip animation</strong> (or <code>Space</code>) and confirm the visual move ends immediately while <code>rollLeft</code> still holds the slot/pad until the day ticks.</li>
+    <li>Run a static fire and a 25 m hop, then click <strong>Skip animation</strong> mid-fill or mid-burn: verify the entire chained sequence resolves in one click with exact fuel, wear, and camera unlock. Test <code>Anim: Off</code> on a second fire and confirm zero camera flicker.</li>
+    <li>Inspect the Flight Planner across 20+ days on Pad L1 and Pad L2: verify Fair (7–15 kn), Wind (19–30 kn), and Storm (32–42 kn) fronts, Fair days always following Storms, and Days 1–4 Fair.</li>
+    <li>Fly an SN within its 10-day grace window (confirm 100% payout) and hold a second SN past Day 10 (confirm Rocket Window/Pad card decay readout and scaled payout in the log).</li>
+    <li>Save and reload mid-site-build, mid-rollout, and mid-stack: verify everything resumes cleanly with no console errors in <code>index.html?test</code>.</li>
+  </ol>
+
+  <h2>8. Review findings</h2>
+  <p><strong>Design made by:</strong> Gemini (Neon) (Web), 2026-12-16.<br><strong>Design reviewed by:</strong> Gemini (Neon) (Web), 2026-12-16, audited against the live <code>0.25.0-stack</code> <code>index.html</code>.</p>
+  <p><strong>Verdict: scope kept; 2 blockers, 4 high findings, and 5 refinements fixed before build.</strong></p>
+  <table>
+    <tr><th>Finding</th><th>Fix applied</th></tr>
+    <tr><td><strong>Blocker:</strong> <code>maybeAutoEndDay()</code> collides with the <code>1.2 s/day</code> active-job clock, ending pad ops in 0 s or double-ticking</td><td>§4.1, §6: removed <code>G.endDayPending</code> and <code>maybeAutoEndDay()</code>; all timed jobs tick through the unified frame-loop clock while <code>G.padDay</code> keeps the 1-pad-action rule</td></tr>
+    <tr><td><strong>Blocker:</strong> 6-day Hopper/Tank and 12-day Booster cadence grace windows were shorter than the minimum clean campaign</td><td>§4.6: raised grace windows to 10 d (Hopper/Tank), 16 d (<code>hop_tank</code> and Super Heavy), 12 d (Nose and Ship), and 10 d from stack completion (WDR); legacy SNs default to 100%</td></tr>
+    <tr><td><strong>High:</strong> <code>G.siteJob</code> vs <code>G.padWork</code> ownership and pad-closure rules were ambiguous</td><td>§4.3, §6: Site Crew owns plots, slots, tanks, Pad L2, mount, and tower; <code>G.padWork</code> owns stack/destack only; explicit pad-closure column and <code>0.25.0</code> save migration</td></tr>
+    <tr><td><strong>High:</strong> Separating 2 s animation from multi-day rollout broke <code>bayLoad()</code>, <code>baySlotTaken()</code>, <code>returnClaim()</code>, <code>padBusy()</code>, and <code>padEmptyForWork()</code></td><td>§4.4: vehicle state (<code>status === "rolling"</code>, <code>rollLeft</code>, <code>rollDest</code>) is now the sole source of truth for occupancy and Planner checks</td></tr>
+    <tr><td><strong>High:</strong> 58% closed days on Pad L1 with no post-storm recovery guarantee risked brutal early stalls</td><td>§4.5: tuned Wind fronts to 19–30 kn (~35%), Fair to 7–15 kn (~45%), Storm to 32–42 kn (~20%), guaranteed Fair after every Storm, and added <code>G.weatherCache</code></td></tr>
+    <tr><td><strong>High:</strong> Sub-phase animation skips required 3–6 clicks during a 10 km flight and risked stuck hop camera</td><td>§4.7: Skip animation resolves the full active sequence in one click, always runs <code>unlockHopCam()</code>, and <code>Anim: Off</code> bypasses <code>lockHopCam()</code></td></tr>
+    <tr><td><strong>Refinements:</strong> Manual vs modal pause conflict, 1280×800 HUD overlap, Space focus guard, cash walk accuracy, deterministic test hooks</td><td>§4.1, §4.2, §4.7, §4.9, §6: derived <code>anyModalOpen()</code>, Running/Paused/Idle pill, hide queue in <code>.hop-on</code>, bottom-center Skip bar, corrected opening overhead note, added <code>__sb</code> hooks</td></tr>
+  </table>
+  <p><strong>Sign-off:</strong> all blockers and high findings are resolved. Page marked <strong>Ready for build</strong>.</p>
+
+  <h3>Build notes · Gemini (Neon) (Web), 2026-12-16</h3>
+  <p>Implemented in <code>index.html</code> (<code>0.25.1-pacing</code>), with companion updates to <code>VERSION</code>, <code>IMPLEMENTATION_LOG.md</code>, and <code>README.md</code>. All §4–§6 requirements built as specified: unified active-job frame clock replacing <code>maybeAutoEndDay()</code>, Running/Paused/Idle pill, clickable Active Queue hidden during flight, decoupled <code>G.siteJob</code> Site Crew timers with map scaffolding and <code>0.25.0</code> migration, vehicle-backed multi-day rollout occupancy, memoized seeded weather fronts (<code>G.weatherCache</code>), cadence bonus on flight goals and milestone grants, and one-click full-sequence Skip animation (<code>Space</code>) plus <code>Anim: 1x / 3x / Off</code>.</p>
+  <p><strong>Self-audit fixes during build:</strong> (1) Kept rolling vehicles visible on the map in <code>draw()</code> when the 2-second animation ends (or at <code>Anim: Off</code>) while <code>v.rollLeft &gt; 0</code>; (2) Updated <code>__sb.setPadLevel()</code> to clear pad-closing <code>G.siteJob</code> entries and <code>pad.buildLeft</code> for clean test scripting. Verified zero leftover <code>maybeAutoEndDay</code>/<code>endDayPending</code> references, balanced JavaScript syntax across all 647 functions, and zero duplicate function definitions. Ready for Critic builder review and Tiago's browser test.</p>
+
+  <h3>Build review · Gemini (Neon) (Web), 2026-12-16</h3>
+  <p><strong>Verdict: 1 blocker, 2 high findings, and 3 medium refinements found and fixed; ready for Tiago's browser test.</strong></p>
+  <table>
+    <tr><th>Finding</th><th>Fix applied</th></tr>
+    <tr><td><strong>Blocker:</strong> 7 stale <code>if (G.paused)</code> guards in <code>cryoProof()</code>, <code>tankingRun()</code>, <code>staticFire()</code>, <code>skipCryoProof()</code>, <code>skipTankingRun()</code>, <code>executeHop()</code>, and <code>startLaunch()</code> refused to start pad ops after <code>dayTick()</code> auto-paused on rollout arrival</td><td>Removed all 7 stale guards; timed pad ops call <code>wakeClock()</code> to clear pause and start ticking cleanly</td></tr>
+    <tr><td><strong>High:</strong> Loading a <code>0.25.0</code> save with a vehicle in <code>status === "rolling"</code> left <code>rollLeft: 0</code> and <code>rollDestId: null</code>, risking an orphaned vehicle off-map when its road animation ended</td><td>Added <code>applySave()</code> migration populating <code>rollLeft</code>, <code>rollDest</code>, <code>rollDestId</code>, <code>rollDestStatus</code>, and <code>rollSlot</code> from matching <code>rollouts</code> entries (or safely parking in bay if none)</td></tr>
+    <tr><td><strong>High:</strong> Under-construction buildings still passed <code>buildingOfType()</code> checks in <code>nextShape()</code>, Starfactory build/hold UI, and Bay roll UI; Land plot cards did not show build days or Site Crew busy state</td><td>Switched <code>nextShape()</code> and Inspector checks to <code>buildingReady()</code>, added Transporter-busy and missing-Pad checks before enabling Roll buttons, and added build days + Site Crew busy state to Land plot cards</td></tr>
+    <tr><td><strong>Medium:</strong> Header Pause button stayed active and read <em>Resume</em> while the yard was Idle; opening/closing modals waited up to 0.3 s to refresh <code>#clock-pill</code></td><td>Disabled Pause and labeled it <em>Pause</em> when idle with no animations; synced <code>#clock-pill</code> immediately on any <code>clockState()</code> transition in <code>frame()</code></td></tr>
+    <tr><td><strong>Medium:</strong> Cadence bonus readout used default 10-day grace on a tank SN's second flight (<code>hop_tank</code>, 16 d) and stayed visible on already-passed unstacked stages</td><td>Added <code>cadenceGoalFor(v)</code> to pick <code>hop_tank</code> / <code>wdr_full</code> automatically and hide the line on already-passed unstacked stages or finished WDR stacks</td></tr>
+    <tr><td><strong>Medium:</strong> Rolling vehicles read generic <em>On the road</em> in <code>placeLabel()</code> and lacked a <em>Next</em> line in Fleet Active</td><td>Updated <code>placeLabel()</code> and <code>fleetNextLine()</code> to display destination and days left, and exposed <code>rollLeft</code>, <code>rollDest</code>, and <code>padClosedUntil</code> in <code>__sb.snap()</code></td></tr>
+  </table>
+  <p><strong>Checked and left as is:</strong> weather front simulation across 50 seeds × 200 days (10,000 days) verified Clear 42.8%, Wind 33.3%, Storm 23.9%, Pad L1 open 48.0%, Pad L2 open 70.3%, 0 Fair-after-Storm violations, Days 1–4 Fair; full-sequence <code>skipAnim()</code> resolves chained fill/fire/low-hop/10 km phases in one click with accurate engine life spend and camera unlock; zero leftover <code>if (G.paused)</code>, <code>maybeAutoEndDay</code>, or <code>endDayPending</code> references.</p>
+  <p><strong>Playtest polish (2026-12-16):</strong> (1) Starting a Check, Shop Refurb, Repair, Kit, Burst, or Factory upgrade from inside the Rocket Window now sets <code>G.rocketSheetLive</code> so days tick live inside the open window (with a <code>Day N · ● Running</code> badge) and auto-pause as soon as the job finishes, while merely opening the Rocket Window to read still pauses; (2) De-crowded the top bar from 8 items on the right to 4 time controls (<code>● Day N</code> with integrated status dot, <code>Pause</code>, <code>End day</code>, compact <code>Skip · N d</code>), moved the mode tag under resources next to the version label, moved <code>Anim</code> and <code>Reset</code> to a stacked tool strip beside <code>Wiki</code> in the footer, moved <code>Flight planner</code> to always show on the Orbital Pad right column, and made the top-left Range/Wind readout clickable to open Planner.</p>
+
+  <h2>9. Sources</h2>
+  <ul>
+    <li>Live codebase audit: <code>index.html</code> (<code>0.25.0-stack</code>), <code>IMPLEMENTATION_LOG.md</code>, and <code>design-docs/0.25.0-stack-design.html</code>.</li>
+  </ul>
+
+  <p class="chg"><b>Changes</b><br>Changed 2026-12-16 by Gemini (Neon) (Web): frozen and marked Shipped for 0.25.1-pacing release.<br>Changed 2026-12-16 by Gemini (Neon) (Web): playtest polish — Rocket Window live-ticks when a bay job starts inside it, top bar de-crowded to 4 time controls, Planner moved to Orbital Pad + clickable top-left Range readout, Anim &amp; Reset moved beside Wiki in footer.<br>Changed 2026-12-16 by Gemini (Neon) (Web): Critic builder pass (6 fixes: removed stale G.paused pad-op blocks, added 0.25.0 rolling-save migration, buildingReady/transporter UI guards, Idle Pause button & instant pill sync, cadenceGoalFor helper, and rolling status labels); marked Build reviewed.<br>Changed 2026-12-16 by Gemini (Neon) (Web): built 0.25.1-pacing in index.html, added Build notes in §8, moved page to Build.<br>Changed 2026-12-16 by Gemini (Neon) (Web): Critic design pass findings applied to §1–§8 (unified active-job clock, realistic cadence grace windows, decoupled <code>G.siteJob</code>, vehicle-backed rollout occupancy, balanced cached weather fronts, full-sequence animation skip, and HUD/pause refinements); marked Ready for build.<br>Changed 2026-12-16 by Gemini (Neon) (Web): first design for 0.25.1-pacing covering active-job auto-advance, concurrent Active Queue, building and rollout timers, seeded weather fronts, post-build cadence bonus, and animation skips.</p>
+</div>
+</body>
+</html>

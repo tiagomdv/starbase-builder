@@ -22,7 +22,9 @@ Goals, Wiki, and Fleet are always one click away. The Wiki reads live numbers st
 
 ## Status
 
-**Live release:** `0.25.0-stack` (next up: `0.26.0-suborbital`).
+**Live release:** `0.25.1-pacing` (next up: `0.25.2-hardware`, `0.25.3-program-ui`, then `0.26.0-suborbital`).
+
+- **Active-job clock, yard timers, weather fronts, cadence bonus, and animation skips (`0.25.1-pacing`):** Days auto-advance whenever jobs are active (`1.2 s/day`) and auto-pause on finished events or open modals. Five concurrent tracks (Starfactory, Site Crew, Bays, Transporter, Orbital Pad) run in parallel in a clickable Active Queue. Plots, bay slots, tank upgrades, and Pad L2 take Site Crew days; rollouts take 1–2 days; seeded Gulf weather fronts replace the 10-day cycle; flight and milestone payouts add a 60% floor + 40% decaying cadence bonus; all animations support one-click Skip animation (`Space`) or `Anim: 1x / 3x / Off`, bay jobs started inside the Rocket Window tick live, and the top bar groups time controls on the right with Flight Planner on the Orbital Pad and top-left Range readout.
 
 - **Tower, stacking, and the full wet dress rehearsal (`0.25.0-stack`):** A passed Ship and a passed booster open Orbital Pad level 4, the tower (`150 steel`, `8 days`, empty pad, pad closed while it goes up, `60 money` goal, `+1/day`). Stack and destack are pad actions. A partial fill, then a full wet dress rehearsal, qualify the stack; a burst on the full rehearsal loses the whole load.
 
@@ -53,7 +55,7 @@ The full version table lives in [`wiki/roadmap.html`](wiki/roadmap.html).
 3. **Branch choice (any order):** Starlink satellites, the Moon and Mars (starting with an orbital depot), or the Falcon story at its real sites (California, Kwajalein, Cape Canaveral, Vandenberg, and 39A).
 4. **Later chapters:** Compute, yard expansion, longer flights, artwork and sound, and a multi-site fleet desk.
 
-**Next:** `0.26.0-suborbital`.
+**Next:** `0.25.2-hardware` → `0.25.3-program-ui` → `0.26.0-suborbital`.
 
 **Future feature:** more difficulty dials beyond the starting budget, set by the mode one at a time: daily overhead, interest and the debt limit, weather and forecast error, part build spread, failure risk, and Experience gain.
 

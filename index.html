@@ -174,9 +174,39 @@
     #map-chips, #map-zoom { position: absolute; z-index: 2; display: flex; gap: 6px; }
     #map-corner { position: absolute; left: 10px; top: 10px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
     #map-chips { position: static; }
-    #job-note { pointer-events: none; display: flex; flex-direction: column; gap: 4px; }
+    #job-note { pointer-events: auto; display: flex; flex-direction: column; gap: 4px; max-width: 280px; background: rgba(10,10,10,0.84); border: 1px solid #333; padding: 6px 8px; }
     #job-note:empty { display: none; }
-    #job-note span { font-size: 12px; color: #f2f2f2; background: rgba(0,0,0,0.55); padding: 4px 8px; }
+    #job-note .q-head { font: 600 10px ui-monospace, Menlo, monospace; color: #c4a15a; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+    #job-note .q-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; text-align: left; background: #141414; border: 0; border-left: 3px solid #c4a15a; color: #f2f2f2; padding: 3px 6px; font: 12px ui-monospace, Menlo, monospace; cursor: pointer; }
+    #job-note .q-row:hover { background: #202020; }
+    #job-note .q-row.site { border-left-color: #6a8ab0; }
+    #job-note .q-row.road { border-left-color: #6a9a8a; }
+    #job-note .q-row.pad { border-left-color: #e07030; }
+    #job-note .q-row b { color: #e8d9a0; font-weight: 650; white-space: nowrap; }
+    #map-wrap.hop-on #job-note { display: none; }
+    .clock-pill { font: 600 11px ui-monospace, Menlo, monospace; padding: 2px 6px; border: 1px solid #555; color: #9a9a9a; background: #0e0e0e; white-space: nowrap; }
+    .clock-pill.running { border-color: #3dd68c; color: #9ff0c0; background: #0d1f16; }
+    .clock-pill.paused { border-color: #c4a15a; color: #f2e2b8; background: #1a150b; }
+    .clock-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; background: #555; }
+    .clock-dot.running { background: #3dd68c; box-shadow: 0 0 6px #3dd68c; }
+    .clock-dot.paused { background: #c4a15a; box-shadow: 0 0 5px #c4a15a; }
+    .range-btn { background: transparent; border: 1px solid transparent; padding: 3px 8px 3px 4px; text-align: left; cursor: pointer; border-radius: 3px; }
+    .range-btn:hover, .range-btn:focus { background: #121212; border-color: #444; outline: none; }
+    .ver-row { font-size: 10px; color: #777; display: flex; align-items: center; gap: 6px; }
+    .ver-row .mode-tag { font-size: 10px; color: #aaa; border: 1px solid #444; padding: 0 4px; margin: 0; }
+    .foot-tools { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 6px 8px; border-right: 1px solid #222; flex: none; width: 112px; }
+    .foot-tools #wiki-open { margin: 0; padding: 4px 8px; width: 100%; font-size: 13px; text-align: center; }
+    .foot-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .foot-tools #anim-mode, .foot-tools #day-restart { min-width: 0; width: 100%; margin: 0; padding: 2px 4px; font-size: 11px; line-height: 1.25; border: 1px solid #444; background: #0a0a0a; color: #b8b8b8; cursor: pointer; text-align: center; }
+    .foot-tools #anim-mode:hover, .foot-tools #anim-mode:focus { background: #161616; border-color: #c4a15a; color: #f2f2f2; outline: none; }
+    .foot-tools #day-restart:hover, .foot-tools #day-restart:focus { background: #1d0e0e; border-color: #c85050; color: #ffd4d4; outline: none; }
+    .range-hint { color: #c4a15a; margin-left: 4px; }
+    #anim-skip-bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: 10px; z-index: 6; display: none; align-items: center; gap: 10px; background: rgba(16,13,8,0.92); border: 1px solid #c4a15a; color: #f2f2f2; padding: 5px 10px; font: 12px ui-monospace, Menlo, monospace; white-space: nowrap; }
+    #anim-skip-bar.open { display: flex; }
+    #anim-skip-bar button { border: 1px solid #c4a15a; background: #1a150b; color: #f2e2b8; font: inherit; font-size: 12px; padding: 2px 8px; cursor: pointer; }
+    #anim-skip-bar button:hover, #anim-skip-bar button:focus { background: #2b2312; border-color: #fff; outline: none; }
+    .cadence-note { font: 12px ui-monospace, Menlo, monospace; color: #c4a15a; margin: 4px 0 0; }
+    .cadence-note.low { color: #ff8e88; }
     #next-goal, #fleet-open, #wiki-open {
       background: #0e0e0e; border: 1px solid #8a8a8a; color: #e6e6e6; cursor: pointer;
       font-size: 15px; font-weight: 650;
@@ -744,13 +774,13 @@
 <body class="app-shell">
 
   <header class="resource-bar">
-    <div class="bar-left">
-      <span id="range-lamp" class="range-lamp" title="Green when the sky is inside the pad limit."></span>
+    <button type="button" id="planner-open" class="bar-left range-btn" title="Open Flight Planner and 7-day wind forecast">
+      <span id="range-lamp" class="range-lamp"></span>
       <div>
         <div id="sky-label">Range open</div>
         <div id="wind-label">clear 8 kn</div>
       </div>
-    </div>
+    </button>
     <div class="bar-mid">
       <div class="bar-stats">
         <span class="ctr">Money <b id="res-money" class="tabular-nums">350</b> <small id="res-oh" class="oh-rate">−2/day</small></span>
@@ -760,15 +790,13 @@
         <span class="ctr">Fleet <b id="res-fleet" class="tabular-nums">0</b></span>
         <span class="ctr">Fires <b id="res-fires" class="tabular-nums">0</b></span>
       </div>
-      <div id="ver-label">0.25.0-stack</div>
+      <div class="ver-row"><span id="ver-label">0.25.1-pacing</span><span id="mode-label" class="mode-tag">Medium</span></div>
     </div>
     <div class="bar-right">
-      <span class="ctr"><span id="mode-label" class="mode-tag">Medium</span> <span id="day-run">Day</span> <b id="day-label" class="tabular-nums">1</b></span>
-      <button type="button" id="day-end" title="End the day. Jobs move one day and overhead is paid.">End day</button>
-      <button type="button" id="planner-open">Planner</button>
-      <button type="button" id="day-skip">Skip</button>
+      <span class="ctr day-ctr" id="clock-pill" title="Clock idle"><span id="clock-dot" class="clock-dot idle"></span><span id="day-run">Day</span> <b id="day-label" class="tabular-nums">1</b></span>
       <button type="button" id="day-pause">Pause</button>
-      <button type="button" id="day-restart">Restart</button>
+      <button type="button" id="day-end" title="End the day. Jobs move one day and overhead is paid.">End day</button>
+      <button type="button" id="day-skip">Skip</button>
     </div>
   </header>
 
@@ -802,6 +830,7 @@
       <div id="hop-alt" hidden></div>
       <div id="hop-hold" hidden>The day holds during the hop.</div>
       <div id="hop-frame" hidden>400 m</div>
+      <div id="anim-skip-bar" aria-hidden="true"></div>
     </div>
 
     <aside id="readout" class="ui-panel">
@@ -814,7 +843,13 @@
   </div>
 
   <footer class="ui-panel app-foot">
-    <button type="button" id="wiki-open">Wiki</button>
+    <div class="foot-tools">
+      <button type="button" id="wiki-open">Wiki</button>
+      <div class="foot-sub">
+        <button type="button" id="anim-mode" title="Cycle animation speed: 1x, 3x, or Off">1x</button>
+        <button type="button" id="day-restart" title="Start a new game">Reset</button>
+      </div>
+    </div>
     <div id="log"></div>
   </footer>
 
@@ -868,7 +903,7 @@
 (() => {
   "use strict";
 
-  const VERSION = "0.25.0-stack";
+  const VERSION = "0.25.1-pacing";
   const CELL = 32, MAP_W = 40, MAP_H = 30;
   // ?test is a normal open with a short day. The purse, the tanks, and the yard start the same.
   const TEST = new URLSearchParams(location.search).has("test");
@@ -891,6 +926,22 @@
   };
   const TUNING = {
     START_MONEY: 350,
+    // 0.25.1-pacing (Gemini (Neon) (Web)): active-job clock, site construction timers, rollout days, and cadence bonus.
+    DAY_AUTO_SEC: 1.2,
+    DAY_AUTO_TEST_SEC: 0.25,
+    PLOT_BUILD_DAYS: { starfactory: 2, mega_bay: 2, pad_orbital: 2, high_bay: 4, booster_bay: 5 },
+    BAY_SLOT_DAYS: 2,
+    TANK_UP_DAYS: 2,
+    PAD_L2_DAYS: 3,
+    ROLL_FACTORY_DAYS: 1,
+    ROLL_PAD_DAYS: 1,
+    ROLL_BOOSTER_PAD_DAYS: 2,
+    ROLL_RETURN_DAYS: 1,
+    ROLL_HOP_RETURN_DAYS: 1,
+    CADENCE_FLOOR: 0.6,
+    CADENCE_BONUS: 0.4,
+    CADENCE_DECAY_PER_DAY: 0.04,
+    CADENCE_GRACE: { hopper: 10, tank: 10, hop_tank: 16, nose: 12, ship: 12, booster: 16, stack: 10 },
     // 0.24.1-turn-based-economy: overhead, pad costs, scrubs, and debt.
     CREW_PER_DAY: 2,
     HALL_PER_DAY: 1,
@@ -1512,6 +1563,12 @@
     proc: {},
     padWorkUntil: 0,
     padWork: null,
+    siteJob: null,
+    dayAcc: 0,
+    weatherCache: null,
+    weatherSeed: null,
+    weatherState: null,
+    animMode: "1x",
     stack: null,
     lastBuild: {},
     lastBuildView: null,
@@ -1527,7 +1584,6 @@
     gameOver: false,
     gameOverSeen: false,
     padDay: 0,
-    endDayPending: false,
     lastOverhead: 0,
     goalTab: "goals",
     // Range stand-down opens on this day (0 = none).
@@ -1552,6 +1608,7 @@
     selectedId: null,
     selectedVehicleId: null,
     rocketSheet: null,
+    rocketSheetLive: null,
     goalSheet: false,
     fleetSheet: false,
     wikiSheet: false,
@@ -1757,7 +1814,7 @@
   function nextShape() {
     if (G.buildLine === "booster" && boosterLineOpen()) return "booster";
     if (G.noseLanded) return "ship";
-    if (G.tankLanded && buildingOfType("high_bay")) return "nose";
+    if (G.tankLanded && buildingReady(buildingOfType("high_bay"))) return "nose";
     const card = ensureCard();
     if (G.permit < 50) return "hopper";
     return SYS_KEYS.every((key) => cardMeets(key, card[key], false)) ? "tank" : "hopper";
@@ -2839,9 +2896,43 @@
   function clearMotion(id) {
     G.rollouts = G.rollouts.filter((r) => r.vehicleId !== id);
   }
-  // An inbound rocket already owns the slot it will park in.
+  // 0.25.1-pacing: building construction, transporter occupancy, active-job clock, and cadence helpers.
+  function buildingReady(b) { return !!(b && !(b.buildLeft > 0)); }
+  function siteJobClosesPad(job) {
+    return !!(job && (job.kind === "plot_pad" || job.kind === "pad_l2" || job.kind === "mount" || job.kind === "tower"));
+  }
+  function siteJobLabel(job) {
+    const j = job || G.siteJob;
+    if (!j) return "";
+    if (j.kind === "plot" || j.kind === "plot_pad") return j.label || "Building";
+    if (j.kind === "bay_slot") return `${j.label || "Bay"} slot`;
+    if (j.kind === "tank_ch4") return `Methane tank L${j.targetLevel || 2}`;
+    if (j.kind === "tank_lox") return `LOX tank L${j.targetLevel || 2}`;
+    if (j.kind === "pad_l2") return "Pad level 2";
+    if (j.kind === "mount") return "Launch mount";
+    if (j.kind === "tower") return "Tower";
+    return j.label || "Site work";
+  }
+  function siteJobBusyLine() {
+    if (!G.siteJob) return "";
+    return `Site Crew is busy with ${siteJobLabel(G.siteJob)} (${dayCount(G.siteJob.daysLeft)} left).`;
+  }
+  function rollingToBay(v, bayId) {
+    return !!(v && v.status === "rolling" && v.rollDest === "bay" && v.rollDestId === bayId && (v.rollLeft || 0) > 0);
+  }
+  function rollingToPad(v) {
+    return !!(v && v.status === "rolling" && v.rollDest === "pad" && (v.rollLeft || 0) > 0);
+  }
+  function transporterBusy(ignoreId) {
+    const veh = liveFleet().find((x) => x.id !== ignoreId && x.status === "rolling" && (x.rollLeft || 0) > 0);
+    if (veh) return veh;
+    const m = G.rollouts.find((r) => r.vehicleId !== ignoreId && (r.kind === "roll" || r.kind === "raise" || r.kind === "lower"));
+    return m ? (vehicleById(m.vehicleId) || true) : null;
+  }
+  // An inbound rocket already owns the slot it will park in, tracked on vehicle state rather than transient animation.
   function baySlotTaken(bay, slot, ignoreId) {
     if (vehiclesAt(bay.id).some((x) => x.id !== ignoreId && (x.baySlot || 0) === slot)) return true;
+    if (liveFleet().some((x) => x.id !== ignoreId && rollingToBay(x, bay.id) && (x.rollSlot || 0) === slot)) return true;
     return G.rollouts.some((r) => r.destKind === "bay" && r.destId === bay.id && r.vehicleId !== ignoreId && (r.baySlot || 0) === slot);
   }
   function freeBaySlot(bay, ignoreId) {
@@ -2854,29 +2945,119 @@
   function bayLoad(bay) {
     const b = bay || buildingOfType("mega_bay");
     if (!b) return 0;
-    const inbound = G.rollouts.filter((r) => r.destKind === "bay" && r.destId === b.id).length;
+    const inbound = liveFleet().filter((x) => rollingToBay(x, b.id)).length;
     return vehiclesAt(b.id).length + inbound;
   }
-  // A rocket on the pad, or on the way there, claims a slot only in its own bay (Mid Bay or High Bay).
+  // A rocket on the pad, or on the way there, claims a slot only in its own bay (Mid Bay, High Bay, or Mega Bay).
   function returnClaim(bay) {
     let n = 0;
     for (const v of liveFleet()) {
       if (bayTypeFor(v) !== bay.type) continue;
       if (v.buildingId === bay.id) continue;
+      if (rollingToBay(v, bay.id)) continue;
       const m = motionFor(v.id);
       if (m && m.destKind === "bay" && m.destId === bay.id) continue;
       if (v.status === "at_factory") continue;
-      if (m && (m.destKind === "pad" || m.kind === "raise" || m.kind === "fill" || m.kind === "fire" || m.kind === "fly" || isHopKind(m.kind))) n++;
-      else if (v.status === "on_pad" || v.status === "proof" || v.status === "tanking" || v.status === "inspect" || v.status === "ready" || v.status === "flying" || v.status === "needs_return") n++;
+      if (rollingToPad(v)) n++;
+      else if (m && (m.destKind === "pad" || m.kind === "raise" || m.kind === "fill" || m.kind === "fire" || m.kind === "fly" || isHopKind(m.kind))) n++;
+      else if (v.status === "on_pad" || v.status === "proof" || v.status === "tanking" || v.status === "inspect" || v.status === "ready" || v.status === "flying" || v.status === "needs_return" || v.status === "stacked" || v.status === "wdr_partial" || v.status === "wdr_full") n++;
     }
     return n;
   }
   function bayHasRoom(bay) {
-    return bayLoad(bay) + returnClaim(bay) < bayCapacity(bay);
+    return buildingReady(bay) && (bayLoad(bay) + returnClaim(bay) < bayCapacity(bay));
   }
-  // The pad is busy while a rocket is coming in, or while one is rising, lowering, loading, burning, or flying.
+  // The pad is busy while a rocket is rolling to it, rising, lowering, loading, burning, or flying.
   function padBusy() {
+    if (liveFleet().some(rollingToPad)) return true;
     return G.rollouts.some((r) => r.kind === "raise" || r.kind === "lower" || r.kind === "fill" || r.kind === "fire" || r.kind === "fly" || isHopKind(r.kind) || (r.kind === "roll" && r.destKind === "pad"));
+  }
+  function hasActiveJobs() {
+    if (G.factoryJob) return true;
+    if (G.siteJob) return true;
+    if (G.padWorkUntil && G.day < G.padWorkUntil) return true;
+    return liveFleet().some((v) =>
+      (v.refurbPart && v.refurbLeft > 0)
+      || (v.status === "rolling" && (v.rollLeft || 0) > 0)
+      || ((v.status === "proof" || v.status === "tanking" || v.status === "wdr_partial" || v.status === "wdr_full") && v.testLeft > 0)
+      || (v.status === "inspect" && v.inspectLeft > 0)
+    );
+  }
+  function anyModalOpen() {
+    if (G.wikiSheet || G.fleetSheet || G.goalSheet || (G.rocketSheet != null && G.rocketSheetLive !== G.rocketSheet) || G.plannerSheet || !!G.goCall || G.gameOver) return true;
+    for (const id of ["restart-ask", "mode-ask", "broke-ask"]) {
+      const n = document.getElementById(id);
+      if (n && n.classList.contains("open")) return true;
+    }
+    return false;
+  }
+  function clockState() {
+    if (!hasActiveJobs()) return "idle";
+    if (G.paused || anyModalOpen()) return "paused";
+    return "running";
+  }
+  function autoDaySec() {
+    return TEST ? TUNING.DAY_AUTO_TEST_SEC : TUNING.DAY_AUTO_SEC;
+  }
+  function wakeClock() {
+    G.paused = false;
+    G.dayAcc = 0;
+    G.rocketSheetLive = G.rocketSheet != null ? G.rocketSheet : null;
+  }
+  const ANIM_KEY = "starbase-anim";
+  function animScale() {
+    return G.animMode === "3x" ? 3 : 1;
+  }
+  function setAnimMode(mode) {
+    G.animMode = (mode === "3x" || mode === "off") ? mode : "1x";
+    if (!TEST) storageSet(ANIM_KEY, G.animMode);
+    if (G.animMode === "off" && G.rollouts.length) skipAnim();
+    renderResources();
+    return G.animMode;
+  }
+  function cycleAnimMode() {
+    const next = G.animMode === "1x" ? "3x" : G.animMode === "3x" ? "off" : "1x";
+    setAnimMode(next);
+  }
+  // 0.25.1-pacing: post-build cadence bonus (60% floor + 40% decaying speed bonus after grace window).
+  const CADENCE_GOALS = { hop: 1, hop_25: 1, hop_50: 1, hop_150: 1, hop_tank: 1, hop_10km: 1, pass_ship: 1, pass_booster: 1, wdr_full: 1 };
+  function cadenceGraceDays(v, goalKey) {
+    if (goalKey === "hop_tank") return TUNING.CADENCE_GRACE.hop_tank;
+    if (goalKey === "wdr_full" || goalKey === "mwdr") return TUNING.CADENCE_GRACE.stack;
+    const sh = v ? shapeOf(v) : "hopper";
+    return TUNING.CADENCE_GRACE[sh] || 10;
+  }
+  function cadenceInfo(v, goalKey) {
+    const grace = cadenceGraceDays(v, goalKey);
+    const isStackGoal = goalKey === "wdr_full" || goalKey === "mwdr";
+    const startDay = isStackGoal
+      ? ((G.stack && (G.stack.stackedDay || G.stack.since)) || 0)
+      : (v && v.builtDay ? v.builtDay : 0);
+    if (!startDay) return { factor: 1, mult: 1, pct: 100, graceLeft: grace, elapsed: 0, legacy: true };
+    const elapsed = Math.max(0, G.day - startDay);
+    const over = Math.max(0, elapsed - grace);
+    const factor = clamp(1 - over * TUNING.CADENCE_DECAY_PER_DAY, 0, 1);
+    const mult = TUNING.CADENCE_FLOOR + TUNING.CADENCE_BONUS * factor;
+    return { factor, mult, pct: Math.round(factor * 100), graceLeft: Math.max(0, grace - elapsed), elapsed, legacy: false };
+  }
+  function cadenceGoalFor(v) {
+    if (!v || v.status === "destroyed") return false;
+    if (G.stack && (G.stack.boosterId === v.id || G.stack.shipId === v.id)) {
+      return G.stack.wdrClean ? false : "wdr_full";
+    }
+    if (isStage(v) && v.stagePassed) return false;
+    if (shapeOf(v) === "tank" && (v.hops || 0) >= 1) return "hop_tank";
+    return null;
+  }
+  function cadenceLineText(v, goalKey) {
+    if (!v || v.status === "destroyed") return "";
+    const gk = goalKey !== undefined ? goalKey : cadenceGoalFor(v);
+    if (gk === false) return "";
+    const info = cadenceInfo(v, gk);
+    if (info.legacy) return "Cadence bonus: 100%";
+    if (info.graceLeft > 0) return `Cadence bonus: 100% (${info.graceLeft} d grace left)`;
+    if (info.pct <= 0) return "Cadence bonus: 0% (60% payout floor)";
+    return `Cadence bonus: ${info.pct}% (−4%/day)`;
   }
   function fluidsMoving() {
     return G.rollouts.some((r) => r.kind === "fill" || r.kind === "fire" || r.kind === "fly" || isHopKind(r.kind));
@@ -3036,6 +3217,7 @@
     const plot = PLOTS[id];
     if (!plot || G.plots[id]) return;
     if (debtLocked()) return;
+    if (G.siteJob) { log(siteJobBusyLine(), "warn"); return; }
     if (plot.requiresTank && !G.tankLanded) { log(`${plot.name} needs a soft 150 m tank landing first.`, "bad"); return; }
     if (plot.requiresNose && !G.noseLanded) { log("Mega Bay needs a soft 10 km nose landing first.", "bad"); return; }
     if (G.steel < plot.cost) { log(`Need ${plot.cost} steel.`, "bad"); return; }
@@ -3045,13 +3227,26 @@
         log(check.why, "bad"); return;
       }
     }
+    const buildDays = (TUNING.PLOT_BUILD_DAYS && TUNING.PLOT_BUILD_DAYS[id]) || 2;
     G.steel -= plot.cost;
     G.plots[id] = true;
+    let builtId = null;
     for (const b of plot.buildings) {
-      G.buildings.push({ id: G.nextId++, type: b.type, gx: b.gx, gy: b.gy, level: 1 });
-      G.selectedId = G.buildings[G.buildings.length - 1].id;
+      const rec = { id: G.nextId++, type: b.type, gx: b.gx, gy: b.gy, level: 1, buildLeft: buildDays, buildTotal: buildDays };
+      G.buildings.push(rec);
+      builtId = rec.id;
+      G.selectedId = rec.id;
     }
-    log(`${plot.name} bought.`, "good");
+    G.siteJob = {
+      kind: id === "pad_orbital" ? "plot_pad" : "plot",
+      plotId: id,
+      targetId: builtId,
+      label: plot.name,
+      daysLeft: buildDays,
+      totalDays: buildDays,
+    };
+    wakeClock();
+    log(`${plot.name} construction started (${dayCount(buildDays)}).`, "good");
     updateObjectives();
     renderChrome();
   }
@@ -3099,11 +3294,13 @@
   }
   function overheadParts() {
     const pad = buildingOfType("pad_orbital");
+    const hb = buildingOfType("high_bay");
+    const mb = buildingOfType("booster_bay");
     const parts = [{ label: "Crew", n: TUNING.CREW_PER_DAY }];
-    if (buildingOfType("high_bay")) parts.push({ label: "High Bay", n: TUNING.HALL_PER_DAY });
-    if (buildingOfType("booster_bay")) parts.push({ label: "Mega Bay", n: TUNING.HALL_PER_DAY });
-    if (pad && (pad.level || 1) >= 3) parts.push({ label: "Launch mount", n: TUNING.MOUNT_PER_DAY });
-    if (pad && (pad.level || 1) >= 4) parts.push({ label: "Tower", n: TUNING.TOWER_PER_DAY });
+    if (buildingReady(hb)) parts.push({ label: "High Bay", n: TUNING.HALL_PER_DAY });
+    if (buildingReady(mb)) parts.push({ label: "Mega Bay", n: TUNING.HALL_PER_DAY });
+    if (buildingReady(pad) && (pad.level || 1) >= 3) parts.push({ label: "Launch mount", n: TUNING.MOUNT_PER_DAY });
+    if (buildingReady(pad) && (pad.level || 1) >= 4) parts.push({ label: "Tower", n: TUNING.TOWER_PER_DAY });
     const parked = parkedRockets();
     if (parked) parts.push({ label: `Parked rockets (${parked})`, n: parked * TUNING.PARKED_PER_DAY });
     return parts;
@@ -3130,21 +3327,25 @@
       return;
     }
     G.gameOver = true;
-    G.endDayPending = false;
+    G.paused = true;
+    G.dayAcc = 0;
     log("Out of money. The company stops the program.", "bad");
     openBrokeAsk();
   }
-  function milestoneGrant(key) {
+  function milestoneGrant(key, v) {
     const m = MILESTONES[key];
     if (!m) return;
     if (!G.grants || typeof G.grants !== "object") G.grants = {};
     if (G.grants[key]) return;
     G.grants[key] = true;
     const mode = MODES[G.mode] || MODES.medium;
-    const pay = Math.round(m.grant * mode.grant);
+    const base = Math.round(m.grant * mode.grant);
+    const info = v || key === "mwdr" ? cadenceInfo(v, key) : { mult: 1, pct: 100 };
+    const pay = Math.round(base * info.mult);
     G.money += pay;
     G.monthBase = Math.max(G.monthBase || TUNING.MONTH_BASE, m.base);
-    log(`The company releases ${pay} milestone funding for ${m.name}. The monthly budget base is now ${G.monthBase}.`, "good");
+    const tail = info.pct < 100 ? ` (${base} base, ${info.pct}% cadence bonus)` : "";
+    log(`The company releases ${pay} milestone funding for ${m.name}${tail}. The monthly budget base is now ${G.monthBase}.`, "good");
   }
 
   function buySteel(steel, cost) {
@@ -3190,30 +3391,118 @@
   // Skip ticks still finish jobs. They do not print the countdown lines.
   let skipQuiet = false;
 
+  function finishSiteJob() {
+    const job = G.siteJob;
+    G.siteJob = null;
+    if (!job) return;
+    if (job.kind === "plot" || job.kind === "plot_pad") {
+      const b = buildingById(job.targetId);
+      if (b) { b.buildLeft = 0; b.buildTotal = 0; }
+      log(`${job.label || (b ? defOf(b.type).name : "Building")} construction is complete.`, "good");
+      updateObjectives();
+      return;
+    }
+    if (job.kind === "bay_slot") {
+      const bay = buildingById(job.targetId);
+      if (bay) {
+        bay.level = (bay.level || 1) + 1;
+        log(`${defOf(bay.type).name} slot ${bay.level} is ready.`, "good");
+      }
+      updateObjectives();
+      return;
+    }
+    if (job.kind === "tank_ch4") {
+      G.ch4Level = Math.max(G.ch4Level, job.targetLevel || 2);
+      log(`The methane tank now holds ${ch4Cap()} kg.`, "good");
+      return;
+    }
+    if (job.kind === "tank_lox") {
+      G.loxLevel = Math.max(G.loxLevel, job.targetLevel || 2);
+      log(`The liquid oxygen tank now holds ${loxCap()} kg.`, "good");
+      return;
+    }
+    if (job.kind === "pad_l2") {
+      const pad = buildingOfType("pad_orbital");
+      if (pad) pad.level = Math.max(pad.level || 1, 2);
+      log("Pad level 2 is complete. The trench is wider and the wind limit is 28 kn.", "good");
+      updateObjectives();
+      return;
+    }
+    if (job.kind === "mount") { finishPadMount(); return; }
+    if (job.kind === "tower") { finishTower(); return; }
+  }
+
+  function completeRollout(v) {
+    const destId = v.rollDestId;
+    const destStatus = v.rollDestStatus || "in_bay";
+    const slot = v.rollSlot || 0;
+    v.rollLeft = 0;
+    v.rollTotal = 0;
+    v.rollDest = null;
+    v.rollDestId = null;
+    v.rollDestStatus = null;
+    v.rollSlot = 0;
+    clearMotion(v.id);
+    if (destId != null) parkVehicle(v, destId, destStatus === "in_bay" ? slot : 0);
+    if (destStatus === "on_pad") {
+      v.status = isStage(v) && v.stagePassed ? "ready" : "on_pad";
+      log(`${v.name} is on the Orbital Pad.`, "good");
+    } else if (destStatus === "hop_inspect") {
+      v.status = "inspect";
+      v.inspectLeft = TUNING.INSPECT_DAYS;
+      v.inspectKind = "hop";
+      v.rollDoneShare = G.day;
+      log(`${v.name} is back on the mount for inspection.`, "info");
+    } else {
+      v.status = "in_bay";
+      const bay = buildingById(destId);
+      const cap = bayCapacity(bay);
+      log(`${v.name} arrived in ${bay ? defOf(bay.type).name : bayNameFor(v)}, slot ${slot + 1} of ${cap}.`, "good");
+    }
+    updateObjectives();
+  }
+
   function dayTick() {
     G.day++;
+    let eventDone = false;
     if (G.standDownUntil && G.day === G.standDownUntil) {
       log(`Range stand-down ends on Day ${G.day}.`, "good");
       G.standDownUntil = 0;
+      eventDone = true;
     }
 
-    if (G.padWorkUntil && G.day >= G.padWorkUntil) finishPadWork();
+    if (G.siteJob) {
+      G.siteJob.daysLeft--;
+      if (G.siteJob.kind === "plot" || G.siteJob.kind === "plot_pad") {
+        const b = buildingById(G.siteJob.targetId);
+        if (b) b.buildLeft = Math.max(0, G.siteJob.daysLeft);
+      }
+      if (G.siteJob.daysLeft <= 0) { finishSiteJob(); eventDone = true; }
+      else if (!skipQuiet) log(`Site Crew · ${siteJobLabel(G.siteJob)}: ${dayCount(G.siteJob.daysLeft)} left.`, "info");
+    }
+
+    if (G.padWorkUntil && G.day >= G.padWorkUntil) { finishPadWork(); eventDone = true; }
 
     if (G.factoryJob) {
       G.factoryJob.daysLeft--;
-      if (G.factoryJob.daysLeft <= 0) finishFactoryJob();
+      if (G.factoryJob.daysLeft <= 0) { finishFactoryJob(); eventDone = true; }
       else if (!skipQuiet && G.factoryJob.kind === "engine") log(`The Raptor thrust job has ${dayCount(G.factoryJob.daysLeft)} left.`, "info");
       else if (!skipQuiet && G.factoryJob.kind === "structure") log(`The dry mass job has ${dayCount(G.factoryJob.daysLeft)} left.`, "info");
       else if (!skipQuiet) log(`Starfactory is building ${G.factoryJob.vehicleName || rocketOf(G.factoryJob.rocketId).name}, with ${dayCount(G.factoryJob.daysLeft)} left.`, "info");
     }
 
     for (const v of liveFleet()) {
+      if (v.status === "rolling" && (v.rollLeft || 0) > 0) {
+        v.rollLeft--;
+        if (v.rollLeft <= 0) { completeRollout(v); eventDone = true; }
+      }
       if (v.status === "inspect" && v.inspectLeft > 0) {
         v.inspectLeft--;
         if (v.inspectLeft <= 0) {
           const kind = v.inspectKind;
           v.inspectLeft = 0;
           v.inspectKind = null;
+          eventDone = true;
           if (isStage(v) && kind === "stage_step") {
             v.status = "on_pad";
             const rungs = stageRungsFor(v);
@@ -3230,30 +3519,36 @@
       }
       if ((v.status === "proof" || v.status === "tanking") && v.testLeft > 0) {
         v.testLeft--;
-        if (v.testLeft <= 0) finishPadTest(v);
+        if (v.testLeft <= 0) { finishPadTest(v); eventDone = true; }
       }
       if ((v.status === "wdr_partial" || v.status === "wdr_full") && v.testLeft > 0) {
         v.testLeft--;
-        if (v.testLeft <= 0) finishWdr(v);
+        if (v.testLeft <= 0) { finishWdr(v); eventDone = true; }
       }
       if (v.refurbPart && v.refurbLeft > 0) {
         v.refurbLeft--;
-        if (v.refurbLeft <= 0) finishPartRefurb(v);
+        if (v.refurbLeft <= 0) { finishPartRefurb(v); eventDone = true; }
       }
     }
     checkPlannerSlips("");
     payOverhead();
-    maybeReview();
+    const reviewed = maybeReview();
+    if (reviewed) eventDone = true;
     moneyCheck();
     if (!skipQuiet && !G.gameOver) log(`Day ${G.day}. Overhead −${G.lastOverhead}.`, "info");
     if (!G.gameOver) maybeOpenPlannedGoCall();
+    if (!skipQuiet && (eventDone || G.goCall || G.gameOver || !hasActiveJobs())) {
+      G.paused = true;
+      G.dayAcc = 0;
+      G.rocketSheetLive = null;
+    }
     renderChrome();
     autosave();
   }
 
   // The review pays once, inside the day change, and only on day 30, 60, or 90.
   function maybeReview() {
-    if (G.day % 30 !== 0 || G.lastReviewDay === G.day) return;
+    if (G.day % 30 !== 0 || G.lastReviewDay === G.day) return false;
     const n = G.testDays.filter((row) => row && row.result === "clean" && row.day > G.lastReviewDay && row.day <= G.day).length;
     G.lastReviewDay = G.day;
     const base = G.monthBase || TUNING.MONTH_BASE;
@@ -3262,6 +3557,7 @@
     log(n > 0
       ? `The monthly budget pays ${pay} money: ${base} base and ${n * TUNING.REVIEW_PER_CLEAN} for ${n} clean ${n === 1 ? "test" : "tests"}.`
       : `The monthly budget pays the ${base} base. The review finds no clean test.`, n > 0 ? "good" : "info");
+    return true;
   }
 
   // Any lost SN on the pad or in flight closes the range for 5 days starting the next day.
@@ -3690,16 +3986,17 @@
     if (!r.unlocked) { log("Not on roadmap yet", "warn"); return; }
     const validForced = forcedShape === "hopper" || forcedShape === "tank" || forcedShape === "nose" || forcedShape === "ship" || forcedShape === "booster";
     const buildShape = (TEST && validForced) ? forcedShape : nextShape();
-    if ((buildShape === "nose" || buildShape === "ship") && !buildingOfType("high_bay")) {
-      log(`${buildShape === "ship" ? "Ships" : "Nose SNs"} need High Bay before Starfactory can start them.`, "bad");
+    if ((buildShape === "nose" || buildShape === "ship") && !buildingReady(buildingOfType("high_bay"))) {
+      log(`${buildShape === "ship" ? "Ships" : "Nose SNs"} need a finished High Bay before Starfactory can start them.`, "bad");
       return;
     }
-    if (buildShape === "booster" && !buildingOfType("booster_bay")) {
-      log("SH boosters need Mega Bay before Starfactory can start them.", "bad");
+    if (buildShape === "booster" && !buildingReady(buildingOfType("booster_bay"))) {
+      log("SH boosters need a finished Mega Bay before Starfactory can start them.", "bad");
       return;
     }
     const factory = buildingById(G.selectedId);
     if (!factory || factory.type !== "starfactory") { log("Select Starfactory", "warn"); return; }
+    if (!buildingReady(factory)) { log(`Starfactory is still under construction (${dayCount(factory.buildLeft)} left).`, "warn"); return; }
     if (G.factoryJob) { log("Factory already building", "warn"); return; }
     if (factoryHold()) { log(`Move finished vehicle to ${bayNameFor(factoryHold())} first (factory hold is 1)`, "warn"); return; }
     const cost = buildShape === "booster" ? TUNING.BOOSTER_STEEL_COST
@@ -3715,6 +4012,7 @@
     const vehicleName = nextBuildName(buildShape);
     G.factoryJob = { kind: "rocket", rocketId: r.id, daysLeft: buildDays, totalDays: buildDays, vehicleName, shape: buildShape, steel: cost };
     G.lastBuildView = null;
+    wakeClock();
     const kind = buildShape === "booster" ? "as a 33-Raptor Super Heavy booster for Mega Bay"
       : buildShape === "ship" ? "as a 6-Raptor Ship for High Bay"
       : buildShape === "nose" ? "in the nose shape with three Raptors"
@@ -3729,8 +4027,11 @@
     const bay = bayFor(v);
     const bayName = bayNameFor(v);
     if (!bay) { log(`Need ${bayName}.`, "bad"); return; }
+    if (!buildingReady(bay)) { log(`${bayName} is still under construction (${dayCount(bay.buildLeft)} left).`, "warn"); return; }
     const cap = bayCapacity(bay);
-    if (motionFor(v.id)) { log("That rocket is already moving.", "warn"); return; }
+    if (motionFor(v.id) || v.status === "rolling") { log("That rocket is already moving.", "warn"); return; }
+    const busyT = transporterBusy(v.id);
+    if (busyT) { log(`The transporter is busy moving ${busyT.name || "another vehicle"}.`, "warn"); return; }
     if (!bayHasRoom(bay)) {
       if (returnClaim(bay) > 0 && bayLoad(bay) < cap) {
         log("Leave a bay slot open. A rocket outside the bay still has to come home.", "bad");
@@ -3746,9 +4047,10 @@
       log(`${bayName} is full. It holds ${cap}.`, "bad");
       return;
     }
-    const dur = beginRoad(v, factory, bay, "bay", "in_bay", TUNING.ROLLOUT_PX_PER_DAY, slot);
+    beginRoad(v, factory, bay, "bay", "in_bay", TUNING.ROLLOUT_PX_PER_DAY, slot, TUNING.ROLL_FACTORY_DAYS);
     G.selectedVehicleId = v.id;
-    log(`${v.name} rolls to ${bayName}.`, "info");
+    wakeClock();
+    log(`${v.name} rolls to ${bayName} (${dayCount(TUNING.ROLL_FACTORY_DAYS)}).`, "info");
     renderChrome();
   }
 
@@ -3790,16 +4092,29 @@
   function roadDays(len, pxPerDay) {
     return clamp(len / pxPerDay, TUNING.ROLLOUT_MIN_DAYS, TUNING.ROLLOUT_MAX_DAYS);
   }
-  // The trip length is in game days.
-  function beginRoad(v, fromB, toB, destKind, destStatus, pxPerDay, slot) {
+  // 0.25.1-pacing: vehicle state holds multi-day rollout schedule; G.rollouts holds only the short visual animation.
+  function beginRoad(v, fromB, toB, destKind, destStatus, pxPerDay, slot, scheduleDays) {
     const fromA = { x: v.wx, y: v.wy };
     const toA = buildingAnchor(toB, slot || 0);
     const pts = roadPath(fromA, toA, fromB, toB);
     const metrics = pathMetrics(pts);
     const duration = roadDays(metrics.totalLen, pxPerDay);
+    const days = Math.max(1, Math.round(scheduleDays || 1));
     v.buildingId = null;
     v.status = "rolling";
     v.baySlot = slot || 0;
+    v.rollLeft = days;
+    v.rollTotal = days;
+    v.rollDest = destKind;
+    v.rollDestId = toB.id;
+    v.rollDestStatus = destStatus;
+    v.rollSlot = slot || 0;
+    if (G.animMode === "off") {
+      const mid = pointAlong(pts, metrics.segLens, metrics.totalLen, 0.85);
+      v.wx = mid.x;
+      v.wy = mid.y;
+      return days;
+    }
     v.wx = pts[0].x;
     v.wy = pts[0].y;
     setMotion({
@@ -3815,7 +4130,7 @@
       destStatus,
       baySlot: slot || 0,
     });
-    return duration;
+    return days;
   }
 
   function parkVehicle(v, buildingId, slot) {
@@ -3831,11 +4146,15 @@
   function startRoll(vehicleId, destKind) {
     const v = vehicleById(vehicleId || G.selectedVehicleId);
     if (!v) { log("Select a vehicle", "warn"); return; }
-    if (motionFor(v.id)) { log("That rocket is already moving.", "warn"); return; }
+    if (motionFor(v.id) || v.status === "rolling") { log("That rocket is already moving.", "warn"); return; }
+    const busyT = transporterBusy(v.id);
+    if (busyT) { log(`The transporter is busy moving ${busyT.name || "another vehicle"}.`, "warn"); return; }
     const pad = buildingOfType("pad_orbital");
     const bay = bayFor(v);
     const bayName = bayNameFor(v);
     if (!pad || !bay) { log(`Need ${bayName} and pad.`, "bad"); return; }
+    if (!buildingReady(pad)) { log(`Orbital Pad is still under construction (${dayCount(pad.buildLeft)} left).`, "warn"); return; }
+    if (!buildingReady(bay)) { log(`${bayName} is still under construction (${dayCount(bay.buildLeft)} left).`, "warn"); return; }
 
     if (destKind === "pad") {
       if (v.status !== "in_bay") { log("Only bay-ready vehicles roll to pad", "warn"); return; }
@@ -3844,9 +4163,12 @@
       if (rollNeedsMount(v)) { log(`${v.name} needs the launch mount for its 14-engine fire. Raise the Orbital Pad to level 3 first.`, "bad"); return; }
       if (padUsedBlock()) return;
       if (!chargeFor(v, TUNING.ROLL_COST)) { log(needMoney(TUNING.ROLL_COST), "bad"); return; }
-      beginRoad(v, bay, pad, "pad", "on_pad", TUNING.ROLLOUT_PX_PER_DAY, 0);
+      const days = isBooster(v) ? TUNING.ROLL_BOOSTER_PAD_DAYS : TUNING.ROLL_PAD_DAYS;
+      beginRoad(v, bay, pad, "pad", "on_pad", TUNING.ROLLOUT_PX_PER_DAY, 0, days);
       usePadAction();
-      log(`${v.name} rolls to the Orbital Pad for ${TUNING.ROLL_COST} money. That is the pad's action today; it is on the mount tomorrow.`, "info");
+      wakeClock();
+      log(`${v.name} rolls to the Orbital Pad for ${TUNING.ROLL_COST} money (${dayCount(days)}).`, "info");
+      checkPlannerSlips("rollout");
       renderChrome();
       return;
     }
@@ -3864,8 +4186,20 @@
     const slot = freeBaySlot(bay, v.id);
     if (slot < 0) { log(`${bayName} is full.`, "bad"); return; }
     v.baySlot = slot;
-    // The pad keeps the rocket until the lower finishes, then the road clears the building.
+    if (G.animMode === "off") {
+      beginRoad(v, pad, bay, "bay", "in_bay", TUNING.RETURN_PX_PER_DAY, slot, TUNING.ROLL_RETURN_DAYS);
+      wakeClock();
+      log(`${v.name} returns to ${bayName} (${dayCount(TUNING.ROLL_RETURN_DAYS)}). The pad is free.`, "info");
+      renderChrome();
+      return;
+    }
     v.status = "rolling";
+    v.rollLeft = TUNING.ROLL_RETURN_DAYS;
+    v.rollTotal = TUNING.ROLL_RETURN_DAYS;
+    v.rollDest = "bay";
+    v.rollDestId = bay.id;
+    v.rollDestStatus = "in_bay";
+    v.rollSlot = slot;
     const back = roadPath({ x: v.wx, y: v.wy }, buildingAnchor(bay, slot), pad, bay);
     setMotion({
       kind: "lower",
@@ -3878,17 +4212,20 @@
       baySlot: slot,
       flatHeading: pathHeading(back),
     });
-    log(`${v.name} lowers onto the transporter. The pad is free once it rolls away.`, "info");
+    wakeClock();
+    log(`${v.name} lowers onto the transporter for a ${dayCount(TUNING.ROLL_RETURN_DAYS)} return to ${bayName}.`, "info");
     renderChrome();
   }
 
   function finishRaise(v, r) {
-    parkVehicle(v, r.destId, 0);
-    // 0.25.0: a qualified stage has nothing left to test on the mount; it stands ready to stack.
-    v.status = isStage(v) && v.stagePassed ? "ready" : "on_pad";
     clearMotion(v.id);
-    log(`${v.name} on pad. Cryo proof, then tanking, then a static fire.`, "good");
-    updateObjectives();
+    if ((v.rollLeft || 0) > 0) {
+      const a = buildingAnchor(buildingById(r.destId) || buildingOfType("pad_orbital"), 0);
+      v.wx = a.x; v.wy = a.y;
+      renderChrome();
+      return;
+    }
+    completeRollout(v);
     renderChrome();
   }
 
@@ -3896,15 +4233,18 @@
     const pad = buildingOfType("pad_orbital");
     const bay = buildingById(r.destId);
     if (!pad || !bay) { clearMotion(v.id); return; }
-    const dur = beginRoad(v, pad, bay, "bay", r.destStatus, TUNING.RETURN_PX_PER_DAY, r.baySlot || 0);
-    log(`${v.name} returns to ${defOf(bay.type).name}.`, "info");
+    const days = Math.max(1, v.rollLeft || TUNING.ROLL_RETURN_DAYS);
+    beginRoad(v, pad, bay, "bay", r.destStatus, TUNING.RETURN_PX_PER_DAY, r.baySlot || 0, days);
     renderChrome();
   }
 
   function arriveRoll(v, r) {
-    parkVehicle(v, r.destId, r.baySlot || 0);
-    if (r.destStatus === "on_pad") {
-      v.status = "rolling";
+    const destB = buildingById(r.destId);
+    if (destB) {
+      const a = buildingAnchor(destB, r.destStatus === "in_bay" ? (r.baySlot || 0) : 0);
+      v.wx = a.x; v.wy = a.y;
+    }
+    if (r.destStatus === "on_pad" && G.animMode !== "off") {
       setMotion({
         kind: "raise",
         vehicleId: v.id,
@@ -3919,26 +4259,9 @@
       renderChrome();
       return;
     }
-    if (r.destStatus === "hop_inspect") {
-      parkVehicle(v, r.destId, 0);
-      v.status = "inspect";
-      v.inspectLeft = TUNING.INSPECT_DAYS;
-      v.inspectKind = "hop";
-      v.rollDoneShare = r.doneShare != null ? r.doneShare : G.day;
-      clearMotion(v.id);
-      log(`${v.name} is on the mount for inspection.`, "info");
-      updateObjectives();
-      renderChrome();
-      return;
-    }
-    v.status = r.destStatus === "refurb" ? "in_bay" : r.destStatus;
-    if (v.status === "in_bay") {
-      const bay = buildingById(r.destId);
-      const cap = bayCapacity(bay);
-      log(`${v.name} is in ${bay ? defOf(bay.type).name : bayNameFor(v)}, slot ${(r.baySlot || 0) + 1} of ${cap}.`, "good");
-    }
     clearMotion(v.id);
-    updateObjectives();
+    // Vehicle remains in multi-day rollout until dayTick decrements v.rollLeft to 0.
+    if ((v.rollLeft || 0) <= 0) completeRollout(v);
     renderChrome();
   }
 
@@ -3994,17 +4317,42 @@
     }
   }
 
+  // 0.25.1-pacing: cached seeded multi-day weather fronts (Fair 7-15 kn, Wind 19-30 kn, Storm 32-42 kn; Days 1-4 Fair; Fair always follows Storm).
+  function ensureWeatherTo(targetDay) {
+    const seed = wholeSeed(G.seed) ? G.seed : 11;
+    if (G.weatherSeed !== seed || !Array.isArray(G.weatherCache)) {
+      G.weatherSeed = seed;
+      G.weatherCache = [null];
+      for (let d = 1; d <= 4; d++) {
+        G.weatherCache.push({ sky: "Clear", wind: 8 + (roll(seed, 9000 + d * 13) % 7), storm: false });
+      }
+      G.weatherState = { last: "fair", idx: 0 };
+    }
+    const st = G.weatherState;
+    while (G.weatherCache.length <= targetDay) {
+      const h = roll(seed, 9100 + st.idx * 29);
+      const r = h % 100;
+      let ftype = "fair";
+      if (st.last === "storm") ftype = "fair";
+      else if (st.last === "fair") ftype = r < 68 ? "wind" : "storm";
+      else ftype = r < 62 ? "fair" : "storm";
+      const flen = ftype === "wind" ? (2 + ((h >>> 8) % 3)) : (2 + ((h >>> 8) % 2));
+      for (let k = 0; k < flen; k++) {
+        const d = G.weatherCache.length;
+        const hd = roll(seed, 9500 + d * 37);
+        if (ftype === "fair") G.weatherCache.push({ sky: "Clear", wind: 7 + (hd % 9), storm: false });
+        else if (ftype === "wind") G.weatherCache.push({ sky: "Wind", wind: 19 + (hd % 12), storm: false });
+        else G.weatherCache.push({ sky: "Storm", wind: 32 + (hd % 11), storm: true });
+      }
+      st.last = ftype;
+      st.idx += 1;
+    }
+  }
   function weatherOn(day) {
     if (TEST && G.skyLock) return G.skyLock;
-    const table = skyRows();
     const d = Math.max(1, Math.floor(day));
-    const base = table[((d - 1) % table.length + table.length) % table.length];
-    const cycle = Math.floor((d - 1) / table.length);
-    if (base.sky === "Wind" && cycle > 0 && wholeSeed(G.seed)) {
-      const jitter = (roll(G.seed, 5200 + d * 19) % 3) - 1;
-      return { sky: base.sky, wind: Math.max(18, base.wind + jitter), storm: false };
-    }
-    return base;
+    ensureWeatherTo(d);
+    return G.weatherCache[d];
   }
   function standDownOn(day) {
     return !!(G.standDownUntil && day < G.standDownUntil);
@@ -4081,19 +4429,18 @@
       const end = G.day + v.inspectLeft;
       if (end > busy) { busy = end; why = v.inspectKind === "hop" ? "post-hop inspection" : "data review"; }
     }
-    const mov = motionFor(v.id);
-    if (mov && (mov.kind === "roll" || mov.kind === "raise" || mov.kind === "lower")) {
-      const rem = Math.ceil(Math.max(0, (mov.duration || 0) - (mov.t || 0)));
-      const end = G.day + rem;
+    if (v.status === "rolling" && (v.rollLeft || 0) > 0) {
+      const end = G.day + v.rollLeft;
       if (end > busy) { busy = end; why = "rollout"; }
     }
     if (G.standDownUntil && G.standDownUntil > busy) {
       busy = G.standDownUntil;
       why = "range stand-down";
     }
-    if (padWorkOn(G.day) && G.padWorkUntil > busy) {
-      busy = G.padWorkUntil;
-      why = "launch mount work";
+    const padEnd = padClosedUntil();
+    if (padEnd > busy) {
+      busy = padEnd;
+      why = padWorkLabel().toLowerCase() || "pad work";
     }
     return { day: busy, why };
   }
@@ -4206,7 +4553,6 @@
       const verdict = rangeShut(real.storm, real.wind, lim) ? "good call — wind was over the limit" : "wind stayed under the limit";
       log(`${v.name} scrubbed on Day ${G.day}. Real wind was ${real.sky.toLowerCase()} ${real.wind} kn (${verdict}). The crew stands down, so the pad's day is spent. No range fee for your own call. Slipped to Day ${nextD}.`, "info");
       renderChrome();
-      maybeAutoEndDay();
       return true;
     }
     // Check tank capacity and ground stock before revealing wind or clearing the plan.
@@ -4232,7 +4578,6 @@
       const cost = scrubDay(lampBefore, v, "scrub_t0");
       log(`T-0 scrub on ${v.name}. Forecast was ${fcTxt}, real wind hit ${real.wind} kn (limit ${lim} kn). ${load.ch4} kg CH4 and ${load.lox} kg LOX vented, and the tank takes ${TUNING.T0_TANK_FATIGUE} bar of fatigue. ${cost} Slipped to Day ${nextD}.`, "bad");
       renderChrome();
-      maybeAutoEndDay();
       return true;
     }
     // Committing GO explicitly unpauses so the flight executes cleanly.
@@ -4259,7 +4604,7 @@
   function tripsMoving() {
     return G.rollouts.some((r) => r.kind === "roll" || r.kind === "raise" || r.kind === "lower");
   }
-  // One pad action a day. A pad action ends the day once its animation is over.
+  // One pad action a day. Timed pad jobs advance through the unified active-job clock.
   function padUsedToday() { return G.padDay === G.day; }
   function padUsedBlock() {
     if (!padUsedToday()) return false;
@@ -4268,7 +4613,6 @@
   }
   function usePadAction() {
     G.padDay = G.day;
-    G.endDayPending = true;
   }
   // A weather scrub spends the pad's day. The range fee only bites when the forecast was amber or red.
   function scrubDay(lampBefore, v, kind) {
@@ -4281,31 +4625,99 @@
     noteSpend(v, fee, 0);
     return `The pad's day and a ${fee} money range fee are spent. The forecast was ${lampBefore === "closed" ? "red" : "amber"}.`;
   }
-  function maybeAutoEndDay() {
-    if (!G.endDayPending || G.paused || G.goCall || G.gameOver) return false;
-    if (G.rollouts.length) return false;
-    G.endDayPending = false;
-    dayTick();
-    return true;
-  }
   function endDay() {
     if (G.gameOver) return false;
     if (G.goCall) { log("Resolve the GO call first.", "warn"); return false; }
-    if (dayHeld()) { log("Wait for the rocket to finish.", "warn"); return false; }
+    if (dayHeld()) { log("Wait for the rocket to finish, or click Skip animation.", "warn"); return false; }
     finishTrips();
-    G.endDayPending = false;
+    G.dayAcc = 0;
     dayTick();
     return true;
   }
 
-  // Header Skip moves the day to the next planner event: job finish, planned flight day, stand-down end, or open sky.
+  // 0.25.1-pacing: full-sequence animation skip. Resolves chained fill/fire/hop or roll/lift animations in one click.
+  function skipAnim() {
+    if (!G.rollouts.length) return false;
+    for (let guard = 0; guard < 18 && G.rollouts.length; guard++) {
+      const r = G.rollouts[0];
+      if (!r) break;
+      const v = vehicleById(r.vehicleId);
+      if (!v) { clearMotion(r.vehicleId); continue; }
+      if (r.kind === "fill") {
+        r.t = r.duration;
+        updateFill(r, 0);
+      } else if (r.kind === "fire") {
+        finishFire();
+      } else if (r.kind === "fly") {
+        r.prop = 0;
+        finishFly(r);
+      } else if (r.kind === "count") {
+        r.t = r.duration;
+        updateHopCount(r, 0);
+      } else if (r.kind === "burn") {
+        r.t = r.duration;
+        finishHop(r);
+      } else if (r.kind === "climb" || r.kind === "belly" || r.kind === "flip" || r.kind === "land") {
+        // Resolve the entire 10 km flight straight to finishHighHop, spending lit time accurately.
+        const out = r.outcome || noseOutcome(v);
+        const load = hopLoad(10000);
+        const needLit = (out.kind === "tank" || out.kind === "relight_lost") ? load.climb : load.burn;
+        const leftLit = Math.max(0, needLit - (r.litSpent || 0));
+        if (leftLit > 0) spendHopLit({ vehicleId: v.id, duration: leftLit });
+        r.outcome = out;
+        finishHighHop(r);
+      } else if (r.kind === "roll") {
+        r.t = r.duration;
+        arriveRoll(v, r);
+      } else if (r.kind === "raise") {
+        finishRaise(v, r);
+      } else if (r.kind === "lower") {
+        finishLower(v, r);
+      } else {
+        clearMotion(r.vehicleId);
+      }
+    }
+    unlockHopCam();
+    paintHopRead();
+    renderSkipBar();
+    renderChrome();
+    return true;
+  }
+  function renderSkipBar() {
+    const bar = document.getElementById("anim-skip-bar");
+    if (!bar) return;
+    const on = G.rollouts.length > 0 && G.animMode !== "off";
+    bar.classList.toggle("open", on);
+    bar.setAttribute("aria-hidden", on ? "false" : "true");
+    if (!on) { bar.innerHTML = ""; bar.dataset.sig = ""; return; }
+    const r = G.rollouts[0];
+    const v = vehicleById(r.vehicleId);
+    const name = v ? v.name : "Vehicle";
+    const lbl = r.kind === "fill" ? `${name} loading propellant`
+      : r.kind === "fire" ? `${name} static fire`
+      : r.kind === "fly" || isHopKind(r.kind) ? `${name} in flight`
+      : r.kind === "raise" ? `${name} raising onto mount`
+      : r.kind === "lower" ? `${name} lowering onto transporter`
+      : `${name} rolling on yard road`;
+    const html = `<span>${esc(lbl)}</span><button type="button" id="btn-skip-anim">Skip animation [Space]</button>`;
+    if (bar.dataset.sig !== html) {
+      bar.dataset.sig = html;
+      bar.innerHTML = html;
+      const btn = bar.querySelector("#btn-skip-anim");
+      if (btn) btn.onclick = () => skipAnim();
+    }
+  }
+
+  // Header Skip moves the day to the next planner event: job finish, rollout arrival, site build, planned flight day, stand-down end, or open sky.
   // From day 30 it stops on the last day the program can pay, so it never walks into game over.
   function skipPlan() {
     const hdr = rangeHeaderState();
     const closed = hdr.lamp === "closed";
     const windLimit = padLimits(buildingOfType("pad_orbital")).wind;
     let jobLeft = G.factoryJob ? G.factoryJob.daysLeft : null;
+    let siteLeft = G.siteJob ? G.siteJob.daysLeft : null;
     const copies = liveFleet().map((v) => ({
+      roll: v.status === "rolling" && (v.rollLeft || 0) > 0 ? v.rollLeft : 0,
       test: (v.status === "proof" || v.status === "tanking" || v.status === "wdr_partial" || v.status === "wdr_full") && v.testLeft > 0 ? v.testLeft : 0,
       review: v.status === "inspect" && v.inspectLeft > 0 ? v.inspectLeft : 0,
       refurb: v.refurbPart && v.refurbLeft > 0 ? v.refurbLeft : 0,
@@ -4317,12 +4729,17 @@
       let land = false;
       if (G.standDownUntil && targetDay === G.standDownUntil) land = true;
       if (G.padWorkUntil && targetDay === G.padWorkUntil) land = true;
+      if (siteLeft != null) {
+        siteLeft -= 1;
+        if (siteLeft <= 0) { land = true; siteLeft = null; }
+      }
       if (jobLeft != null) {
         jobLeft -= 1;
         if (jobLeft <= 0) { land = true; jobLeft = null; }
       }
       for (const copy of copies) {
         if (copy.planned && targetDay === copy.planned) land = true;
+        if (copy.roll > 0) { copy.roll -= 1; if (copy.roll <= 0) land = true; }
         if (copy.review > 0) { copy.review -= 1; if (copy.review <= 0) land = true; }
         if (copy.test > 0) { copy.test -= 1; if (copy.test <= 0) land = true; }
         if (copy.refurb > 0) { copy.refurb -= 1; if (copy.refurb <= 0) land = true; }
@@ -4350,20 +4767,18 @@
   function skipToEvent() {
     if (G.gameOver) return 0;
     if (G.goCall) { log("Resolve the GO call first.", "warn"); return 0; }
-    if (G.paused) { log("The day is paused.", "warn"); return 0; }
-    if (motionKind("fill")) { log("The tanks are still loading.", "warn"); return 0; }
-    if (motionKind("fire")) { log("The static fire is still burning.", "warn"); return 0; }
-    if (G.rollouts.some((r) => r.kind === "fly" || isHopKind(r.kind))) { log("The rocket is still in flight.", "warn"); return 0; }
+    if (motionKind("fill")) { log("The tanks are still loading. Click Skip animation first.", "warn"); return 0; }
+    if (motionKind("fire")) { log("The static fire is still burning. Click Skip animation first.", "warn"); return 0; }
+    if (G.rollouts.some((r) => r.kind === "fly" || isHopKind(r.kind))) { log("The rocket is still in flight. Click Skip animation first.", "warn"); return 0; }
     finishTrips();
     const plan = skipPlan();
     if (!plan.steps) {
       if (plan.cut) log("Skip stops here: tomorrow the program cannot pay its overhead. End day to go on anyway.", "warn");
       else log("Nothing to skip to.", "info");
-      maybeAutoEndDay();
       renderChrome();
       return 0;
     }
-    G.endDayPending = false;
+    G.dayAcc = 0;
     const startDay = G.day;
     skipQuiet = true;
     try {
@@ -4374,6 +4789,7 @@
     } finally {
       skipQuiet = false;
     }
+    G.paused = true;
     log(`Skipped to Day ${G.day}. ${dayCount(G.day - startDay)} of overhead paid.${plan.cut ? " Stopped early: the next day would run out of money." : ""}`, "info");
     renderChrome();
     return G.day - startDay;
@@ -4685,7 +5101,6 @@
   }
 
   function cryoProof() {
-    if (G.paused) { log("The day is paused.", "warn"); return; }
     const pad = buildingOfType("pad_orbital");
     if (!pad) { log("Need pad", "bad"); return; }
     const v = padHold();
@@ -4699,14 +5114,13 @@
     v.status = "proof";
     v.testLeft = TUNING.PROOF_DAYS;
     usePadAction();
-    log(`${v.name} starts the cryo proof for ${TUNING.PROOF_COST} money. The result comes at the end of the day.`, "info");
+    wakeClock();
+    log(`${v.name} starts the cryo proof for ${TUNING.PROOF_COST} money (${dayCount(TUNING.PROOF_DAYS)}).`, "info");
     checkPlannerSlips("cryo proof");
     renderChrome();
-    maybeAutoEndDay();
   }
 
   function tankingRun() {
-    if (G.paused) { log("The day is paused.", "warn"); return; }
     const pad = buildingOfType("pad_orbital");
     if (!pad) { log("Need pad", "bad"); return; }
     const v = padHold();
@@ -4725,14 +5139,13 @@
     v.status = "tanking";
     v.testLeft = TUNING.TANKING_DAYS;
     usePadAction();
-    log(`${v.name} starts the tanking run for ${TUNING.TANKING_COST} money. The result comes at the end of the day.`, "info");
+    wakeClock();
+    log(`${v.name} starts the tanking run for ${TUNING.TANKING_COST} money (${dayCount(TUNING.TANKING_DAYS)}).`, "info");
     checkPlannerSlips("tanking run");
     renderChrome();
-    maybeAutoEndDay();
   }
 
   function staticFire() {
-    if (G.paused) { log("The day is paused.", "warn"); return; }
     const pad = buildingOfType("pad_orbital");
     if (!pad) { log("Need pad", "bad"); return; }
     const v = padHold();
@@ -4766,7 +5179,6 @@
       const cost = scrubDay(lampBefore, v, "scrub_weather");
       log(`${v.name} aborts the static fire. ${reasonText(check)}. The rocket is not damaged. ${cost}`, "bad");
       renderChrome();
-      maybeAutoEndDay();
       return;
     }
     const sfLoad = sfLoadFor(v);
@@ -4817,12 +5229,13 @@
       });
     }
     usePadAction();
+    wakeClock();
     startFill(v, pad, resolved, "fire");
+    if (G.animMode === "off") skipAnim();
     renderChrome();
   }
 
   function skipCryoProof() {
-    if (G.paused) { log("The day is paused.", "warn"); return; }
     const pad = buildingOfType("pad_orbital");
     if (!pad) { log("Need pad", "bad"); return; }
     const v = padHold();
@@ -4838,7 +5251,6 @@
   }
 
   function skipTankingRun() {
-    if (G.paused) { log("The day is paused.", "warn"); return; }
     const pad = buildingOfType("pad_orbital");
     if (!pad) { log("Need pad", "bad"); return; }
     const v = padHold();
@@ -4922,38 +5334,42 @@
     if (n === 25 || n === 50 || n === 150 || n === 10000) return n;
     return null;
   }
-  function fundNamed(key, name) {
+  function fundNamed(key, name, v) {
     if (G.objectives[key]) return;
     G.objectives[key] = true;
     firstOn(key);
-    const pay = TUNING.GOAL_PAY[key];
+    const base = TUNING.GOAL_PAY[key];
+    const scaled = !!CADENCE_GOALS[key];
+    const info = scaled ? cadenceInfo(v, key) : { mult: 1, pct: 100 };
+    const pay = Math.round(base * info.mult);
     G.money += pay;
-    log(`${name} pays ${pay}.`, "good");
+    const tail = scaled && info.pct < 100 ? ` (${base} base, ${info.pct}% cadence bonus)` : "";
+    log(`${name} pays ${pay}${tail}.`, "good");
   }
   function payHopGoals(v, meters) {
-    fundNamed("hop", "Land a hop");
+    fundNamed("hop", "Land a hop", v);
     const n = Number(meters);
-    if (n === 25) fundNamed("hop_25", "Land a 25 m hop");
-    else if (n === 50) fundNamed("hop_50", "Land a 50 m hop");
+    if (n === 25) fundNamed("hop_25", "Land a 25 m hop", v);
+    else if (n === 50) fundNamed("hop_50", "Land a 50 m hop", v);
     else if (n === 150) {
-      fundNamed("hop_150", "Land a 150 m hop");
+      fundNamed("hop_150", "Land a 150 m hop", v);
       if (shapeOf(v) === "tank" && !G.tankLanded) {
         G.tankLanded = true;
-        milestoneGrant("m150");
+        milestoneGrant("m150", v);
         ensureNoseCard();
         ensureBoosterCard();
         log("The full tank landed. High Bay and Mega Bay are now open to buy on Land. High Bay builds the 10 km nose SN, and Mega Bay opens the Super Heavy line.", "good");
       }
     } else if (n === 10000) {
-      fundNamed("hop_10km", "Land a 10 km flight");
+      fundNamed("hop_10km", "Land a 10 km flight", v);
       if (!G.noseLanded) {
         G.noseLanded = true;
-        milestoneGrant("m10k");
+        milestoneGrant("m10k", v);
         log("The 10 km nose prototype landed softly. Starfactory opens the Ship line next to the Super Heavy line.", "good");
       }
     }
     // The first soft landing of a tank pays the 150 m goal only. The second soft landing of that same tank pays 80.
-    if (shapeOf(v) === "tank" && (v.hops || 0) >= 2) fundNamed("hop_tank", "Fly one tank SN twice");
+    if (shapeOf(v) === "tank" && (v.hops || 0) >= 2) fundNamed("hop_tank", "Fly one tank SN twice", v);
   }
   function hopSelection(v) {
     if (!v || v.hopMeters == null) return null;
@@ -5077,7 +5493,6 @@
     if (!hopMetersOk(v, meters)) return false;
     if (padUsedBlock()) return false;
     if (G.rollouts.some((r) => r.kind === "fill" || r.kind === "fire" || r.kind === "fly" || isHopKind(r.kind))) return false;
-    if (G.paused) { log("The day is paused.", "warn"); return false; }
     v.hopMeters = meters;
     const load = hopLoad(meters);
     if ((v.engineLifeS || 0) <= 0) {
@@ -5100,7 +5515,6 @@
       const cost = scrubDay(lampBefore, v, "scrub_weather");
       log(`${v.name} scrubs the hop. The range is closed (${sky.wind} kn). ${cost}`, "bad");
       renderChrome();
-      maybeAutoEndDay();
       return true;
     }
     const tanks = rocketTanks(v);
@@ -5155,7 +5569,9 @@
       preEngines,
     });
     usePadAction();
+    wakeClock();
     log(`${v.name} loads ${load.ch4} kg of methane and ${load.lox} kg of liquid oxygen.`, "info");
+    if (G.animMode === "off") skipAnim();
     renderChrome();
     return true;
   }
@@ -5165,7 +5581,7 @@
   }
   function beginHopCount(v, fill) {
     v.status = "flying";
-    lockHopCam();
+    if (G.animMode !== "off") lockHopCam();
     setMotion({
       kind: "count",
       vehicleId: v.id,
@@ -5708,14 +6124,25 @@
     v.buildingId = null;
     v.status = "rolling";
     v.baySlot = 0;
-    setMotion({
-      kind: "roll",
-      vehicleId: v.id,
-      pts, segLens: metrics.segLens, totalLen: metrics.totalLen,
-      t: 0, duration,
-      destKind: "pad", destId: pad.id, destStatus: "hop_inspect", baySlot: 0,
-    });
-    log(`${v.name} rolls back to the mount.`, "info");
+    v.rollLeft = TUNING.ROLL_HOP_RETURN_DAYS;
+    v.rollTotal = TUNING.ROLL_HOP_RETURN_DAYS;
+    v.rollDest = "pad";
+    v.rollDestId = pad.id;
+    v.rollDestStatus = "hop_inspect";
+    v.rollSlot = 0;
+    if (G.animMode !== "off") {
+      setMotion({
+        kind: "roll",
+        vehicleId: v.id,
+        pts, segLens: metrics.segLens, totalLen: metrics.totalLen,
+        t: 0, duration,
+        destKind: "pad", destId: pad.id, destStatus: "hop_inspect", baySlot: 0,
+      });
+    } else {
+      v.wx = mount.x; v.wy = mount.y;
+    }
+    wakeClock();
+    log(`${v.name} rolls back to the mount (${dayCount(TUNING.ROLL_HOP_RETURN_DAYS)}).`, "info");
   }
   // A hop spends its own seconds. It does not call afterFireLives, startLaunch, or launchFarmReady.
   function finishHop(r) {
@@ -5820,7 +6247,6 @@
 
   function startLaunch() {
     hiddenLaunchCalls += 1;
-    if (G.paused) { log("The day is paused.", "warn"); return; }
     const pad = buildingOfType("pad_orbital");
     if (!pad) { log("Need pad", "bad"); return; }
     const v = padHold();
@@ -6019,8 +6445,8 @@
         if (sh === "booster" && rung.eng >= 14) fundNamed("booster_14", "Complete a 14-engine booster fire");
         if (rung.pass) {
           v.stagePassed = true;
-          if (sh === "ship") { G.shipPassed = true; fundNamed("pass_ship", "Pass a ship"); milestoneGrant("mship"); }
-          if (sh === "booster") { G.boosterPassed = true; fundNamed("pass_booster", "Pass a booster"); milestoneGrant("mboost"); }
+          if (sh === "ship") { G.shipPassed = true; fundNamed("pass_ship", "Pass a ship", v); milestoneGrant("mship", v); }
+          if (sh === "booster") { G.boosterPassed = true; fundNamed("pass_booster", "Pass a booster", v); milestoneGrant("mboost", v); }
           if (G.shipPassed && G.boosterPassed) {
             log("Both stages are qualified. Build the tower on the Orbital Pad to stack them.", "good");
           }
@@ -6346,62 +6772,85 @@
   }
 
   function upgradePad() {
-    const pad = buildingById(G.selectedId);
-    if (!pad || pad.type !== "pad_orbital") return;
+    const pad = buildingOfType("pad_orbital");
+    if (!pad) return;
+    if (!buildingReady(pad)) { log(`Orbital Pad is still under construction (${dayCount(pad.buildLeft)} left).`, "warn"); return; }
     if (pad.level >= 2) { log("Pad already L2", "info"); return; }
     if (debtLocked()) return;
+    if (G.siteJob) { log(siteJobBusyLine(), "warn"); return; }
+    if (!padEmptyForWork()) { log("Empty the Orbital Pad before upgrading to level 2.", "bad"); return; }
     if (G.steel < TUNING.PAD_L2_COST) { log(`Need ${TUNING.PAD_L2_COST} steel.`, "bad"); return; }
     G.steel -= TUNING.PAD_L2_COST;
-    pad.level = 2;
-    log("Pad level 2. The trench is wider.", "good");
-    updateObjectives();
+    G.siteJob = { kind: "pad_l2", targetId: pad.id, label: "Pad level 2", daysLeft: TUNING.PAD_L2_DAYS, totalDays: TUNING.PAD_L2_DAYS };
+    wakeClock();
+    log(`Pad level 2 work starts. The Orbital Pad is closed for ${dayCount(TUNING.PAD_L2_DAYS)}.`, "info");
+    checkPlannerSlips("pad level 2 work");
     renderChrome();
   }
 
-  function padWorkOn(day) {
-    return !!(G.padWorkUntil && day < G.padWorkUntil);
+  function padClosedUntil() {
+    let until = G.padWorkUntil || 0;
+    if (G.siteJob && siteJobClosesPad(G.siteJob)) until = Math.max(until, G.day + G.siteJob.daysLeft);
+    return until;
   }
-  // 0.25.0: one timed pad job at a time: the launch mount, the tower, a stack, or a destack.
-  function padWorkKind() { return G.padWorkUntil ? ((G.padWork && G.padWork.kind) || "mount") : ""; }
+  function padWorkOn(day) {
+    const until = padClosedUntil();
+    return !!(until && day < until);
+  }
+  // 0.25.1: G.padWork handles chopsticks stack/destack; G.siteJob handles pad construction (plot_pad, pad_l2, mount, tower).
+  function padWorkKind() {
+    if (G.padWorkUntil && G.day < G.padWorkUntil) return (G.padWork && G.padWork.kind) || "stack";
+    if (G.siteJob && siteJobClosesPad(G.siteJob)) return G.siteJob.kind;
+    return "";
+  }
   function padWorkLabel() {
     const k = padWorkKind();
-    return k === "tower" ? "Tower work" : k === "stack" ? "Stack" : k === "destack" ? "Destack" : k ? "Mount work" : "";
+    if (k === "plot_pad") return "Pad build";
+    if (k === "pad_l2") return "Pad L2 work";
+    if (k === "tower") return "Tower work";
+    if (k === "stack") return "Stack";
+    if (k === "destack") return "Destack";
+    return k === "mount" ? "Mount work" : "";
   }
   function padWorkLine() {
     const k = padWorkKind();
-    if (k === "tower") return `The tower is going up. The pad opens on Day ${G.padWorkUntil}.`;
-    if (k === "stack") return `The chopsticks are stacking the Ship. The stack is ready on Day ${G.padWorkUntil}.`;
-    if (k === "destack") return `The chopsticks are lifting the Ship off. It is back in High Bay on Day ${G.padWorkUntil}.`;
-    return k ? `The launch mount is going up. The pad opens on Day ${G.padWorkUntil}.` : "";
+    const until = padClosedUntil();
+    if (k === "plot_pad") return `Orbital Pad is under construction. It opens on Day ${until}.`;
+    if (k === "pad_l2") return `Pad level 2 work is running. The pad opens on Day ${until}.`;
+    if (k === "tower") return `The tower is going up. The pad opens on Day ${until}.`;
+    if (k === "stack") return `The chopsticks are stacking the Ship. The stack is ready on Day ${until}.`;
+    if (k === "destack") return `The chopsticks are lifting the Ship off. It is back in High Bay on Day ${until}.`;
+    return k === "mount" ? `The launch mount is going up. The pad opens on Day ${until}.` : "";
   }
   function finishPadWork() {
-    const k = padWorkKind();
-    if (k === "tower") finishTower();
-    else if (k === "stack") finishStack();
+    const k = (G.padWork && G.padWork.kind) || "";
+    if (k === "stack") finishStack();
     else if (k === "destack") finishDestack();
-    else finishPadMount();
+    else if (k === "tower") finishTower();
+    else if (k === "mount") finishPadMount();
     G.padWork = null;
+    G.padWorkUntil = 0;
   }
-  function towerUp() { const pad = buildingOfType("pad_orbital"); return !!(pad && (pad.level || 1) >= 4); }
-  function towerStartedOrUp() { return towerUp() || padWorkKind() === "tower"; }
+  function towerUp() { const pad = buildingOfType("pad_orbital"); return !!(pad && buildingReady(pad) && (pad.level || 1) >= 4); }
+  function towerStartedOrUp() { return towerUp() || (G.siteJob && G.siteJob.kind === "tower"); }
   function upgradeTower() {
     const pad = buildingOfType("pad_orbital");
     if (!pad || (pad.level || 1) >= 4 || G.padWorkUntil) return;
     if (debtLocked()) return;
+    if (G.siteJob) { log(siteJobBusyLine(), "warn"); return; }
     if ((pad.level || 1) < 3) { log("The tower needs the launch mount (pad level 3) first.", "bad"); return; }
     if (!(G.shipPassed && G.boosterPassed)) { log("The tower needs a passed Ship and a passed booster.", "bad"); return; }
     if (!padEmptyForWork()) { log("Empty the Orbital Pad before the tower work starts.", "bad"); return; }
     if (G.steel < TUNING.TOWER_COST) { log(`Need ${TUNING.TOWER_COST} steel.`, "bad"); return; }
     G.steel -= TUNING.TOWER_COST;
-    G.padWorkUntil = G.day + TUNING.TOWER_DAYS;
-    G.padWork = { kind: "tower" };
-    log(`The tower goes up. The Orbital Pad is closed from Day ${G.day} and opens on Day ${G.padWorkUntil}.`, "info");
+    G.siteJob = { kind: "tower", targetId: pad.id, label: "Tower", daysLeft: TUNING.TOWER_DAYS, totalDays: TUNING.TOWER_DAYS };
+    wakeClock();
+    log(`The tower goes up. The Orbital Pad is closed from Day ${G.day} and opens on Day ${G.day + TUNING.TOWER_DAYS}.`, "info");
     checkPlannerSlips("tower work");
     renderChrome();
   }
   function finishTower() {
     const pad = buildingOfType("pad_orbital");
-    G.padWorkUntil = 0;
     if (!pad) return;
     pad.level = 4;
     log("The tower and chopsticks are up. Pad level 4: roll a passed booster to the mount and stack a passed Ship on it.", "good");
@@ -6443,10 +6892,10 @@
     addEvent(b, "stack", "", `with ${ship.name}`);
     addEvent(ship, "stack", "", `on ${b.name}`);
     usePadAction();
+    wakeClock();
     log(`The chopsticks lift ${ship.name} onto ${b.name} for ${TUNING.STACK_COST} money. Stacking takes ${dayCount(days)}${wasText(days, TUNING.STACK_DAYS)}.`, "info");
     checkPlannerSlips("stacking");
     renderChrome();
-    maybeAutoEndDay();
     return true;
   }
   function finishStack() {
@@ -6454,6 +6903,7 @@
     if (!G.stack) return;
     addProcXp("stack", 1);
     G.stack.ready = true;
+    G.stack.stackedDay = G.day;
     const b = stackBooster(), ship = stackShip();
     log(`${ship ? ship.name : "The Ship"} is stacked on ${b ? b.name : "the booster"}. Run a partial fill next.`, "good");
     fundGoal("stack");
@@ -6476,10 +6926,10 @@
     G.padWorkUntil = G.day + days;
     G.padWork = { kind: "destack" };
     usePadAction();
+    wakeClock();
     log(`The chopsticks lift the Ship off ${b.name} for ${TUNING.DESTACK_COST} money. Destacking takes ${dayCount(days)}${wasText(days, TUNING.DESTACK_DAYS)}.`, "info");
     checkPlannerSlips("destacking");
     renderChrome();
-    maybeAutoEndDay();
     return true;
   }
   function unstackShip(ship) {
@@ -6555,7 +7005,6 @@
         addEvent(ship, "scrub_weather", "scrub");
         log(`The full wet dress rehearsal scrubs. The range is closed (${sky.wind} kn). ${cost}`, "bad");
         renderChrome();
-        maybeAutoEndDay();
         return true;
       }
     }
@@ -6568,10 +7017,10 @@
     b.status = kind === "partial" ? "wdr_partial" : "wdr_full";
     b.testLeft = 1;
     usePadAction();
-    log(`${kind === "partial" ? "The partial fill" : "The full wet dress rehearsal"} starts for ${cost} money: ${load.ch4} kg methane and ${load.lox} kg LOX into the stack. The result comes at the end of the day.`, "info");
+    wakeClock();
+    log(`${kind === "partial" ? "The partial fill" : "The full wet dress rehearsal"} starts for ${cost} money: ${load.ch4} kg methane and ${load.lox} kg LOX into the stack (${dayCount(1)}).`, "info");
     checkPlannerSlips(kind === "partial" ? "partial fill" : "wet dress rehearsal");
     renderChrome();
-    maybeAutoEndDay();
     return true;
   }
   // Runs inside the day change, like a cryo proof or tanking run.
@@ -6626,8 +7075,8 @@
       } else {
         G.stack.wdrClean = true;
         log(`The stack holds the full wet dress rehearsal and counts down to T-0 without lighting. Both stages wrote +6 data. The stack is Ready for flight; the suborbital flight opens in 0.26.0-suborbital.`, "good");
-        fundGoal("wdr_full");
-        milestoneGrant("mwdr");
+        fundNamed("wdr_full", "Full-stack wet dress rehearsal", b);
+        milestoneGrant("mwdr", b);
       }
       return;
     }
@@ -6664,28 +7113,29 @@
     G.stack = null;
     log(`${v.name} bursts in the full wet dress rehearsal at ${fmtSys("tank", tankNow)} bar. ${v.name} is lost. ${other ? `${other.name} takes ${TUNING.WDR_BURST_DAMAGE} bar of tank damage and must be repaired.` : ""}`, "bad");
   }
-  // The pad must be empty, with nothing rolling to it, before the launch mount goes up.
+  // The pad must be empty, with nothing rolling to it, before pad upgrades start.
   function padEmptyForWork() {
-    return !padHold() && !padBusy() && !G.rollouts.some((r) => r.destKind === "pad");
+    return !padHold() && !padBusy();
   }
   function upgradePadMount() {
     const pad = buildingOfType("pad_orbital");
-    if (!pad) return;
+    if (!pad || !buildingReady(pad)) return;
     if ((pad.level || 1) >= 3 || G.padWorkUntil) return;
     if (debtLocked()) return;
+    if (G.siteJob) { log(siteJobBusyLine(), "warn"); return; }
     if ((pad.level || 1) < 2) { log("Raise the pad to level 2 first.", "bad"); return; }
-    if (!buildingOfType("booster_bay")) { log("The launch mount needs Mega Bay first.", "bad"); return; }
+    if (!buildingReady(buildingOfType("booster_bay"))) { log("The launch mount needs a finished Mega Bay first.", "bad"); return; }
     if (!padEmptyForWork()) { log("Empty the Orbital Pad before the launch mount work starts.", "bad"); return; }
     if (G.steel < TUNING.PAD_L3_COST) { log(`Need ${TUNING.PAD_L3_COST} steel.`, "bad"); return; }
     G.steel -= TUNING.PAD_L3_COST;
-    G.padWorkUntil = G.day + TUNING.PAD_L3_DAYS;
-    log(`The launch mount goes up. The Orbital Pad is closed from Day ${G.day} and opens on Day ${G.padWorkUntil}.`, "info");
+    G.siteJob = { kind: "mount", targetId: pad.id, label: "Launch mount", daysLeft: TUNING.PAD_L3_DAYS, totalDays: TUNING.PAD_L3_DAYS };
+    wakeClock();
+    log(`The launch mount goes up. The Orbital Pad is closed from Day ${G.day} and opens on Day ${G.day + TUNING.PAD_L3_DAYS}.`, "info");
     checkPlannerSlips("launch mount work");
     renderChrome();
   }
   function finishPadMount() {
     const pad = buildingOfType("pad_orbital");
-    G.padWorkUntil = 0;
     if (!pad) return;
     pad.level = 3;
     log("The launch mount is up. Pad level 3: Super Heavy can fire 14 and 33 engines.", "good");
@@ -6710,26 +7160,28 @@
   function upgradeBay() {
     const bay = buildingById(G.selectedId);
     if (!bay || (bay.type !== "mega_bay" && bay.type !== "high_bay" && bay.type !== "booster_bay")) return;
+    if (!buildingReady(bay)) { log(`${defOf(bay.type).name} is still under construction.`, "warn"); return; }
     if (debtLocked()) return;
+    if (G.siteJob) { log(siteJobBusyLine(), "warn"); return; }
     const maxCap = bay.type === "booster_bay" ? TUNING.MEGA_BAY_MAX : bay.type === "high_bay" ? TUNING.HIGH_BAY_MAX : TUNING.BAY_MAX;
     const cost = bay.type === "booster_bay" ? TUNING.MEGA_BAY_SLOT_COST : bay.type === "high_bay" ? TUNING.HIGH_BAY_SLOT_COST : TUNING.BAY_SLOT_COST;
     if (bay.level >= maxCap) return;
     if (G.steel < cost) { log(`Need ${cost} steel.`, "bad"); return; }
     G.steel -= cost;
-    bay.level += 1;
-    log(`${defOf(bay.type).name} holds ${bay.level} vehicles.`, "good");
-    updateObjectives();
+    G.siteJob = { kind: "bay_slot", targetId: bay.id, label: defOf(bay.type).name, daysLeft: TUNING.BAY_SLOT_DAYS, totalDays: TUNING.BAY_SLOT_DAYS };
+    wakeClock();
+    log(`Adding slot ${(bay.level || 1) + 1} to ${defOf(bay.type).name} (${dayCount(TUNING.BAY_SLOT_DAYS)}).`, "info");
     renderChrome();
   }
 
   function updateObjectives() {
-    if (BUILD_ORDER.every((t) => countType(t) >= 1)) fundGoal("place_all");
+    if (BUILD_ORDER.every((t) => buildingReady(buildingOfType(t)))) fundGoal("place_all");
     if (liveFleet().length) fundGoal("build_rocket");
     if (bayCount() >= 2) fundGoal("multi_bay");
     const pad = buildingOfType("pad_orbital");
-    if (pad && pad.level >= 2) fundGoal("pad_l2");
-    if (pad && pad.level >= 3) fundGoal("pad_l3");
-    if (pad && pad.level >= 4) fundGoal("tower");
+    if (buildingReady(pad) && pad.level >= 2) fundGoal("pad_l2");
+    if (buildingReady(pad) && pad.level >= 3) fundGoal("pad_l3");
+    if (buildingReady(pad) && pad.level >= 4) fundGoal("tower");
     renderResources();
     renderObjectives();
   }
@@ -6745,8 +7197,22 @@
     el.day.textContent = String(G.day);
     const run = document.getElementById("day-run");
     const pauseBtn = document.getElementById("day-pause");
-    if (run) run.textContent = G.paused ? "Paused" : "Day";
-    if (pauseBtn) pauseBtn.textContent = G.paused ? "Resume" : "Pause";
+    const pill = document.getElementById("clock-pill");
+    const dot = document.getElementById("clock-dot");
+    const cs = clockState();
+    const canPause = hasActiveJobs() || G.rollouts.length > 0;
+    if (run) run.textContent = "Day";
+    if (pauseBtn) {
+      pauseBtn.disabled = !canPause;
+      pauseBtn.textContent = canPause && G.paused ? "Resume" : "Pause";
+    }
+    if (dot) dot.className = `clock-dot ${cs}`;
+    if (pill) pill.title = cs === "running" ? "Clock running (active jobs)" : cs === "paused" ? "Clock paused" : "Clock idle (no active jobs)";
+    const animBtn = document.getElementById("anim-mode");
+    if (animBtn) {
+      animBtn.textContent = G.animMode === "off" ? "Off" : G.animMode;
+      animBtn.title = `Animation speed: ${G.animMode === "off" ? "Off" : G.animMode} (click to cycle 1x / 3x / Off)`;
+    }
     const oh = document.getElementById("res-oh");
     if (oh) oh.textContent = `−${overheadPerDay()}/day`;
     const ml = document.getElementById("mode-label");
@@ -6754,14 +7220,15 @@
     const skip = document.getElementById("day-skip");
     if (skip) {
       const plan = skipPlan();
-      skip.textContent = plan.steps ? `Skip · ${plan.steps} d · −${plan.cost}` : "Skip";
+      skip.textContent = plan.steps ? `Skip · ${plan.steps} d` : "Skip";
       skip.title = plan.steps ? `Skip to Day ${G.day + plan.steps}: ${dayCount(plan.steps)}, about ${plan.cost} money of overhead.${plan.cut ? " Stops early: the next day would run out of money." : ""}` : "Nothing to skip to.";
     }
     const endBtn = document.getElementById("day-end");
-    if (endBtn) endBtn.textContent = G.endDayPending ? "Ending…" : "End day";
+    if (endBtn) endBtn.textContent = "End day";
   }
 
   function ownedLine(b) {
+    if (!buildingReady(b)) return `Building · ${dayCount(b.buildLeft)} left`;
     if (b.type === "starfactory") {
       if (G.factoryJob && G.factoryJob.kind === "rocket" && G.factoryJob.vehicleName) return `Building ${G.factoryJob.vehicleName}`;
       if (G.factoryJob) return `Busy · ${dayCount(G.factoryJob.daysLeft)} left`;
@@ -6780,9 +7247,12 @@
     const keep = land ? land.scrollTop : 0;
     const offers = Object.keys(PLOTS).filter((id) => !G.plots[id]).map((id) => {
       const plot = PLOTS[id];
-      const locked = !!((plot.requiresTank && !G.tankLanded) || (plot.requiresNose && !G.noseLanded));
+      const bDays = (TUNING.PLOT_BUILD_DAYS && TUNING.PLOT_BUILD_DAYS[id]) || 2;
+      const locked = !!((plot.requiresTank && !G.tankLanded) || (plot.requiresNose && !G.noseLanded) || G.siteJob);
       const sub = (plot.requiresNose && !G.noseLanded) ? "Needs a soft 10 km nose landing."
-        : (plot.requiresTank && !G.tankLanded) ? "Needs a soft 150 m tank landing." : plot.line;
+        : (plot.requiresTank && !G.tankLanded) ? "Needs a soft 150 m tank landing."
+        : G.siteJob ? `Site Crew busy (${dayCount(G.siteJob.daysLeft)} left).`
+        : `${dayCount(bDays)}. ${plot.line}`;
       return `<button type="button" class="plot-card" data-plot="${id}"${locked ? " disabled" : ""}>
         <div class="l1"><span>${esc(plot.name)}</span><b>${plot.cost} <small>steel</small></b></div>
         <div class="l2">${esc(sub)}</div>
@@ -7077,18 +7547,17 @@
       id: "time",
       title: "Time at Starbase",
       body: wikiParas([
-        `A day only moves when you end it. Press End day, press Skip, or use the Orbital Pad: a rollout to the pad, a cryo proof, a tanking run, a static fire, or a flight is the pad's one action for the day, and the day ends once it is over.`,
-        `Everything else is free and does not end the day: buying, starting a build, a bay check, a repair, a kit, or the launch mount, rolling a new SN into its bay slot, and returning a rocket from the pad. Plan the day, then use the pad.`,
-        `When a day ends, the factory, the bay jobs, the pad tests, the data review, and the launch mount each move one day. Then the program pays its overhead, and every 30 days the monthly budget pays.`,
-        `Open the Flight Planner from the header or Orbital Pad to schedule a flight against bay jobs, pad tests, range stand-downs, the 3-day wind forecast, and the money row. If work runs past your planned day, the flight slips and names the cause in the log.`,
-        `Skip jumps to the next event: a finished job, a planned flight day (pausing at the GO call), the end of a stand-down, an open weather window, or the monthly budget. It shows its days and overhead first, and from Day ${TUNING.GRACE_DAYS} it stops on the last day the program can pay.`,
+        `Days stay idle while the yard is quiet, and advance automatically (${TUNING.DAY_AUTO_SEC} s per day) whenever any job is active. The clock pauses on its own the moment a job finishes, a GO call opens, or a modal is open, so you never lose overhead while deciding.`,
+        `Starfactory, Site Crew (plots, slots, tanks, pad levels, mount, tower), each Bay, the Transporter, and the Orbital Pad all run concurrently and appear together in the Active Queue. Plot builds take 2 to 5 days and rollouts take 1 day (2 days for Super Heavy to the pad).`,
+        `Gulf weather moves in multi-day seeded fronts: Fair windows (7 to 15 kn), Wind fronts (19 to 30 kn), and Gulf storms (32 to 42 kn). Every storm is followed by a Fair window. Open the Flight Planner to check fronts and schedule flights against bay and site work.`,
+        `Any roll, fill, static fire, or hop animation can be skipped in one click with Skip animation (or Space), or sped up via the Anim: 1x / 3x / Off header toggle, without changing game days or odds.`,
       ]) + wikiFacts([
-        { value: "1", label: "Pad action per day" },
-        { value: daySpan(TUNING.NOSE_BUILD_MIN, TUNING.NOSE_BUILD_MAX), label: "Nose SN build time" },
-        { value: `${TUNING.STAND_DOWN_DAYS} days`, label: "Loss range stand-down" },
+        { value: `${TUNING.DAY_AUTO_SEC} s/day`, label: "Auto-run when active" },
+        { value: "5 tracks", label: "Factory, Site, Bays, Road, Pad" },
+        { value: "1–2 days", label: "Rollout time" },
         { value: "±6 → ±2 kn", label: "Forecast error band" },
       ]) + wikiReal([
-        `A real rollout takes hours and a real day is 24 hours. Here a day is one turn, so each turn is a decision.`,
+        `Real Starbase runs factory fabrication, bay integration, pad upgrades, and vehicle rollouts in parallel around Gulf weather fronts.`,
       ]),
     };
   }
@@ -7102,7 +7571,8 @@
         `Every day the program pays overhead: the crew (${TUNING.CREW_PER_DAY} a day, covering Starfactory, Mid Bay, the pad, and the first slot of every bay), ${TUNING.HALL_PER_DAY} a day each for High Bay, Mega Bay, and the launch mount, and ${TUNING.PARKED_PER_DAY} a day for each extra rocket parked in a bay. Retire an old SN to stop paying for it.`,
         `Pad work costs money too: rollout ${TUNING.ROLL_COST}, cryo proof ${TUNING.PROOF_COST}, tanking ${TUNING.TANKING_COST}, plus propellant. A bay check costs ${TUNING.CHECK_COST}, so finding a short part in the bay is cheaper than finding it on the pad.`,
         `A weather scrub spends the pad's day. If the Planner showed that day amber or red, it also costs a ${TUNING.RANGE_FEE} money range fee. A T-0 scrub vents the load and leaves ${TUNING.T0_TANK_FATIGUE} bar of tank fatigue.`,
-        `Money comes back three ways: investor goal pay, milestone funding (one grant each for the soft 150 m tank landing, the soft 10 km landing, a passed Ship, and a passed booster), and the monthly budget every 30 days. The monthly budget pays a base that grows with each milestone (${TUNING.MONTH_BASE} up to ${MILESTONES.mboost.base}) plus ${TUNING.REVIEW_PER_CLEAN} for each clean test that month.`,
+        `Money comes back three ways: investor goal pay, milestone funding (one grant each for the soft 150 m tank landing, the soft 10 km landing, a passed Ship, a passed booster, and the full wet dress rehearsal), and the monthly budget every 30 days (${TUNING.MONTH_BASE} up to ${MILESTONES.mwdr.base} base plus ${TUNING.REVIEW_PER_CLEAN} per clean test).`,
+        `Flight and qualification payouts carry a cadence bonus: 60% base floor plus a 40% speed bonus that stays at 100% during a grace window after the SN leaves Starfactory (10 days for hoppers and tanks, 12 for nose and Ship, 16 for Super Heavy, 10 from stacking for WDR) and then drops 4% per extra day.`,
         `Before Day ${TUNING.GRACE_DAYS} payroll can only be late: money stays at 0. From Day ${TUNING.GRACE_DAYS}, running out of money ends the run, unless you keep going in debt. In debt you pay ${Math.round(TUNING.DEBT_INTEREST * 100)}% interest a day, you can borrow down to −${TUNING.CREDIT_LIMIT} for steel, propellant, and pad work, and plots, slots, and upgrades wait until the balance is back to 0. The run stays marked as a debt run.`,
       ]) + wikiFacts([
         { value: `−${overheadPerDay()}/day`, label: "Overhead now" },
@@ -7387,6 +7857,7 @@
       if (G.stack.wdrClean) return "Ready for flight";
       return G.stack.partialClean ? "Full wet dress rehearsal next" : "Partial fill next";
     }
+    if (v.status === "rolling" && (v.rollLeft || 0) > 0) return `Rolling to ${v.rollDest === "pad" ? "Orbital Pad" : bayNameFor(v)}: ${dayCount(v.rollLeft)} left`;
     if (v.refurbPart && v.refurbLeft > 0) return `${jobNoun(v)} in ${bayNameFor(v)}: ${dayCount(v.refurbLeft)} left`;
     if (rollNeedsMount(v)) return "Needs the launch mount";
     if (padHold() === v && padUsedToday()) return "Pad used today";
@@ -7584,7 +8055,10 @@
     if (v.status === "flying") return "In flight";
     if (v.status === "on_pad" || v.status === "needs_return") return "On the pad";
     if (v.status === "refurb") return `${jobWords(v)} has ${dayCount(v.refurbLeft)} left`;
-    if (v.status === "rolling") return "On the road";
+    if (v.status === "rolling") {
+      if ((v.rollLeft || 0) > 0) return `Rolling to ${v.rollDest === "pad" ? "Pad" : bayNameFor(v)} · ${dayCount(v.rollLeft)} left`;
+      return "On the road";
+    }
     if (v.status === "stacked" && v.stackedOn) { const b = vehicleById(v.stackedOn); return `Stacked on ${b ? b.name : "the booster"}`; }
     if (v.status === "stacked") { const sh = stackShip(); return G.stack && G.stack.wdrClean ? `Stack with ${sh ? sh.name : "the Ship"} · Ready for flight` : `Stack with ${sh ? sh.name : "the Ship"}`; }
     if (v.status === "wdr_partial") return `Partial fill · ${dayCount(v.testLeft)} left`;
@@ -7716,6 +8190,21 @@
     let upgrade = "";
     const openCard = (v) => actCard("open quiet", "btn-open", ` data-open="${v.id}"`, `Open ${esc(v.name)}`, null, "", "");
 
+    if (!buildingReady(b)) {
+      const total = Math.max(1, b.buildTotal || b.buildLeft || 1);
+      const pct = clamp(1 - (b.buildLeft / total), 0.08, 1);
+      html += `<div class="sh sub">Under construction</div>`;
+      html += inspRow("Days left", dayCount(b.buildLeft));
+      html += `<div class="bar-track"><i style="width:${Math.round(pct * 100)}%"></i></div>`;
+      html += `<p class="wait">Site Crew is building ${esc(d.name)}. Operations and hall upkeep start once it is complete.</p></div>`;
+      finish(html);
+      const root = document.getElementById("readout");
+      root.querySelectorAll("[data-wiki]").forEach((btn) => {
+        btn.onclick = () => { G.wikiPage = btn.getAttribute("data-wiki"); G.wikiSheet = true; renderWiki(); };
+      });
+      return;
+    }
+
     if (b.type === "starfactory") {
       const hold = factoryHold();
       html += `<div class="sh sub">Data</div>`;
@@ -7745,8 +8234,10 @@
         const r = rocketOf("article");
         const busy = !!factoryHold();
         const sh = nextShape();
-        const needMega = sh === "booster" && !buildingOfType("booster_bay");
-        const needHigh = (sh === "ship" || sh === "nose") && !buildingOfType("high_bay");
+        const mbObj = buildingOfType("booster_bay");
+        const hbObj = buildingOfType("high_bay");
+        const needMega = sh === "booster" && !buildingReady(mbObj);
+        const needHigh = (sh === "ship" || sh === "nose") && !buildingReady(hbObj);
         const cost = sh === "booster" ? TUNING.BOOSTER_STEEL_COST : sh === "ship" ? TUNING.SHIP_STEEL_COST : sh === "nose" ? TUNING.NOSE_STEEL_COST : r.steelCost;
         const bk = buildProcKey(sh);
         const span = sh === "booster" ? learnSpan(bk, TUNING.BOOSTER_BUILD_MIN, TUNING.BOOSTER_BUILD_MAX)
@@ -7757,11 +8248,13 @@
           : sh === "ship" ? "6-Raptor upper-stage Ship for High Bay."
           : sh === "nose" ? "It leaves in the nose shape (3 Raptors) for High Bay."
           : sh === "tank" ? "It leaves in the tank shape." : "It leaves as a hopper.";
-        if (G.tankLanded && !buildingOfType("high_bay") && sh !== "booster") {
+        if (G.tankLanded && !hbObj && sh !== "booster") {
           html += `<p class="wait">Buy High Bay on Land (60 steel) to build 10 km nose SNs.</p>`;
+        } else if (hbObj && !buildingReady(hbObj) && sh !== "booster") {
+          html += `<p class="wait">High Bay is under construction (${dayCount(hbObj.buildLeft)} left).</p>`;
         }
         if (needMega) {
-          html += `<p class="wait">Buy Mega Bay on Land (90 steel) before building SH boosters.</p>`;
+          html += `<p class="wait">${mbObj ? `Mega Bay is under construction (${dayCount(mbObj.buildLeft)} left).` : "Buy Mega Bay on Land (90 steel) before building SH boosters."}</p>`;
         }
         const hb = buildingOfType("high_bay");
         if (sh === "ship" && hb && !bayHasRoom(hb) && vehiclesAt(hb.id).some(isNose)) {
@@ -7774,13 +8267,18 @@
         html += slotRow(hold);
         const bay = bayFor(hold);
         const bName = bayNameFor(hold);
+        const busyT = transporterBusy(hold.id);
         if (!bay) {
           html += `<p class="wait">Buy ${esc(bName)} on Land first.</p>`;
+        } else if (!buildingReady(bay)) {
+          html += `<p class="wait">${esc(bName)} is under construction (${dayCount(bay.buildLeft)} left).</p>`;
+        } else if (busyT) {
+          html += `<p class="wait">Transporter is busy moving ${esc(busyT.name || "another vehicle")}.</p>`;
         } else if (!bayHasRoom(bay)) {
           const held = returnClaim(bay) > 0 && bayLoad(bay) < bayCapacity(bay);
           html += `<p class="wait">${held ? "Leave a bay slot open. A rocket outside the bay still has to come home." : `${esc(bName)} is full.`}</p>`;
         } else {
-          acts += actCard("roll", "btn-stage", ` title="The vehicle leaves the factory."`, `Roll to ${esc(bName)}`, null, "", "");
+          acts += actCard("roll", "btn-stage", ` title="The vehicle leaves the factory."`, `Roll to ${esc(bName)}`, null, "", `${dayCount(TUNING.ROLL_FACTORY_DAYS)}.`);
         }
         acts += openCard(hold);
       }
@@ -7797,10 +8295,9 @@
       const here = vehiclesAt(b.id);
       for (let slot = 0; slot < cap; slot++) {
         const v = here.find((item) => (item.baySlot || 0) === slot);
-        const coming = G.rollouts.find((r) => r.destKind === "bay" && r.destId === b.id && (r.baySlot || 0) === slot);
+        const coming = liveFleet().find((item) => rollingToBay(item, b.id) && (item.rollSlot || 0) === slot);
         if (!v && coming) {
-          const iv = vehicleById(coming.vehicleId);
-          html += `<div class="slot empty"><span>${esc(iv ? iv.name : "Vehicle")}</span><span class="pc">—</span><span class="pl">On the road</span></div>`;
+          html += `<div class="slot empty"><span>${esc(coming.name)}</span><span class="pc">${coming.rollLeft} d</span><span class="pl">Rolling in (${dayCount(coming.rollLeft)} left)</span></div>`;
           continue;
         }
         if (!v) {
@@ -7813,14 +8310,23 @@
       if (bayJob) html += `<p class="frees">${esc(bName)} frees in ${dayCount(bayJob.refurbLeft)}.</p>`;
       const v = selectedVehicle();
       if (v && v.status === "in_bay" && v.buildingId === b.id) {
-        if (padHold() || padBusy()) {
+        const padB = buildingOfType("pad_orbital");
+        const busyT = transporterBusy(v.id);
+        if (!padB) {
+          html += `<p class="wait">Buy Orbital Pad on Land first.</p>`;
+        } else if (!buildingReady(padB)) {
+          html += `<p class="wait">Orbital Pad is under construction (${dayCount(padB.buildLeft)} left).</p>`;
+        } else if (padHold() || padBusy()) {
           html += `<p class="wait">The pad holds one rocket.</p>`;
+        } else if (busyT) {
+          html += `<p class="wait">Transporter is busy moving ${esc(busyT.name || "another vehicle")}.</p>`;
         } else if (padWorkOn(G.day)) {
           html += `<p class="wait">${esc(padWorkLine())}</p>`;
         } else if (rollNeedsMount(v)) {
           html += `<p class="wait">Needs the launch mount. ${esc(v.name)} keeps its cleared fires and resumes at 14 engines once the Orbital Pad reaches level 3.</p>`;
         } else {
-          acts += actCard("roll", "btn-topad", ` title="The pad's action for today. The day ends once it is on the mount."`, `Roll ${esc(v.name)} to the pad`, TUNING.ROLL_COST, "money", "Uses the pad's day.");
+          const rDays = isBooster(v) ? TUNING.ROLL_BOOSTER_PAD_DAYS : TUNING.ROLL_PAD_DAYS;
+          acts += actCard("roll", "btn-topad", ` title="Uses the pad's day and the transporter."`, `Roll ${esc(v.name)} to the pad`, TUNING.ROLL_COST, "money", `${dayCount(rDays)}. Uses the pad's day.`);
         }
         acts += openCard(v);
       } else if (v && v.status === "refurb" && v.buildingId === b.id) {
@@ -7831,7 +8337,9 @@
         html += `<p class="wait">Select a vehicle in ${esc(bName)} to roll it out.</p>`;
       }
       if (cap < maxCap) {
-        upgrade += upgradeRow("btn-bay", "Add a slot", slotCost, "Add a slot", false);
+        const slotJob = G.siteJob && G.siteJob.kind === "bay_slot" && G.siteJob.targetId === b.id;
+        if (slotJob) upgrade += `<p class="wait">Adding slot ${cap + 1} · ${dayCount(G.siteJob.daysLeft)} left.</p>`;
+        else upgrade += upgradeRow("btn-bay", `Add a slot (${dayCount(TUNING.BAY_SLOT_DAYS)})`, slotCost, G.siteJob ? "Site busy" : "Add a slot", !!G.siteJob);
       } else {
         upgrade += `<p class="wait">${esc(bName)} holds ${maxCap} vehicles.</p>`;
       }
@@ -7842,7 +8350,14 @@
       const on = padHold();
       html += `<div class="sh sub">Data</div>`;
       html += inspRow("Pad level", (b.level || 1) >= 4 ? "4 · tower" : (b.level || 1) >= 3 ? "3 · launch mount" : (b.level || 1));
-      if (G.padWorkUntil) html += inspRow(padWorkLabel(), `until Day ${G.padWorkUntil}`);
+      if (padWorkOn(G.day)) html += inspRow(padWorkLabel(), `until Day ${padClosedUntil()}`);
+      if (on && on.builtDay) {
+        const gk = cadenceGoalFor(on);
+        if (gk !== false) {
+          const cad = cadenceInfo(on, gk);
+          html += `<p class="cadence-note${cad.pct < 70 ? " low" : ""}">${esc(cadenceLineText(on, gk))}</p>`;
+        }
+      }
       html += inspRow("Thrust limit", `${limits.thrust}<small>kN</small>`);
       html += inspRow("Wind limit", `${limits.wind}<small>kn</small>`);
       html += inspRow("Methane / LOX", `${Math.floor(G.ch4)} / ${Math.floor(G.lox)}<small>kg</small>`);
@@ -7855,6 +8370,7 @@
       if (on && on.plannedDay) html += inspRow("Planned flight", `Day ${on.plannedDay}`);
       html += on ? slotRow(on) : `<div class="slot empty"><span>${(b.level || 1) >= 3 ? "Launch mount" : "Mount"}</span><span class="pc">—</span><span class="pl">Empty</span></div>`;
       const moving = on ? motionFor(on.id) : null;
+      const inboundVeh = liveFleet().find(rollingToPad);
       const inbound = G.rollouts.find((r) => r.kind === "roll" && r.destKind === "pad");
       let back = "";
       const hopClock = moving && (isHopKind(moving.kind) || (moving.kind === "fill" && moving.purpose === "hop"));
@@ -7990,11 +8506,12 @@
         } else {
           acts += actCard("quiet", "btn-hop", " disabled", "Hop", null, "", "Pick a height.");
         }
-        acts += actCard("quiet", "btn-plan-pad", "", on.plannedDay ? `Flight planner · Day ${on.plannedDay}` : "Open flight planner", null, "", "Plan day, check wind forecast and slips.");
         back = "The rocket leaves the mount.";
       } else if (on && on.status === "needs_return") {
         if (on.hopNote) html += `<p class="wait">${esc(on.hopNote)}</p>`;
         back = "The rocket parks in the bay.";
+      } else if (inboundVeh) {
+        html += `<p class="wait">${esc(inboundVeh.name)} is rolling to the Orbital Pad (${dayCount(inboundVeh.rollLeft)} left).</p>`;
       } else if (inbound) {
         html += `<p class="wait">${esc(motionLine(inbound, vehicleById(inbound.vehicleId)))}</p>`;
       } else {
@@ -8005,6 +8522,7 @@
         const loxFull = G.lox >= loxCap();
         const cost = ` title="${TUNING.FLUID_FILL_COST} money"`;
         acts += `<div class="duo">${actCard("quiet", "btn-buy-ch4", ch4Full ? " disabled" : cost, "Load methane", ch4Full ? null : TUNING.FLUID_FILL_COST, "", ch4Full ? "Tank is full." : `Fills to ${ch4Cap()} kg.`)}${actCard("quiet", "btn-buy-lox", loxFull ? " disabled" : cost, "Load LOX", loxFull ? null : TUNING.FLUID_FILL_COST, "", loxFull ? "Tank is full." : `Fills to ${loxCap()} kg.`)}</div>`;
+        acts += actCard("quiet", "btn-plan-pad", "", on && on.plannedDay ? `Flight planner · Day ${on.plannedDay}` : "Flight planner", null, "", "7-day wind fronts, yard schedule, and flight dates.");
       }
       // Return and Open share a row on the pad. The mount row above already names the rocket.
       if (back && on) {
@@ -8015,9 +8533,14 @@
       } else if (on) {
         acts += openCard(on);
       }
-      const tankBusy = fluidsMoving();
+      const tankBusy = fluidsMoving() || !!G.siteJob;
       if (b.level < 2) {
-        upgrade += upgradeRow("btn-up", "Pad level 2", TUNING.PAD_L2_COST, "Raise to level 2", false);
+        if (G.siteJob && G.siteJob.kind === "pad_l2") {
+          upgrade += `<p class="wait">${esc(padWorkLine())}</p>`;
+        } else {
+          const canL2 = padEmptyForWork() && !G.siteJob;
+          upgrade += upgradeRow("btn-up", `Pad level 2 (${dayCount(TUNING.PAD_L2_DAYS)})`, TUNING.PAD_L2_COST, G.siteJob ? "Site busy" : padEmptyForWork() ? "Raise to level 2" : "Empty the pad first", !canL2);
+        }
       } else {
         upgrade += `<p class="wait">The trench is wide. The thrust limit is ${TUNING.PAD_THRUST_L2} kN.</p>`;
         if (b.level >= 3) {
@@ -8029,32 +8552,36 @@
           } else if (!(G.shipPassed && G.boosterPassed)) {
             upgrade += `<p class="wait">The tower (pad level 4) needs a passed Ship and a passed booster.</p>`;
           } else {
-            const emptyPad = padEmptyForWork() && !G.padWorkUntil;
-            upgrade += upgradeRow("btn-up4", "Tower and chopsticks", TUNING.TOWER_COST, emptyPad ? "Build the tower" : "Empty the pad first", !emptyPad);
+            const emptyPad = padEmptyForWork() && !G.padWorkUntil && !G.siteJob;
+            upgrade += upgradeRow("btn-up4", "Tower and chopsticks", TUNING.TOWER_COST, G.siteJob ? "Site busy" : emptyPad ? "Build the tower" : "Empty the pad first", !emptyPad);
             upgrade += `<p class="wait">${esc(`Closes the pad Day ${G.day} to Day ${G.day + TUNING.TOWER_DAYS - 1}. +${TUNING.TOWER_PER_DAY} a day upkeep.`)} It stacks the Ship on the booster.</p>`;
           }
-        } else if (G.padWorkUntil) {
+        } else if (padWorkKind() === "mount") {
           upgrade += `<p class="wait">${esc(padWorkLine())}</p>`;
-        } else if (!buildingOfType("booster_bay")) {
-          upgrade += `<p class="wait">The launch mount (pad level 3) needs Mega Bay first.</p>`;
+        } else if (!buildingReady(buildingOfType("booster_bay"))) {
+          upgrade += `<p class="wait">The launch mount (pad level 3) needs a finished Mega Bay first.</p>`;
         } else {
-          const emptyPad = padEmptyForWork();
+          const emptyPad = padEmptyForWork() && !G.siteJob;
           const shut = `Closes the pad Day ${G.day} to Day ${G.day + TUNING.PAD_L3_DAYS - 1}`;
-          upgrade += upgradeRow("btn-up3", "Launch mount", TUNING.PAD_L3_COST, emptyPad ? "Build the launch mount" : "Empty the pad first", !emptyPad);
+          upgrade += upgradeRow("btn-up3", "Launch mount", TUNING.PAD_L3_COST, G.siteJob ? "Site busy" : emptyPad ? "Build the launch mount" : "Empty the pad first", !emptyPad);
           upgrade += `<p class="wait">${esc(shut)}. Booster fires at 14 and 33 engines need it.</p>`;
         }
       }
-      if (G.ch4Level < 2) {
-        upgrade += upgradeRow("btn-ch4", "Methane tank", TUNING.CH4_TANK_COST, "Add the methane tank", tankBusy);
+      if (G.siteJob && G.siteJob.kind === "tank_ch4") {
+        upgrade += `<p class="wait">Methane tank upgrade · ${dayCount(G.siteJob.daysLeft)} left.</p>`;
+      } else if (G.ch4Level < 2) {
+        upgrade += upgradeRow("btn-ch4", `Methane tank (${dayCount(TUNING.TANK_UP_DAYS)})`, TUNING.CH4_TANK_COST, G.siteJob ? "Site busy" : "Add the methane tank", tankBusy);
       } else if (G.ch4Level === 2 && towerStartedOrUp()) {
-        upgrade += upgradeRow("btn-ch4", "Methane tank level 3", TUNING.TANK_L3_COST, `Grow to ${TUNING.CH4_CAP_L3} kg`, tankBusy);
+        upgrade += upgradeRow("btn-ch4", `Methane tank L3 (${dayCount(TUNING.TANK_UP_DAYS)})`, TUNING.TANK_L3_COST, G.siteJob ? "Site busy" : `Grow to ${TUNING.CH4_CAP_L3} kg`, tankBusy);
       } else {
         upgrade += `<p class="wait">The methane tank holds ${ch4Cap()} kg.</p>`;
       }
-      if (G.loxLevel < 2) {
-        upgrade += upgradeRow("btn-lox", "LOX tank", TUNING.LOX_TANK_COST, "Add the LOX tank", tankBusy);
+      if (G.siteJob && G.siteJob.kind === "tank_lox") {
+        upgrade += `<p class="wait">LOX tank upgrade · ${dayCount(G.siteJob.daysLeft)} left.</p>`;
+      } else if (G.loxLevel < 2) {
+        upgrade += upgradeRow("btn-lox", `LOX tank (${dayCount(TUNING.TANK_UP_DAYS)})`, TUNING.LOX_TANK_COST, G.siteJob ? "Site busy" : "Add the LOX tank", tankBusy);
       } else if (G.loxLevel === 2 && towerStartedOrUp()) {
-        upgrade += upgradeRow("btn-lox", "LOX tank level 3", TUNING.TANK_L3_COST, `Grow to ${TUNING.LOX_CAP_L3} kg`, tankBusy);
+        upgrade += upgradeRow("btn-lox", `LOX tank L3 (${dayCount(TUNING.TANK_UP_DAYS)})`, TUNING.TANK_L3_COST, G.siteJob ? "Site busy" : `Grow to ${TUNING.LOX_CAP_L3} kg`, tankBusy);
       } else {
         upgrade += `<p class="wait">The LOX tank holds ${loxCap()} kg.</p>`;
       }
@@ -8181,40 +8708,32 @@
   function buyCh4Tank() {
     if (G.ch4Level >= 3) return;
     if (debtLocked()) return;
+    if (G.siteJob) { log(siteJobBusyLine(), "warn"); return; }
     if (fluidsMoving()) { log("Ops busy", "warn"); return; }
-    if (G.ch4Level === 2) {
-      if (!towerStartedOrUp()) { log("Tank farm level 3 needs the tower started first.", "bad"); return; }
-      if (G.steel < TUNING.TANK_L3_COST) { log(`Need ${TUNING.TANK_L3_COST} steel.`, "bad"); return; }
-      G.steel -= TUNING.TANK_L3_COST;
-      G.ch4Level = 3;
-      log(`The methane tank now holds ${TUNING.CH4_CAP_L3} kg, enough for a full stack load.`, "good");
-      renderChrome();
-      return;
-    }
-    if (G.steel < TUNING.CH4_TANK_COST) { log(`Need ${TUNING.CH4_TANK_COST} steel.`, "bad"); return; }
-    G.steel -= TUNING.CH4_TANK_COST;
-    G.ch4Level = 2;
-    log(`The methane tank now holds ${TUNING.CH4_CAP_L2} kg.`, "good");
+    const nextLvl = G.ch4Level === 2 ? 3 : 2;
+    if (nextLvl === 3 && !towerStartedOrUp()) { log("Tank farm level 3 needs the tower started first.", "bad"); return; }
+    const cost = nextLvl === 3 ? TUNING.TANK_L3_COST : TUNING.CH4_TANK_COST;
+    if (G.steel < cost) { log(`Need ${cost} steel.`, "bad"); return; }
+    G.steel -= cost;
+    G.siteJob = { kind: "tank_ch4", targetLevel: nextLvl, label: `Methane tank L${nextLvl}`, daysLeft: TUNING.TANK_UP_DAYS, totalDays: TUNING.TANK_UP_DAYS };
+    wakeClock();
+    log(`Methane tank level ${nextLvl} upgrade starts (${dayCount(TUNING.TANK_UP_DAYS)}).`, "info");
     renderChrome();
   }
 
   function buyLoxTank() {
     if (G.loxLevel >= 3) return;
     if (debtLocked()) return;
+    if (G.siteJob) { log(siteJobBusyLine(), "warn"); return; }
     if (fluidsMoving()) { log("Ops busy", "warn"); return; }
-    if (G.loxLevel === 2) {
-      if (!towerStartedOrUp()) { log("Tank farm level 3 needs the tower started first.", "bad"); return; }
-      if (G.steel < TUNING.TANK_L3_COST) { log(`Need ${TUNING.TANK_L3_COST} steel.`, "bad"); return; }
-      G.steel -= TUNING.TANK_L3_COST;
-      G.loxLevel = 3;
-      log(`The liquid oxygen tank now holds ${TUNING.LOX_CAP_L3} kg, enough for a full stack load.`, "good");
-      renderChrome();
-      return;
-    }
-    if (G.steel < TUNING.LOX_TANK_COST) { log(`Need ${TUNING.LOX_TANK_COST} steel.`, "bad"); return; }
-    G.steel -= TUNING.LOX_TANK_COST;
-    G.loxLevel = 2;
-    log(`The liquid oxygen tank now holds ${TUNING.LOX_CAP_L2} kg.`, "good");
+    const nextLvl = G.loxLevel === 2 ? 3 : 2;
+    if (nextLvl === 3 && !towerStartedOrUp()) { log("Tank farm level 3 needs the tower started first.", "bad"); return; }
+    const cost = nextLvl === 3 ? TUNING.TANK_L3_COST : TUNING.LOX_TANK_COST;
+    if (G.steel < cost) { log(`Need ${cost} steel.`, "bad"); return; }
+    G.steel -= cost;
+    G.siteJob = { kind: "tank_lox", targetLevel: nextLvl, label: `LOX tank L${nextLvl}`, daysLeft: TUNING.TANK_UP_DAYS, totalDays: TUNING.TANK_UP_DAYS };
+    wakeClock();
+    log(`LOX tank level ${nextLvl} upgrade starts (${dayCount(TUNING.TANK_UP_DAYS)}).`, "info");
     renderChrome();
   }
 
@@ -8292,45 +8811,55 @@
     return `${debtLine}<p class="note">The number on the left is Experience. Each completed job adds 1, and a real test miss adds 1 more to the line that built that vehicle. Scrubs teach nothing.</p>${rows.join("")}`;
   }
 
+  // 0.25.1-pacing: clickable Active Queue showing all concurrent yard tracks.
   function renderJobNote() {
     const note = document.getElementById("job-note");
     if (!note) return;
-    const lines = [];
-    const days = (n) => `${dayCount(n)} left`;
+    const rows = [];
     if (G.factoryJob) {
-      const job = G.factoryJob;
-      if (job.kind === "engine") {
-        const v = vehicleById(job.vehicleId);
-        lines.push(`${v ? v.name : "The rocket"} gets Raptor thrust of ${TUNING.ENGINE_2_KN} kN, with ${days(job.daysLeft)}.`);
-      } else if (job.kind === "structure") {
-        const v = vehicleById(job.vehicleId);
-        lines.push(`${v ? v.name : "The rocket"} gets a lighter stage, with ${days(job.daysLeft)}.`);
-      } else {
-        lines.push(`Starfactory is building ${job.vehicleName || rocketOf(job.rocketId).name}, with ${days(job.daysLeft)}.`);
-      }
+      const j = G.factoryJob;
+      const lbl = j.kind === "rocket" ? `Factory · ${j.vehicleName || "SN"}` : j.kind === "engine" ? "Factory · Raptor 2" : "Factory · Dry mass";
+      rows.push({ cls: "", lbl, right: `${j.daysLeft} d`, act: "bldg", id: (buildingOfType("starfactory") || {}).id });
     }
-    for (const m of G.rollouts) {
-      if (m.kind === "fire") {
-        const v = vehicleById(m.vehicleId);
-        const phase = m.phases[m.phaseIdx];
-        const left = phase ? Math.max(0, phase.dur - m.phaseT) : 0;
-        lines.push(`${v ? v.name : "The rocket"} is in the static fire, with ${left.toFixed(0)} s left.`);
-        lines.push("The day holds while the engine burns");
-      } else if (m.kind === "fly") {
-        const v = vehicleById(m.vehicleId);
-        lines.push(`${v ? v.name : "The rocket"} is in flight at ${wikiNum(m.h / 1000, 1)} km.`);
-        lines.push("The day holds during the flight");
-      } else if (isHopKind(m.kind)) {
-        // The countdown sits on the map, so this note stays clear of it.
-      } else {
-        lines.push(motionLine(m, vehicleById(m.vehicleId)));
-        if (m.kind === "fill") lines.push("The day holds while the tanks fill");
-      }
+    if (G.siteJob) {
+      const bId = G.siteJob.targetId || (buildingOfType("pad_orbital") || {}).id;
+      rows.push({ cls: "site", lbl: `Site · ${siteJobLabel(G.siteJob)}`, right: `${G.siteJob.daysLeft} d`, act: "bldg", id: bId });
+    }
+    if (G.padWorkUntil && G.day < G.padWorkUntil) {
+      rows.push({ cls: "pad", lbl: `Pad · ${padWorkLabel()}`, right: `${G.padWorkUntil - G.day} d`, act: "bldg", id: (buildingOfType("pad_orbital") || {}).id });
     }
     for (const v of liveFleet()) {
-      if (v.refurbPart && v.refurbLeft > 0) lines.push(`${bayNameFor(v)} frees in ${dayCount(v.refurbLeft)}.`);
+      if (v.status === "rolling" && (v.rollLeft || 0) > 0) {
+        const dest = v.rollDest === "pad" ? "Pad" : bayNameFor(v);
+        rows.push({ cls: "road", lbl: `Road · ${v.name} → ${dest}`, right: `${v.rollLeft} d`, act: "veh", id: v.id });
+      }
+      if (v.refurbPart && v.refurbLeft > 0) {
+        rows.push({ cls: "", lbl: `${bayNameFor(v)} · ${v.name} ${jobNoun(v)}`, right: `${v.refurbLeft} d`, act: "veh", id: v.id });
+      }
+      if ((v.status === "proof" || v.status === "tanking" || v.status === "wdr_partial" || v.status === "wdr_full") && v.testLeft > 0) {
+        const w = v.status === "proof" ? "Cryo proof" : v.status === "tanking" ? "Tanking" : v.status === "wdr_full" ? "Full WDR" : "Partial fill";
+        rows.push({ cls: "pad", lbl: `Pad · ${v.name} ${w}`, right: `${v.testLeft} d`, act: "bldg", id: (buildingOfType("pad_orbital") || {}).id });
+      }
+      if (v.status === "inspect" && v.inspectLeft > 0) {
+        rows.push({ cls: "pad", lbl: `Pad · ${v.name} review`, right: `${v.inspectLeft} d`, act: "bldg", id: (buildingOfType("pad_orbital") || {}).id });
+      }
     }
-    note.innerHTML = lines.map((line) => `<span>${esc(line)}</span>`).join("");
+    if (!rows.length) { note.innerHTML = ""; note.dataset.sig = ""; return; }
+    const html = `<div class="q-head">Active Queue (${rows.length})</div>` + rows.map((r) =>
+      `<button type="button" class="q-row ${r.cls}" data-qact="${r.act}" data-qid="${r.id || 0}"><span>${esc(r.lbl)}</span><b>${esc(r.right)}</b></button>`
+    ).join("");
+    if (note.dataset.sig === html) return;
+    note.dataset.sig = html;
+    note.innerHTML = html;
+    note.querySelectorAll(".q-row").forEach((btn) => {
+      btn.onclick = () => {
+        const id = Number(btn.getAttribute("data-qid"));
+        if (!id) return;
+        if (btn.getAttribute("data-qact") === "veh") { G.selectedVehicleId = id; G.rocketSheet = id; }
+        else { G.selectedId = id; }
+        renderChrome();
+      };
+    });
   }
 
   function rangeClosed() {
@@ -8360,7 +8889,7 @@
     }
     sky.textContent = hdr.title;
     const wind = document.getElementById("wind-label");
-    if (wind) wind.textContent = hdr.sub;
+    if (wind) wind.innerHTML = `${esc(hdr.sub)}<span class="range-hint">· Planner</span>`;
     const readout = document.getElementById("readout");
     if (readout) {
       const pad = buildingOfType("pad_orbital");
@@ -8383,6 +8912,7 @@
     G.steel -= TUNING.ENGINE_UP_COST;
     const upDays = spanDays(TUNING.ENGINE_UP_DAYS_MIN, TUNING.ENGINE_UP_DAYS_MAX);
     G.factoryJob = { kind: "engine", vehicleId: v.id, daysLeft: upDays, totalDays: upDays };
+    wakeClock();
     log(`Raptor thrust on ${v.name} rises to ${TUNING.ENGINE_2_KN} kN in ${dayCount(upDays)}. Mass drops to ${TUNING.ENGINE_2_MASS_KG} kg.`, "good");
     renderChrome();
   }
@@ -8395,6 +8925,7 @@
     G.steel -= TUNING.STAGE_LIGHTEN_COST;
     const cutDays = spanDays(TUNING.STAGE_LIGHTEN_DAYS_MIN, TUNING.STAGE_LIGHTEN_DAYS_MAX);
     G.factoryJob = { kind: "structure", vehicleId: v.id, daysLeft: cutDays, totalDays: cutDays };
+    wakeClock();
     log(`Stage dry mass on ${v.name} falls in ${dayCount(cutDays)}.`, "good");
     renderChrome();
   }
@@ -8420,6 +8951,7 @@
     v.refurbPart = `check:${part}`;
     v.refurbLeft = checkDays();
     v.status = "refurb";
+    wakeClock();
     log(`${v.name}'s ${checkName(part, v)} takes ${checkDaysText()}. It costs ${TUNING.CHECK_COST} money.`, "info");
     checkPlannerSlips(checkName(part, v));
     renderChrome();
@@ -8490,6 +9022,7 @@
       v.refurbPart = `shop:${part}`;
       v.refurbLeft = days;
       v.status = "refurb";
+      wakeClock();
       log(`${v.name}'s ${partLabelFor(v, part).toLowerCase()} shop refurb takes ${dayCount(days)} and costs ${cost} money.`, "info");
       checkPlannerSlips(`${partLabelFor(v, part).toLowerCase()} shop refurb`);
       renderChrome();
@@ -8517,6 +9050,7 @@
     v.refurbLeft = days;
     v.status = "refurb";
     addEvent(v, "repair", "bay", partLabelFor(v, part));
+    wakeClock();
     log(`${v.name}'s ${repairName(part, v)} takes ${dayCount(days)}${wasText(days, baseRepair)}.${costTxt}`, "info");
     checkPlannerSlips(repairName(part, v));
     renderChrome();
@@ -8536,6 +9070,7 @@
       v.refurbPart = `strip:${key}`;
       v.refurbLeft = k.days;
       v.status = "refurb";
+      wakeClock();
       log(`${v.name} begins stripping ${k.name.toLowerCase()} (${dayCount(k.days)}).`, "info");
       checkPlannerSlips(`strip ${k.name.toLowerCase()}`);
       renderChrome();
@@ -8552,6 +9087,7 @@
     v.refurbPart = `kit:${key}`;
     v.refurbLeft = k.days;
     v.status = "refurb";
+    wakeClock();
     log(`${v.name} begins installing ${k.name.toLowerCase()} (${k.steel} steel, ${dayCount(k.days)}, +${(kitMassFor(v, key) / 1000).toFixed(1)} t dry mass).`, "info");
     checkPlannerSlips(k.name.toLowerCase());
     renderChrome();
@@ -8591,6 +9127,7 @@
     v.refurbPart = "burst";
     v.refurbLeft = TUNING.BURST_DAYS;
     v.status = "refurb";
+    wakeClock();
     log(`${v.name}'s test to burst takes ${dayCount(TUNING.BURST_DAYS)}. No steel comes back.`, "info");
     renderChrome();
     return true;
@@ -9195,6 +9732,7 @@
       if (sheet) { sheet.classList.remove("open"); sheet.setAttribute("aria-hidden", "true"); }
       rocketSheetDraw = "";
       G.rocketSheet = null;
+      G.rocketSheetLive = null;
       return;
     }
     const nose = isNose(v);
@@ -9267,8 +9805,11 @@
       under += (nose || stage) ? `<div class="up-pair">${retireCard}${burstCard}</div>` : (retireCard + burstCard);
     }
     const engMassTxt = isBooster(v) ? `${TUNING.ENGINE_2_MASS_KG}×33` : isShip(v) ? `${TUNING.ENGINE_2_MASS_KG}×6` : nose ? `${TUNING.ENGINE_MASS_KG}×3` : String(engineMassKg(v));
+    const cadTxt = !scrapped && v.builtDay ? cadenceLineText(v) : "";
+    const liveBadge = G.rocketSheetLive === v.id && clockState() === "running"
+      ? `<span class="clock-pill running">Day ${G.day} · ● Running</span>` : "";
     const html = `<div class="top">
-        <span class="nm">${esc(v.name)}</span><span class="place">${esc(placeLabel(v))}</span>${miss}
+        <span class="nm">${esc(v.name)}</span><span class="place">${esc(placeLabel(v))}</span>${cadTxt ? `<span class="place" style="color:#c4a15a">${esc(cadTxt)}</span>` : ""}${miss}${liveBadge}
         <button type="button" id="rocket-close">Close</button>
       </div>
       <div class="sheet-body">
@@ -9375,11 +9916,17 @@
       const jobs = liveFleet().filter((x) => x.refurbPart && x.refurbLeft > off).map(jobTag);
       return `<div class="${jobs.length ? "job" : ""}">${esc(jobs.join(" · ") || "")}</div>`;
     }).join("");
+    const siteRow = G.siteJob ? (`<div class="h">Site</div>` + days.map((d) => {
+      const off = d - G.day;
+      return off < G.siteJob.daysLeft ? `<div class="job">${esc(siteJobLabel(G.siteJob))}</div>` : `<div></div>`;
+    }).join("")) : "";
     const padRow = `<div class="h">Pad</div>` + days.map((d) => {
       const off = d - G.day;
       const on = padHold();
+      const rollPad = liveFleet().find(rollingToPad);
       let txt = "";
-      if (on && (on.status === "proof" || on.status === "tanking") && on.testLeft > off) txt = on.status === "proof" ? "Cryo" : "Tank";
+      if (rollPad && rollPad.rollLeft > off) txt = "Roll";
+      else if (on && (on.status === "proof" || on.status === "tanking") && on.testLeft > off) txt = on.status === "proof" ? "Cryo" : "Tank";
       else if (on && (on.status === "wdr_partial" || on.status === "wdr_full") && on.testLeft > off) txt = "WDR";
       else if (on && on.status === "inspect" && on.inspectLeft > off) txt = "Review";
       else if (padWorkOn(d)) txt = padWorkLabel();
@@ -9423,8 +9970,10 @@
     else if (v) note += `Click any open day in the Flight row to plan ${v.name}. Forecast error shrinks as the day gets closer (±6 → ±4 → ±3 → ±2 kn).`;
     else note += `Build an SN at Starfactory to schedule flights.`;
 
+    const planCadTxt = v && v.builtDay ? cadenceLineText(v) : "";
+    const planCad = planCadTxt ? ` · ${planCadTxt}` : "";
     panel.innerHTML = `<div class="top">
-        <div class="left">Flight planner<span>${v ? esc(v.name) : "Yard schedule"} · Day ${G.day}</span></div>
+        <div class="left">Flight planner<span>${v ? esc(v.name) : "Yard schedule"} · Day ${G.day}${esc(planCad)}</span></div>
         <button type="button" id="planner-close">Close</button>
       </div>
       <div class="plan-bar">
@@ -9432,7 +9981,7 @@
         ${v && v.plannedDay ? `<button type="button" class="sbtn" id="plan-clear">Clear plan (Day ${v.plannedDay})</button>` : ""}
         ${v && v.status === "ready" && !isStage(v) ? `<button type="button" class="sbtn shop-refurb" id="plan-go-now"${goBlockedToday ? ` disabled title="${esc(hdr.title)}"` : ""}>Open GO call today</button>` : ""}
       </div>
-      <div class="plan-cal">${headRow}${windRow}${factoryRow}${bayRow}${padRow}${rangeRow}${moneyRow}${flightRow}</div>
+      <div class="plan-cal">${headRow}${windRow}${factoryRow}${siteRow}${bayRow}${padRow}${rangeRow}${moneyRow}${flightRow}</div>
       <div class="plan-note${standDownOn(G.day) ? " warn" : ""}">${esc(note)}</div>`;
 
     sheet.classList.add("open");
@@ -9610,7 +10159,7 @@
     if (band !== "Region") drawSiteRoad();
 
     for (const b of G.buildings) {
-      drawBldg(b.gx, b.gy, defOf(b.type), b.level, b.id === G.selectedId ? "sel" : "n", true);
+      drawBldg(b.gx, b.gy, defOf(b.type), b.level, b.id === G.selectedId ? "sel" : "n", true, b);
     }
 
     // vehicles
@@ -9639,7 +10188,7 @@
         m.pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
         ctx.stroke(); ctx.setLineDash([]);
         drawVeh(v.wx, v.wy, v);
-      } else if (v.buildingId || m) {
+      } else if (v.buildingId || m || v.status === "rolling") {
         drawVeh(v.wx, v.wy, v);
       }
     }
@@ -10164,7 +10713,7 @@
     ctx.restore();
   }
 
-  function drawBldg(gx, gy, def, level, mode, label) {
+  function drawBldg(gx, gy, def, level, mode, label, bObj) {
     const x = gx * CELL, y = gy * CELL;
     const w = def.footprint.w * CELL, h = def.footprint.h * CELL;
     const depth = 10 + (level > 1 ? 4 : 0);
@@ -10197,7 +10746,7 @@
         for (let i = 0; i < 3; i++) ctx.fillRect(x + w / 2 - 16 + i * 14, baseY - 30, 4, 30);
         ctx.fillStyle = "#d8d8e0";
         ctx.fillRect(x + w / 2 - 20, baseY - 34, 40, 5);
-      } else if (G.padWorkUntil) {
+      } else if (padWorkKind() === "mount" || padWorkKind() === "pad_l2") {
         ctx.fillStyle = "#c4a15a";
         ctx.fillRect(x + w / 2 + 12, y + h - depth - th - 4 - 40, 3, 40);
         ctx.fillRect(x + w / 2 - 6, y + h - depth - th - 4 - 40, 24, 3);
@@ -10251,13 +10800,26 @@
         ctx.fillRect(x + 8, y + 8, w - 16, 5);
       }
     }
+    if (bObj && !buildingReady(bObj)) {
+      ctx.fillStyle = "rgba(18,14,10,0.45)";
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = "#c4a15a";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y + 2); ctx.lineTo(x + w - 2, y + h - 2);
+      ctx.moveTo(x + w - 2, y + 2); ctx.lineTo(x + 2, y + h - 2);
+      ctx.stroke();
+    }
     if (mode === "sel") {
       ctx.strokeStyle = "#d4a84b"; ctx.lineWidth = 2;
       ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
     }
     if (label && mode !== "ok" && mode !== "bad" && metersPerPx() < 600 && onScreen > 22) {
-      let tag = def.short + (level > 1 ? " L" + level : "");
-      if (def.id === "mega_bay" || def.id === "high_bay" || def.id === "booster_bay") { const bo = buildingOfType(def.id); tag += ` ${bayLoad(bo)}/${bayCapacity(bo)}`; }
+      let tag = (bObj && !buildingReady(bObj))
+        ? `${def.short} · ${bObj.buildLeft}d`
+        : (def.short + (level > 1 ? " L" + level : ""));
+      if ((!bObj || buildingReady(bObj)) && (def.id === "mega_bay" || def.id === "high_bay" || def.id === "booster_bay")) { const bo = buildingOfType(def.id); tag += ` ${bayLoad(bo)}/${bayCapacity(bo)}`; }
       ctx.font = "bold 11px system-ui";
       const tw = ctx.measureText(tag).width;
       ctx.fillStyle = "rgba(255,248,220,0.92)";
@@ -10719,6 +11281,14 @@
 
   window.addEventListener("keydown", (ev) => {
     if (ev.key === "Tab" && trapRestartTab(ev)) return;
+    if ((ev.key === " " || ev.code === "Space") && !anyModalOpen() && G.rollouts.length) {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag !== "BUTTON" && tag !== "INPUT" && tag !== "SELECT" && tag !== "TEXTAREA" && tag !== "A") {
+        ev.preventDefault();
+        skipAnim();
+        return;
+      }
+    }
     if (ev.key === "Escape") {
       const ask = document.getElementById("restart-ask");
       if (ask && ask.classList.contains("open")) { closeRestartAsk(); return; }
@@ -10751,6 +11321,7 @@
   });
   document.getElementById("day-end").addEventListener("click", () => { endDay(); });
   document.getElementById("day-skip").addEventListener("click", () => { skipToEvent(); });
+  document.getElementById("anim-mode").addEventListener("click", () => { cycleAnimMode(); });
   document.getElementById("planner-open").addEventListener("click", () => {
     G.plannerSheet = !G.plannerSheet;
     renderPlanner();
@@ -10969,6 +11540,12 @@
       goCalledDay: v.goCalledDay ? Math.round(v.goCalledDay) : 0,
       hopNote: v.hopNote ? String(v.hopNote) : "",
       endNote: v.endNote ? String(v.endNote) : "",
+      rollLeft: Math.max(0, Math.round(v.rollLeft || 0)),
+      rollTotal: Math.max(0, Math.round(v.rollTotal || 0)),
+      rollDest: v.rollDest || null,
+      rollDestId: v.rollDestId == null ? null : v.rollDestId,
+      rollDestStatus: v.rollDestStatus || null,
+      rollSlot: v.rollSlot || 0,
       baySlot: v.baySlot || 0,
       wx: v.wx,
       wy: v.wy,
@@ -11048,7 +11625,9 @@
       buildLine: G.buildLine === "booster" ? "booster" : "ship",
       proc: JSON.parse(JSON.stringify(ensureProc())),
       padWorkUntil: Math.max(0, Math.round(G.padWorkUntil || 0)),
-      padWork: G.padWork ? { kind: String(G.padWork.kind || "mount") } : null,
+      padWork: G.padWork ? { kind: String(G.padWork.kind || "stack") } : null,
+      siteJob: G.siteJob ? JSON.parse(JSON.stringify(G.siteJob)) : null,
+      animMode: G.animMode || "1x",
       stack: G.stack ? JSON.parse(JSON.stringify(G.stack)) : null,
       mode: MODES[G.mode] ? G.mode : "medium",
       lastBuild: G.lastBuild ? JSON.parse(JSON.stringify(G.lastBuild)) : {},
@@ -11061,7 +11640,6 @@
       gameOverSeen: !!G.gameOverSeen,
       // A reload never resumes a fill, fire, or flight, so it must not spend the pad's day on one either.
       padDay: dayHeld() && G.padDay === G.day ? 0 : (G.padDay || 0),
-      endDayPending: !!G.endDayPending && !dayHeld(),
       standDownUntil: Math.max(0, Math.round(G.standDownUntil || 0)),
       windRevealedDay: Math.max(0, Math.round(G.windRevealedDay || 0)),
       jobSeq: Math.max(0, Math.round(G.jobSeq || 0)),
@@ -11097,7 +11675,7 @@
         pad_orbital: !!G.plots.pad_orbital,
       },
       objectives,
-      buildings: G.buildings.map((b) => ({ id: b.id, type: b.type, gx: b.gx, gy: b.gy, level: b.level || 1 })),
+      buildings: G.buildings.map((b) => ({ id: b.id, type: b.type, gx: b.gx, gy: b.gy, level: b.level || 1, buildLeft: b.buildLeft || 0, buildTotal: b.buildTotal || 0 })),
       fleet,
       factoryJob: jobSave(G.factoryJob),
       rollouts: G.rollouts.map(rolloutSave).filter(Boolean),
@@ -11128,6 +11706,8 @@
         gx: finite(b.gx, 0),
         gy: finite(b.gy, 0),
         level: Math.max(1, finite(b.level, 1)),
+        buildLeft: Math.max(0, Math.round(finite(b.buildLeft, 0))),
+        buildTotal: Math.max(0, Math.round(finite(b.buildTotal, 0))),
       });
     }
     const fleet = [];
@@ -11183,6 +11763,12 @@
         goCalledDay: Math.max(0, Math.round(finite(v.goCalledDay, 0))),
         hopNote: v.hopNote ? String(v.hopNote) : "",
         endNote: v.endNote ? String(v.endNote) : "",
+        rollLeft: Math.max(0, Math.round(finite(v.rollLeft, 0))),
+        rollTotal: Math.max(0, Math.round(finite(v.rollTotal, 0))),
+        rollDest: v.rollDest === "pad" || v.rollDest === "bay" ? v.rollDest : null,
+        rollDestId: v.rollDestId == null ? null : finite(v.rollDestId, null),
+        rollDestStatus: v.rollDestStatus ? String(v.rollDestStatus) : null,
+        rollSlot: finite(v.rollSlot, 0),
         baySlot: finite(v.baySlot, 0),
         wx: finite(v.wx, 0),
         wy: finite(v.wy, 0),
@@ -11317,8 +11903,25 @@
         if (procDef(key) && xp > 0) G.proc[key] = { xp: Math.round(xp) };
       }
     }
+    G.weatherCache = null;
+    G.weatherSeed = null;
+    G.weatherState = null;
+    G.dayAcc = 0;
+    G.animMode = (data.animMode === "3x" || data.animMode === "off") ? data.animMode : "1x";
+    G.siteJob = data.siteJob && typeof data.siteJob === "object" && finite(data.siteJob.daysLeft, 0) > 0
+      ? Object.assign({}, data.siteJob, { daysLeft: Math.max(1, Math.round(finite(data.siteJob.daysLeft, 1))), totalDays: Math.max(1, Math.round(finite(data.siteJob.totalDays, 1))) })
+      : null;
     G.padWorkUntil = Math.max(0, Math.round(finite(data.padWorkUntil, 0)));
     G.padWork = data.padWork && ["mount", "tower", "stack", "destack"].indexOf(data.padWork.kind) >= 0 ? { kind: data.padWork.kind } : null;
+    // 0.25.1 migration: move any in-progress 0.25.0 mount/tower padWork into G.siteJob.
+    if (!G.siteJob && G.padWorkUntil > G.day && (!G.padWork || G.padWork.kind === "mount" || G.padWork.kind === "tower")) {
+      const k = (G.padWork && G.padWork.kind) || "mount";
+      const rem = Math.max(1, G.padWorkUntil - G.day);
+      const padB = buildings.find((b) => b.type === "pad_orbital");
+      G.siteJob = { kind: k, targetId: padB ? padB.id : null, label: k === "tower" ? "Tower" : "Launch mount", daysLeft: rem, totalDays: k === "tower" ? TUNING.TOWER_DAYS : TUNING.PAD_L3_DAYS };
+      G.padWork = null;
+      G.padWorkUntil = 0;
+    }
     G.stack = data.stack && typeof data.stack === "object" ? Object.assign({ partials: 0, partialClean: false, wdrClean: false, ready: true }, data.stack) : null;
     // 0.24.1: the program budget. Old saves load as Medium; milestones already reached set the monthly base but pay nothing back.
     G.mode = MODES[data.mode] ? data.mode : "medium";
@@ -11340,7 +11943,6 @@
     G.gameOver = !!data.gameOver && !G.debt.on;
     G.gameOverSeen = !!data.gameOverSeen;
     G.padDay = Math.max(0, Math.round(finite(data.padDay, 0)));
-    G.endDayPending = !!data.endDayPending;
     {
       const padB = buildings.find((b) => b.type === "pad_orbital");
       const past14 = fleet.some((v) => v.shape === "booster" && ((v.fireStep || 0) >= 3 || v.stagePassed)) || G.objectives.booster_14 || G.objectives.pass_booster;
@@ -11365,6 +11967,27 @@
       for (const v of fleet) if (v.status === "stacked" && v.stackedOn != null && !G.stack) { v.status = "in_bay"; v.stackedOn = null; }
       if ((G.padWork && (G.padWork.kind === "stack" || G.padWork.kind === "destack")) && !G.stack) { G.padWork = null; G.padWorkUntil = 0; }
     }
+    // 0.25.1 migration: recover any loaded 0.25.0 rolling vehicle missing rollLeft/rollDestId.
+    for (const v of fleet) {
+      if (v.status !== "rolling" || (v.rollLeft || 0) > 0) continue;
+      const m = rollouts.find((r) => r.vehicleId === v.id);
+      if (m) {
+        v.rollLeft = 1;
+        v.rollTotal = 1;
+        v.rollDest = m.destKind === "pad" ? "pad" : "bay";
+        v.rollDestId = m.destId;
+        v.rollDestStatus = m.destStatus || (m.destKind === "pad" ? "on_pad" : "in_bay");
+        v.rollSlot = m.baySlot || 0;
+      } else {
+        const bay = buildings.find((b) => b.type === bayTypeFor(v));
+        v.status = "in_bay";
+        if (bay) {
+          v.buildingId = bay.id;
+          const a = buildingAnchor(bay, v.baySlot || 0);
+          v.wx = a.x; v.wy = a.y;
+        }
+      }
+    }
     G.factoryJob = job;
     G.rollouts = rollouts;
     G.log = (Array.isArray(data.log) ? data.log : []).slice(0, 45).map((row) => ({
@@ -11375,6 +11998,7 @@
     if (oldSave || renamed) log("This save is from before 0.20.1, so Structure is now tank pressure, the fuel lines are now plumbing, and every SN name lost its space.", "info");
     G.hopView = null;
     G.rocketSheet = null;
+    G.rocketSheetLive = null;
     G.goalSheet = false;
     G.fleetSheet = false;
     G.wikiSheet = false;
@@ -11550,19 +12174,27 @@
   document.getElementById("zoom-in").addEventListener("click", () => { if (!G.hopView) setSpan(G.span / 1.25); });
   document.getElementById("zoom-out").addEventListener("click", () => { if (!G.hopView) setSpan(G.span * 1.25); });
 
-  let last = performance.now(), inspAcc = 0;
+  let last = performance.now(), inspAcc = 0, lastClockState = "";
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (!G.paused) {
-      // 0.24.1: no day clock. Animations still run in real seconds, and a pad action ends the day after them.
       const held = dayHeld();
-      updateRollout(dt, held);
-      maybeAutoEndDay();
+      updateRollout(dt * animScale(), held);
+      if (clockState() === "running" && !dayHeld()) {
+        G.dayAcc += dt;
+        if (G.dayAcc >= autoDaySec()) {
+          G.dayAcc = 0;
+          dayTick();
+        }
+      }
     }
-    if (!G.paused && (G.rollouts.length || G.factoryJob)) {
+    const csNow = clockState();
+    if (csNow !== lastClockState) { lastClockState = csNow; renderResources(); }
+    renderSkipBar();
+    if (!G.paused && (G.rollouts.length || hasActiveJobs())) {
       inspAcc += dt;
-      if (inspAcc > 0.3) { inspAcc = 0; renderInspector(); renderResources(); renderFleetList(); renderJobNote(); }
+      if (inspAcc > 0.3) { inspAcc = 0; renderInspector(); renderResources(); renderFleetList(); renderJobNote(); if (G.rocketSheet != null) renderRocketSheet(); }
     }
     if (motionKind("fly")) renderFlightPanel();
     draw();
@@ -11673,7 +12305,9 @@
         const pad = buildingOfType("pad_orbital");
         if (!pad) return false;
         pad.level = Math.max(1, Math.min(4, Math.round(Number(n) || 1)));
+        pad.buildLeft = 0;
         G.padWorkUntil = 0;
+        if (siteJobClosesPad(G.siteJob)) G.siteJob = null;
         renderChrome();
         return pad.level;
       },
@@ -11794,8 +12428,11 @@
           const dtMs = Math.min(50, leftMs);
           leftMs -= dtMs;
           const dt = dtMs / 1000;
-          updateRollout(dt, heldBefore);
-          if (maybeAutoEndDay()) break;
+          updateRollout(dt * animScale(), heldBefore);
+          if (clockState() === "running" && !dayHeld()) {
+            G.dayAcc += dt;
+            if (G.dayAcc >= autoDaySec()) { G.dayAcc = 0; dayTick(); break; }
+          }
           const hopAfter = hopLive();
           const hopKindAfter = hopAfter ? hopAfter.kind : "";
           if (hopKind && hopKind !== hopKindAfter) break;
@@ -11827,6 +12464,9 @@
       keepGoingInDebt() { return keepGoingInDebt(); },
       overhead() { return overheadPerDay(); },
       skipPlan() { return skipPlan(); },
+      setAnimMode(m) { return setAnimMode(m); },
+      skipAnim() { return skipAnim(); },
+      cadence(name, goalKey) { const v = G.fleet.find((x) => x.name === name); return cadenceInfo(v, goalKey); },
       redraw() { draw(); },
       saveNow() {
         return writeGameSave(TEST_SAVE_KEY);
@@ -11853,7 +12493,10 @@
           monthBase: G.monthBase,
           overhead: overheadPerDay(),
           padUsedToday: padUsedToday(),
-          endDayPending: !!G.endDayPending,
+          clockState: clockState(),
+          running: clockState() === "running",
+          animMode: G.animMode,
+          siteJob: G.siteJob ? Object.assign({}, G.siteJob) : null,
           debt: { on: inDebt(), sinceDay: (G.debt && G.debt.sinceDay) || 0 },
           gameOver: !!G.gameOver,
           grants: Object.assign({}, G.grants || {}),
@@ -11878,6 +12521,7 @@
           buildLine: G.buildLine,
           proc: JSON.parse(JSON.stringify(ensureProc())),
           padWorkUntil: G.padWorkUntil || 0,
+          padClosedUntil: padClosedUntil(),
           padWorkKind: padWorkKind(),
           shipCard: G.shipCard ? Object.assign({}, ensureShipCard()) : null,
           boosterCard: G.boosterCard ? Object.assign({}, ensureBoosterCard()) : null,
@@ -11934,6 +12578,8 @@
             ch4: Math.round(aboardKg(v).ch4),
             lox: Math.round(aboardKg(v).lox),
             wx: v.wx, wy: v.wy,
+            rollLeft: v.rollLeft || 0,
+            rollDest: v.rollDest || null,
             inspectLeft: v.inspectLeft || 0,
             inspectKind: v.inspectKind || null,
             hopMeters: v.hopMeters == null ? null : v.hopMeters,
@@ -11988,14 +12634,16 @@
     if (!continued) {
       G.seed = freshSeed();
       G.skyTable = null;
+      const savedAnim = storageGet(ANIM_KEY);
+      if (savedAnim === "3x" || savedAnim === "off") G.animMode = savedAnim;
     }
   }
   renderChrome();
   if (!continued) {
-    log("A day only moves when you end it. Buying and starting jobs are free; the pad gets one action a day, and that action ends the day.", "info");
-    log("Every day the program pays overhead. Investors pay when a goal is finished, the company releases funding at milestones, and the monthly budget pays every 30 days.", "info");
-    log("The bay works on one part at a time. Open the rocket and pick the tank, the plumbing, the Raptor, or the landing legs.", "info");
-    log("Two rockets can roll at the same time. The pad still holds one.", "info");
+    log("Days auto-advance when jobs are running and pause automatically whenever a job finishes or a modal opens.", "info");
+    log("Starfactory, Site Crew, Bays, the Transporter, and the Orbital Pad all run concurrently in the Active Queue.", "info");
+    log("Moving quickly from Starfactory build to flight preserves your 40% cadence bonus on flight and milestone payouts.", "info");
+    log("Use Skip animation (Space) or the Anim speed chip in the header anytime.", "info");
     log(`This game uses seed ${G.seed}.`, "info");
   } else {
     paintLog();
