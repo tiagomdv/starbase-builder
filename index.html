@@ -223,7 +223,7 @@
       color: #f2f2f2; background: #161616; border-color: #f2f2f2; outline: none;
     }
     #wiki-sheet {
-      position: fixed; inset: 0; z-index: 40; display: none;
+      position: fixed; inset: 0; z-index: 50; display: none;
       background: rgba(0, 0, 0, 0.72); align-items: center; justify-content: center; padding: 16px;
     }
     #wiki-sheet.open { display: flex; }
@@ -265,19 +265,7 @@
       .wiki-split { flex-direction: column; }
       .wiki-nav { width: auto; flex: 0 0 auto; max-height: 140px; border-right: 0; border-bottom: 1px solid #2a2a2a; }
     }
-    #fleet-sheet {
-      position: fixed; inset: 0; z-index: 40; display: none;
-      background: rgba(0, 0, 0, 0.72); align-items: center; justify-content: center; padding: 16px;
-    }
-    #fleet-sheet.open { display: flex; }
-    .fleet-panel { width: min(740px, 100%); max-height: min(76vh, 620px); overflow-y: auto; background: #0a0a0a; border: 1px solid #333; color: #f2f2f2; padding: 20px 22px 18px; }
-    .fleet-panel .top { display: flex; justify-content: space-between; align-items: baseline; }
-    .fleet-panel .left { font-size: 16px; line-height: 1.2; font-weight: 650; }
-    .fleet-panel .left span { display: inline-block; font-size: 12px; color: #9a9a9a; font-weight: 400; margin-left: 8px; }
-    #fleet-close { background: transparent; border: 0; color: #9a9a9a; cursor: pointer; font-size: 12px; }
-    #fleet-close:hover { color: #f2f2f2; }
-    .fleet-split { display: grid; grid-template-columns: 1fr 1.15fr; gap: 18px; margin-top: 12px; border-top: 1px solid #2a2a2a; padding-top: 12px; }
-    .fleet-col + .fleet-col { border-left: 1px solid #2a2a2a; padding-left: 18px; }
+
     .fleet-row { display: block; width: 100%; text-align: left; background: transparent; border: 1px solid rgba(242, 242, 242, 0.55); color: #f2f2f2; cursor: pointer; margin-top: 8px; padding: 9px 11px; }
     .fleet-row:hover { background: #141414; border-color: #f2f2f2; }
     .fleet-row .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -288,9 +276,7 @@
     .fleet-row.past { border-color: #2f2f2f; background: #0e0e0e; }
     .fleet-row.sel { border-color: #f2f2f2; box-shadow: inset 3px 0 #e10600; }
     .fleet-empty { margin-top: 10px; font-size: 13px; color: #9a9a9a; }
-    /* 0.24.2: Fleet window with tabs, service records, and records. */
-    .fleet-panel { width: min(960px, 100%); }
-    .fl-tabs { grid-template-columns: repeat(3, 1fr); margin-top: 10px; }
+    /* 0.24.2: Service records & filters (hosted inside Program Hub from 0.25.3). */
     .fl-filters { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; align-items: center; }
     .fl-filters em { color: #444; font-style: normal; }
     .fl-chip { background: transparent; border: 1px solid #333; color: #9a9a9a; font: inherit; font-size: 12px; padding: 2px 7px; cursor: pointer; }
@@ -332,21 +318,7 @@
     .cmp-r b { font-weight: 650; } .cmp-r em { font-style: normal; color: #9a9a9a; text-align: right; }
     .cmp-r.up em { color: #8fbc6a; } .cmp-r.down em { color: #ff8e88; }
     .card-line.miss b { color: #c4a15a; }
-    @media (max-width: 640px) {
-      .fleet-split { grid-template-columns: 1fr; }
-      .fleet-col + .fleet-col { border-left: 0; border-top: 1px solid #2a2a2a; padding-left: 0; padding-top: 12px; }
-    }
-    #goal-sheet {
-      position: fixed; inset: 0; z-index: 40; display: none;
-      background: rgba(0, 0, 0, 0.72); align-items: center; justify-content: center; padding: 16px;
-    }
-    #goal-sheet.open { display: flex; }
-    .goal-panel { width: min(440px, 100%); background: #0a0a0a; border: 0; color: #f2f2f2; padding: 28px 28px 22px; }
-    .goal-panel .top { display: flex; justify-content: space-between; align-items: flex-start; }
-    .goal-panel .left { font-size: 42px; line-height: 0.9; font-weight: 650; }
-    .goal-panel .left span { display: block; font-size: 11px; color: #9a9a9a; font-weight: 500; margin-top: 6px; }
-    #goal-close { background: transparent; border: 0; color: #9a9a9a; cursor: pointer; font-size: 11px; }
-    #goal-close:hover { color: #f2f2f2; }
+
     .goal-row { display: flex; gap: 14px; align-items: baseline; margin-top: 10px; padding: 10px 12px; border: 1px solid rgba(242, 242, 242, 0.55); }
     .goal-row .idx { font-size: 12px; color: #9a9a9a; width: 22px; }
     .goal-row .name { font-size: 14px; color: #c8c8c8; }
@@ -355,7 +327,6 @@
     .goal-row.now .name { font-size: 22px; font-weight: 650; color: #f2f2f2; }
     .goal-row.done { opacity: 0.4; }
     .goal-row.done .name { text-decoration: line-through; }
-    .goal-panel { max-height: min(92vh, 760px); overflow: auto; }
     .goal-real { margin-top: 16px; font-size: 12px; line-height: 1.45; color: #9a9a9a; }
     .goal-real b { display: block; color: #f2f2f2; font-weight: 650; margin-bottom: 4px; }
     #map-zoom { right: 10px; top: 10px; }
@@ -611,15 +582,13 @@
     #next-goal, #fleet-open { margin: 6px 8px 8px; padding: 6px 12px; }
     #next-goal { margin-top: auto; }
     #wiki-open { padding: 6px 14px; }
-    #wiki-close, #fleet-close, #goal-close { font-size: 12px; }
+    #wiki-close { font-size: 12px; }
     .wiki-panel .left { font-size: 16px; }
     .wiki-group { font-size: 12px; }
     .wiki-read h2 { font-size: 16px; }
     .wiki-read p { font-size: 14px; }
     .wiki-facts b { font-size: 14px; }
     .wiki-real h3 { font-size: 14px; }
-    .fleet-panel .left, .goal-panel .left { font-size: 16px; line-height: 1.2; }
-    .fleet-panel .left span, .goal-panel .left span { font-size: 12px; margin-top: 2px; }
     .fleet-row .name { font-size: 14px; }
     .goal-row .line { font-size: 12px; }
     .goal-row.now .name { font-size: 16px; }
@@ -789,14 +758,7 @@
     .raptor-prog .rp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .raptor-prog .rp-btn .l1 { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 650; }
     .raptor-prog .rp-btn .l2 { font-size: 11px; color: #b8b8b8; margin-top: 2px; }
-    #logs-sheet { position: fixed; inset: 0; z-index: 48; display: none; background: rgba(0, 0, 0, 0.76); align-items: center; justify-content: center; padding: 16px; }
-    #logs-sheet.open { display: flex; }
-    .logs-panel { width: min(820px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: #0a0a0a; border: 1px solid #333; color: #f2f2f2; padding: 14px 16px; }
-    .logs-panel .top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #2a2a2a; padding-bottom: 8px; gap: 10px; }
-    .logs-panel .left { font-size: 16px; font-weight: 650; }
-    .logs-panel .left span { font-size: 12px; font-weight: 400; color: #9a9a9a; margin-left: 8px; }
-    #logs-close { background: transparent; border: 0; color: #9a9a9a; cursor: pointer; font-size: 12px; }
-    #logs-close:hover { color: #f2f2f2; }
+
     .logs-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; font: 12px ui-monospace, Menlo, monospace; }
     .logs-box { border: 1px solid #2b2b2b; background: #101010; padding: 8px 10px; line-height: 1.45; }
     .logs-box b { color: #c4a15a; display: block; margin-bottom: 2px; }
@@ -806,6 +768,79 @@
     .logs-list .ld { color: #888; margin-right: 6px; }
     .logs-raw { width: 100%; height: 90px; margin-top: 8px; background: #050505; color: #d8d8d8; border: 1px solid #333; font: 11px ui-monospace, Menlo, monospace; padding: 6px; resize: vertical; display: none; }
     .logs-raw.open { display: block; }
+    /* 0.25.3-program-ui: Blueprint Cockpit Rocket Window & unified 5-tab Program Hub */
+    .rocket-panel { width: min(940px, 100%); }
+    .rocket-panel .top { flex-wrap: wrap; gap: 6px 10px; padding: 9px 14px; }
+    .rocket-panel .sheet-body { padding: 12px 14px 14px; }
+    .cockpit { display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 14px; align-items: start; }
+    .bp-rail { background: #0c0f13; border: 1px solid #2a2f37; padding: 9px; display: flex; flex-direction: column; gap: 8px; }
+    .bp-box { background: radial-gradient(#242b35 1px, transparent 1px), #070a0e; background-size: 12px 12px; border: 1px solid #1f252d; padding: 6px 4px; display: flex; justify-content: center; align-items: center; }
+    .bp-box .ship { width: 110px; height: 214px; min-height: 0; }
+    .bp-specs { display: grid; gap: 3px; font: 11px/1.3 ui-monospace, Menlo, monospace; color: #9a9a9a; }
+    .bp-specs div { display: flex; justify-content: space-between; gap: 6px; border-bottom: 1px solid #1b2028; padding-bottom: 2px; }
+    .bp-specs b { color: #f2f2f2; font-weight: 650; text-align: right; }
+    .bp-disp { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .bp-disp .sbtn { width: 100%; margin: 0; text-align: center; padding: 3px 4px; font-size: 11px; }
+    .bp-wiki { text-align: center; font-size: 11px; }
+    .cockpit-main { min-width: 0; }
+    .cockpit-main .status-note { padding: 5px 8px; margin-bottom: 8px; border: 1px solid #353535; background: #111; font-size: 12px; color: #d8d8d8; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cockpit-main .status-note.warn { border-color: #c4a15a; background: #17130a; color: #f2e2b8; }
+    .cockpit-main .status-note.dead { border-color: #6b2422; background: #190c0c; color: #ffb8b4; }
+    .cockpit-main table.parts td { padding: 7px 6px 7px 0; font-size: 13px; }
+    .cockpit-main table.parts.nose-tbl td { padding: 4px 6px 4px 0; font-size: 12px; }
+    .cockpit-main table.parts td.p { width: 92px; }
+    .cockpit-main table.parts td.b { width: 104px; }
+    .cockpit-main table.parts td.k { width: 192px; text-align: right; white-space: nowrap; }
+    .cockpit-main table.parts th.k { text-align: right; }
+    .cockpit-main table.parts .sbtn { font-size: 11px; padding: 2px 6px; }
+    .val-mut { color: #8c8c8c; font-weight: 400; margin-right: 3px; }
+    @media (max-width: 740px) {
+      .cockpit { grid-template-columns: 1fr; }
+      .bp-box .ship { height: 180px; }
+    }
+    #program-sheet { position: fixed; inset: 0; z-index: 46; display: none; background: rgba(0, 0, 0, 0.76); align-items: center; justify-content: center; padding: 16px; }
+    #program-sheet.open { display: flex; }
+    .prog-panel { width: min(980px, 100%); height: min(680px, calc(100vh - 32px)); max-height: calc(100vh - 32px); display: flex; flex-direction: column; overflow: hidden; background: #0a0a0a; border: 1px solid #333; color: #f2f2f2; padding: 14px 16px 12px; }
+    .prog-panel .top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #2a2a2a; padding-bottom: 8px; gap: 10px; flex: 0 0 auto; }
+    .prog-panel .left { font-size: 16px; font-weight: 650; }
+    .prog-panel .left span { font-size: 12px; font-weight: 400; color: #9a9a9a; margin-left: 8px; }
+    #program-close { background: transparent; border: 0; color: #9a9a9a; cursor: pointer; font-size: 12px; }
+    #program-close:hover { color: #f2f2f2; }
+    .prog-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 10px 0 8px; flex: 0 0 auto; }
+    .prog-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
+    .prog-body.logs-mode { display: flex; flex-direction: column; overflow: hidden; padding-right: 0; }
+    .prog-svg-box { background: #06080b; border: 1px solid #262c34; padding: 8px 8px 4px; margin-top: 8px; }
+    .prog-svg { width: 100%; height: auto; display: block; font-family: ui-monospace, Menlo, monospace; }
+    .prog-svg .sn-hit { cursor: pointer; }
+    .prog-svg .sn-hit:hover text { fill: #fff; text-decoration: underline; }
+    .prog-cap { font-size: 11px; color: #9a9a9a; margin: 6px 0 10px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+    .prog-cap b { color: #c4a15a; }
+    .goal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+    .goal-bar-wrap { flex: 1; min-width: 180px; }
+    .goal-bar-lbl { font: 600 12px ui-monospace, Menlo, monospace; color: #e2e2e2; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .goal-bar { height: 7px; background: #1b1b1b; border: 1px solid #333; overflow: hidden; }
+    .goal-bar i { display: block; height: 100%; background: #3dd68c; }
+    .goal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .goal-grid .goal-row { margin-top: 0; padding: 8px 10px; }
+    .goal-grid .goal-row.now .name { font-size: 14px; }
+    .exp-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .exp-card { border: 1px solid #2b2b2b; background: #101010; padding: 8px 10px; font-size: 12px; }
+    .exp-card b { display: block; color: #c4a15a; font: 650 11px ui-monospace, Menlo, monospace; margin-bottom: 2px; }
+    .exp-card.debt { border-color: #7c302e; background: #1a0d0d; }
+    .exp-bar { width: 110px; height: 6px; background: #1d1d1d; border: 1px solid #333; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
+    .exp-bar i { display: block; height: 100%; background: #c4a15a; }
+    .spend-bar { display: flex; height: 9px; width: 100%; background: #161616; border: 1px solid #303030; overflow: hidden; margin: 0 0 6px; }
+    .spend-bar span { display: block; height: 100%; }
+    .spend-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 11px ui-monospace, Menlo, monospace; color: #b8b8b8; margin-bottom: 8px; }
+    .spend-leg i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; vertical-align: middle; }
+    .log-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; flex: 0 0 auto; }
+    .log-search { flex: 1; min-width: 150px; background: #0e0e0e; border: 1px solid #444; color: #f2f2f2; padding: 4px 8px; font: 12px ui-monospace, Menlo, monospace; }
+    .log-search:focus { border-color: #c4a15a; outline: none; }
+    .logs-mode .logs-list { flex: 1; max-height: none; min-height: 120px; }
+    @media (max-width: 700px) {
+      .prog-tabs { grid-template-columns: repeat(3, 1fr); }
+      .goal-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body class="app-shell">
@@ -827,7 +862,7 @@
         <span class="ctr">Fleet <b id="res-fleet" class="tabular-nums">0</b></span>
         <span class="ctr">Fires <b id="res-fires" class="tabular-nums">0</b></span>
       </div>
-      <div class="ver-row"><span id="ver-label">0.25.2-hardware</span><span id="mode-label" class="mode-tag">Medium</span></div>
+      <div class="ver-row"><span id="ver-label">0.25.3-program-ui</span><span id="mode-label" class="mode-tag">Medium</span></div>
     </div>
     <div class="bar-right">
       <span class="ctr day-ctr" id="clock-pill" title="Clock idle"><span id="clock-dot" class="clock-dot idle"></span><span id="day-run">Day</span> <b id="day-label" class="tabular-nums">1</b></span>
@@ -896,11 +931,8 @@
   <div id="wiki-sheet" aria-hidden="true">
     <div class="wiki-panel" id="wiki-panel"></div>
   </div>
-  <div id="fleet-sheet" aria-hidden="true">
-    <div class="fleet-panel" id="fleet-panel"></div>
-  </div>
-  <div id="goal-sheet" aria-hidden="true">
-    <div class="goal-panel" id="goal-panel"></div>
+  <div id="program-sheet" aria-hidden="true">
+    <div class="prog-panel" id="program-panel"></div>
   </div>
   <div id="rocket-sheet" aria-hidden="true">
     <div class="rocket-panel" id="rocket-panel"></div>
@@ -910,9 +942,6 @@
   </div>
   <div id="go-sheet" aria-hidden="true">
     <div class="go-panel" id="go-panel"></div>
-  </div>
-  <div id="logs-sheet" aria-hidden="true">
-    <div class="logs-panel" id="logs-panel"></div>
   </div>
 
   <div id="mode-ask" aria-hidden="true">
@@ -928,7 +957,7 @@
       <div class="restart-acts">
         <button type="button" id="broke-over">Start over</button>
         <button type="button" id="broke-debt">Keep going in debt</button>
-        <button type="button" id="broke-copy" title="Copy full run report for strategy review">Copy run report</button>
+        <button type="button" id="broke-export" title="Copy full run report for strategy review">Copy run report</button>
       </div>
     </div>
   </div>
@@ -947,7 +976,7 @@
 (() => {
   "use strict";
 
-  const VERSION = "0.25.2-hardware";
+  const VERSION = "0.25.3-program-ui";
   const CELL = 32, MAP_W = 40, MAP_H = 30;
   // ?test is a normal open with a short day. The purse, the tanks, and the yard start the same.
   const TEST = new URLSearchParams(location.search).has("test");
@@ -1624,12 +1653,19 @@
     raptorRev: 0,
     ledger: null,
     runLog: [],
-    logsSheet: false,
+    programSheet: false,
+    programTab: "fleet",
+    fleetSub: "active",
+    progLine: null,
+    progSys: "tank",
+    goalFilter: "all",
+    logCat: "all",
+    logQuery: "",
+    logOrder: "newest",
     stack: null,
     lastBuild: {},
     lastBuildView: null,
     firsts: {},
-    fleetTab: "active",
     fleetLine: "all",
     fleetEnd: "all",
     fleetRecordId: null,
@@ -1641,7 +1677,6 @@
     gameOverSeen: false,
     padDay: 0,
     lastOverhead: 0,
-    goalTab: "goals",
     // Range stand-down opens on this day (0 = none).
     standDownUntil: 0,
     // Day on which real wind was revealed by GO or Scrub (prevents header leak before GO Call).
@@ -1665,8 +1700,7 @@
     selectedVehicleId: null,
     rocketSheet: null,
     rocketSheetLive: null,
-    goalSheet: false,
-    fleetSheet: false,
+
     wikiSheet: false,
     plannerSheet: false,
     plannerVehId: null,
@@ -3116,7 +3150,7 @@
     );
   }
   function anyModalOpen() {
-    if (G.wikiSheet || G.fleetSheet || G.goalSheet || G.logsSheet || (G.rocketSheet != null && G.rocketSheetLive !== G.rocketSheet) || G.plannerSheet || !!G.goCall || G.gameOver) return true;
+    if (G.wikiSheet || G.programSheet || (G.rocketSheet != null && G.rocketSheetLive !== G.rocketSheet) || G.plannerSheet || !!G.goCall || G.gameOver) return true;
     for (const id of ["restart-ask", "mode-ask", "broke-ask"]) {
       const n = document.getElementById(id);
       if (n && n.classList.contains("open")) return true;
@@ -3966,7 +4000,8 @@
       const kitNote = kitDelta(v, "tank") > 0 ? " (with tank rings)" : "";
       log(`${v.name} bursts at ${fmtSys("tank", now)} bar${kitNote} in the test to burst. Its built base rating was ${fmtSys("tank", sysOf(v, "tank").rating)} bar and the test added 10 tank manufacturing data. ${v.name} is scrap.`, "info");
     } else {
-      log(`${v.name} bursts at ${fmtSys("tank", now)} bar in the test to burst. It was built to ${fmtSys("tank", sysOf(v, "tank").rating)} bar. ${v.name} is scrap.`, "info");
+      addMfgData("tank", 8);
+      log(`${v.name} bursts at ${fmtSys("tank", now)} bar in the test to burst. It was built to ${fmtSys("tank", sysOf(v, "tank").rating)} bar and added 8 tank manufacturing data. ${v.name} is scrap.`, "info");
       logLesson(v, [["tank", teachFrom(v, "tank", now, true, isNose(v))]]);
     }
   }
@@ -7706,7 +7741,7 @@
         `A process is one kind of job: building on one line, a bay check, or one kind of repair. Each process earns Experience. Its time follows a learning curve: each doubling of effective reps (1 + Experience) cuts the time by 15%, down to a floor. The first job takes the base time.`,
         `A completed job adds 1 Experience. A real test miss (a failed fire, a burst, a hard landing, or a lost vehicle) adds 1 more to the line that built that vehicle, once per vehicle. Scrubs, cancellations, and blocked starts teach nothing.`,
         `Builds learn down to 55% of the base time, bay checks down to 1 day, and repairs of 1.5 days or more down to half. Rollout, lifts, cryo proof, tanking, the data review, and 1-day fixes do not learn. Times round to whole days, the way the day clock runs. Chance does not change: parts keep learning through manufacturing data.`,
-        `Open Goals and pick the Program tab to see every process with its Experience and time.`,
+        `Open the Experience tab in the Program Hub (via Goals, Fleet, or Logs) to see every process with its Experience and learning progress.`,
       ]) + wikiFacts([
         { value: "−15%", label: "Per doubling of reps" },
         { value: "55%", label: "Build floor" },
@@ -7725,7 +7760,7 @@
         `Days stay idle while the yard is quiet, and advance automatically (${TUNING.DAY_AUTO_SEC} s per day) whenever any job is active. The clock pauses on its own the moment a job finishes, a GO call opens, or a modal is open, so you never lose overhead while deciding.`,
         `Starfactory, Site Crew (plots, slots, tanks, pad levels, mount, tower), each Bay, the Transporter, and the Orbital Pad all run concurrently and appear together in the Active Queue. Plot builds take 2 to 5 days and rollouts take 1 day (2 days for Super Heavy to the pad).`,
         `Gulf weather moves in multi-day seeded fronts: Fair windows (7 to 15 kn), Wind fronts (19 to 30 kn), and Gulf storms (32 to 42 kn). Every storm is followed by a Fair window. Open the Flight Planner to check fronts and schedule flights against bay and site work.`,
-        `Any roll, fill, static fire, or hop animation can be skipped in one click with Skip animation (or Space), or sped up via the footer 1x / 3x / Off toggle, without changing game days or odds. Open Logs beside Wiki anytime to inspect the cash ledger and export a full run report.`,
+        `Any roll, fill, static fire, or hop animation can be skipped in one click with Skip animation (or Space), or sped up via the footer 1x / 3x / Off toggle, without changing game days or odds. Open Fleet, Goals, or Logs anytime to jump straight into the unified Program Hub (Fleet, SN Progression graph, Goals, Experience, and searchable Logs & cash ledger).`,
       ]) + wikiFacts([
         { value: `${TUNING.DAY_AUTO_SEC} s/day`, label: "Auto-run when active" },
         { value: "5 tracks", label: "Factory, Site, Bays, Road, Pad" },
@@ -8128,26 +8163,379 @@
     const fr = firsts.map(([k, l]) => `<tr><td>${esc(l)}</td><td>${f[k] ? `Day ${f[k]}` : G.objectives[k] ? "Done before 0.24.2" : "—"}</td></tr>`).join("");
     return `<div class="sh sub">Per line</div>${rows ? `<table class="fl-t"><tr><th>Line</th><th>Built</th><th>Lost</th><th>Retired</th><th>Clean tests</th><th>Best flight</th><th>Money · steel</th></tr>${rows}</table><p class="shop-meta">Tests and spending are counted from 0.24.2.</p>` : `<p class="fleet-empty">No SNs yet.</p>`}<div class="sh sub">Program firsts</div><table class="fl-t">${fr}</table>`;
   }
-  function renderFleetList() {
-    const panel = document.getElementById("fleet-panel");
-    const sheet = document.getElementById("fleet-sheet");
-    if (!panel || !sheet) return;
-    if (!G.fleetSheet) {
-      sheet.classList.remove("open");
-      sheet.setAttribute("aria-hidden", "true");
-      panel.dataset.sig = "";
+  // ── 0.25.3-program-ui: Unified 5-tab Program Hub (Fleet · Progression · Goals · Experience · Logs) ──
+  const GOAL_ITEMS = [
+    ["place_all", "Buy the three plots."],
+    ["build_rocket", "Build a rocket at Starfactory"],
+    ["multi_bay", "House 2 vehicles in Mid Bay"],
+    ["static_fire", "Finish a static fire"],
+    ["hop", "Land a hop."],
+    ["hop_25", "Land a 25 m hop."],
+    ["hop_50", "Land a 50 m hop."],
+    ["hop_150", "Land a 150 m hop."],
+    ["hop_tank", "Fly one tank SN twice."],
+    ["clean_fire", "Hold a clean static fire"],
+    ["refurb", "Finish a refurb in the bay"],
+    ["pad_l2", "Raise the pad to level 2"],
+    ["nose_fire", "Static fire a nose SN (3 Raptors)"],
+    ["hop_10km", "Land a 10 km flight."],
+    ["pad_l3", "Build the launch mount"],
+    ["booster_14", "Complete a 14-engine booster fire"],
+    ["pass_ship", "Pass a ship (6-engine fire)"],
+    ["pass_booster", "Pass a booster (33-engine fire)"],
+    ["tower", "Build the tower"],
+    ["stack", "Stack a Ship on a booster"],
+    ["wdr_partial", "Partial-fill the stack"],
+    ["wdr_full", "Full-stack wet dress rehearsal"],
+  ];
+  function openProgramHub(tab) {
+    const valid = ["fleet", "progress", "goals", "experience", "logs"];
+    G.programTab = valid.indexOf(tab) >= 0 ? tab : "fleet";
+    G.programSheet = true;
+    renderProgramHub();
+  }
+  function toggleProgramHub(tab) {
+    if (G.programSheet && G.programTab === tab) {
+      G.programSheet = false;
+      renderProgramHub();
       return;
     }
+    openProgramHub(tab);
+  }
+  function logCategory(row) {
+    const m = String((row && row.msg) || "");
+    if (/scrub|stand-down|range closed|aborts the/i.test(m)) return "scrubs";
+    if (/\bhop\b|10 km|flight planned|lifts off|belly flop|landing|touchdown|flips for relight|Starhopper\.|permit is open/i.test(m)) return "flights";
+    if (/cryo proof|tanking|static fire|data review|wet dress|partial fill|chopsticks|stack|destack|pad level|launch mount|tower|rolls to the Orbital|returns to|loads \d+ kg|rolls back to the mount|ready on the mount|back on the mount|lowers onto the transporter|on the Orbital Pad|held\. The Raptor/i.test(m)) return "pad";
+    if (/inspection|leak check|rework|refurb|repair|burst|retired|dry mass|installed|stripped|bay slot|arrived in|rolls to (?:Mid|High|Mega) Bay/i.test(m)) return "bay";
+    if (/Starfactory|taught the factory|vs SN|Raptor 1\.|Raptor 2\.|construction|Site Crew|first SN on/i.test(m)) return "factory";
+    if (/Overhead|money|Bought|filled to|Investors|monthly budget|milestone funding|Payroll|debt|Skipped to Day|Need \d+ (?:steel|money)/i.test(m)) return "economy";
+    return "other";
+  }
+  // Pure non-mutating preview of a line's live card & data so viewing Progression never initializes lazy cards early.
+  function previewLineCardVal(line, key) {
+    const rev = clamp(Math.round(G.raptorRev || 0), 0, 3);
+    if (line === "ship" || line === "booster") {
+      const prop = line === "booster" ? "boosterCard" : "shipCard";
+      if (G[prop] && Number.isFinite(Number(G[prop][key]))) return qv(key, Number(G[prop][key]));
+      const base = STAGE_SPEC[line][key].start;
+      return key === "thrust" && rev >= 3 ? qv(key, base + RAPTOR_REVS[3].thrustDelta) : base;
+    }
+    if (line === "nose") {
+      if (G.noseCard && Number.isFinite(Number(G.noseCard[key]))) return qv(key, Number(G.noseCard[key]));
+      if (SYS_KEYS.indexOf(key) >= 0) {
+        const b = ensureCard()[key];
+        return key === "thrust" && rev >= 3 ? qv(key, b + RAPTOR_REVS[3].thrustDelta) : b;
+      }
+      if (key === "relight" && rev >= 2) return qv(key, Math.max(SYS.relight.grid, SYS.relight.start + RAPTOR_REVS[2].relightDelta));
+      return SYS[key].start;
+    }
+    return ensureCard()[key];
+  }
+  function previewLineMfg(line, key) {
+    if (line === "ship") return (G.shipMfg && Number(G.shipMfg[key])) || 0;
+    if (line === "booster") return (G.boosterMfg && Number(G.boosterMfg[key])) || 0;
+    return (G.mfgData && Number(G.mfgData[key])) || 0;
+  }
+  function previewLineSpread(line, key) {
+    const sh = line === "ship" || line === "booster" ? line : "hopper";
+    const s = specFor(sh, key);
+    const data = previewLineMfg(line, key);
+    const frac = Math.min(1, data / 60);
+    return Math.max(s.spreadMin, qv(key, s.spread - (s.spread - s.spreadMin) * frac));
+  }
+  function progressionData(lineArg, keyArg) {
+    const line = ["hopper", "nose", "ship", "booster"].indexOf(lineArg) >= 0 ? lineArg : lineOfShape(nextShape());
+    const keys = lineKeys(line);
+    const key = keys.indexOf(keyArg) >= 0 ? keyArg : keys[0];
+    const low = !!SYS[key].low;
+    const target = (line === "ship" || line === "booster") ? STAGE_SPEC[line][key].target
+      : line === "nose" ? SYS[key].noseTarget : SYS[key].target;
+    const allLine = G.fleet.filter((v) => lineOfShape(shapeOf(v)) === line);
+    const points = [];
+    let legacyCount = 0;
+    for (const v of allLine) {
+      if (!v.build || !v.build.card || v.build.card[key] == null) { legacyCount++; continue; }
+      const cardVal = Number(v.build.card[key]);
+      const spreadVal = v.build.spread && v.build.spread[key] != null ? Number(v.build.spread[key]) : previewLineSpread(line, key);
+      let measured = null;
+      let measNote = "";
+      if (line === "nose" && key === "thrust") {
+        const engs = Array.isArray(v.engines) && v.engines.length === 3 ? v.engines : null;
+        if (engs && engs.every(engExact)) {
+          measured = Math.min(...engs.map((e) => e.rating));
+          measNote = `Measured as built: R1 ${engs[0].rating} / R2 ${engs[1].rating} / R3 ${engs[2].rating} kN (min ${measured} kN)`;
+        }
+      } else if (sysExact(v, key)) {
+        measured = sysOf(v, key).rating;
+        measNote = `Measured as built: ${fmtSys(key, measured)} ${unitOf(key)}`;
+      }
+      const meets = measured != null ? (low ? measured <= target + 1e-9 : measured >= target - 1e-9) : null;
+      const shortNm = v.name.replace(/\s+Starhopper$/, "");
+      points.push({
+        id: v.id,
+        name: v.name,
+        label: shortNm,
+        day: v.builtDay || v.build.day || 0,
+        status: v.status === "destroyed" ? (v.retired ? "Retired" : "Lost") : "Active",
+        card: cardVal,
+        spread: spreadVal,
+        lo: low ? Math.max(SYS[key].grid, qv(key, cardVal - spreadVal)) : Math.max(0, qv(key, cardVal - spreadVal)),
+        hi: qv(key, cardVal + spreadVal),
+        measured,
+        meets,
+        measNote,
+        isNext: false,
+      });
+    }
+    const liveCard = previewLineCardVal(line, key);
+    const liveSpread = previewLineSpread(line, key);
+    points.push({
+      id: null,
+      name: "Next build card",
+      label: "Next",
+      day: G.day,
+      status: "Live card",
+      card: liveCard,
+      spread: liveSpread,
+      lo: low ? Math.max(SYS[key].grid, qv(key, liveCard - liveSpread)) : Math.max(0, qv(key, liveCard - liveSpread)),
+      hi: qv(key, liveCard + liveSpread),
+      measured: null,
+      meets: null,
+      measNote: "",
+      isNext: true,
+    });
+    return { line, key, keys, low, target, unit: unitOf(key), points, legacyCount, dataPts: previewLineMfg(line, key) };
+  }
+  function progressionSvgHtml(data) {
+    const { key, low, target, unit, points } = data;
+    const vals = [target];
+    for (const p of points) {
+      vals.push(p.lo, p.hi, p.card);
+      if (p.measured != null) vals.push(p.measured);
+    }
+    let yMin = Math.min(...vals);
+    let yMax = Math.max(...vals);
+    const span = Math.max(SYS[key].grid * 4, yMax - yMin);
+    const pad = span * 0.16;
+    yMin = low ? Math.max(0, yMin - pad) : yMin - pad;
+    yMax = yMax + pad;
+    const W = 680, H = 204, L = 56, R = 662, T = 18, B = 172;
+    const plotW = R - L, plotH = B - T;
+    const yOf = (val) => B - ((val - yMin) / Math.max(1e-6, yMax - yMin)) * plotH;
+    const n = points.length;
+    const xOf = (i) => n <= 1 ? (L + R) / 2 : L + 34 + ((plotW - 68) * i) / (n - 1);
+    const yTgt = yOf(target);
+    const shadeY = low ? yTgt : T;
+    const shadeH = Math.max(0, low ? B - yTgt : yTgt - T);
+    const rawTicks = [yMin + (yMax - yMin) * 0.15, (yMin + yMax) / 2, yMin + (yMax - yMin) * 0.85];
+    const seenTicks = new Set();
+    const ticks = rawTicks.map((tv) => qv(key, tv)).filter((tv) => {
+      const s = fmtSys(key, tv);
+      if (seenTicks.has(s)) return false;
+      seenTicks.add(s);
+      return true;
+    });
+    const gridHtml = ticks.map((tv) => {
+      const yy = yOf(tv).toFixed(1);
+      return `<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#1b2028"/>`
+        + `<text x="${L - 6}" y="${(Number(yy) + 3).toFixed(1)}" fill="#888" font-size="10" text-anchor="end">${esc(fmtSys(key, tv))}</text>`;
+    }).join("");
+    let envHtml = "";
+    if (n >= 2) {
+      const topPts = points.map((p, i) => `${xOf(i).toFixed(1)},${yOf(p.hi).toFixed(1)}`);
+      const botPts = points.slice().reverse().map((p, ri) => `${xOf(n - 1 - ri).toFixed(1)},${yOf(p.lo).toFixed(1)}`);
+      envHtml = `<polygon points="${topPts.concat(botPts).join(" ")}" fill="rgba(196,161,90,0.16)" stroke="none"/>`;
+    } else if (n === 1) {
+      const cx = xOf(0).toFixed(1);
+      envHtml = `<line x1="${cx}" y1="${yOf(points[0].hi).toFixed(1)}" x2="${cx}" y2="${yOf(points[0].lo).toFixed(1)}" stroke="rgba(196,161,90,0.55)" stroke-width="6"/>`;
+    }
+    const linePts = points.map((p, i) => `${xOf(i).toFixed(1)},${yOf(p.card).toFixed(1)}`).join(" ");
+    const polyHtml = n >= 2 ? `<polyline points="${linePts}" fill="none" stroke="#c4a15a" stroke-width="2"/>` : "";
+    const stepLabel = n > 10 ? Math.ceil((n - 1) / 8) : 1;
+    const nodesHtml = points.map((p, i) => {
+      const cx = xOf(i).toFixed(1);
+      const cy = yOf(p.card).toFixed(1);
+      const showLbl = p.isNext || i === 0 || i === n - 2 || (i % stepLabel === 0 && i <= n - 2 - stepLabel);
+      const tip = p.isNext
+        ? `Next Starfactory card: ${fmtSys(key, p.card)} ± ${fmtSys(key, p.spread)} ${unit}`
+        : `${p.name} (Day ${p.day} · ${p.status}) — Card ${fmtSys(key, p.card)} ± ${fmtSys(key, p.spread)} ${unit}${p.measNote ? ` · ${p.measNote}` : " · Not measured exact yet"}`;
+      const dot = p.isNext
+        ? `<circle cx="${cx}" cy="${cy}" r="4.5" fill="#c4a15a" stroke="#fff" stroke-width="1.2"/>`
+        : `<circle cx="${cx}" cy="${cy}" r="3.8" fill="#06080b" stroke="#c4a15a" stroke-width="2"/>`;
+      let measDot = "";
+      if (p.measured != null) {
+        const my = yOf(p.measured).toFixed(1);
+        measDot = `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${my}" stroke="${p.meets ? "rgba(61,214,140,0.45)" : "rgba(225,6,0,0.45)"}" stroke-dasharray="2 2"/>`
+          + `<circle cx="${cx}" cy="${my}" r="4.5" fill="${p.meets ? "#3dd68c" : "#e10600"}" stroke="#06080b" stroke-width="1"/>`;
+      }
+      const lbl = showLbl
+        ? `<text x="${cx}" y="191" fill="${p.isNext ? "#c4a15a" : "#d8d8d8"}" font-size="10" text-anchor="middle">${esc(p.label)}</text>`
+        : "";
+      if (p.isNext) return `<g><title>${esc(tip)}</title>${dot}${lbl}</g>`;
+      return `<g class="sn-hit" data-jump-rec="${p.id}"><title>${esc(tip)}</title><rect x="${(Number(cx) - 16).toFixed(1)}" y="${T}" width="32" height="${H - T}" fill="transparent"/>${dot}${measDot}${lbl}</g>`;
+    }).join("");
+    const tgtLblY = Math.max(T + 11, Math.min(B - 5, low ? yTgt + 12 : yTgt - 5)).toFixed(1);
+    return `<div class="prog-svg-box"><svg class="prog-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="SN progression graph for ${esc(partName(key))}">
+      <rect x="${L}" y="${shadeY.toFixed(1)}" width="${plotW}" height="${shadeH.toFixed(1)}" fill="rgba(61,214,140,0.08)"/>
+      ${gridHtml}
+      <line x1="${L}" y1="${yTgt.toFixed(1)}" x2="${R}" y2="${yTgt.toFixed(1)}" stroke="#3dd68c" stroke-dasharray="5 4" stroke-width="1.2"/>
+      <text x="${R - 4}" y="${tgtLblY}" fill="#3dd68c" font-size="10" text-anchor="end">Target ${esc(fmtSys(key, target))} ${esc(unit)}${low ? " (↓ lower is better)" : ""}</text>
+      ${envHtml}
+      ${polyHtml}
+      ${nodesHtml}
+    </svg></div>`;
+  }
+  function progressionTabHtml() {
+    const activeLine = G.progLine || lineOfShape(nextShape());
+    const data = progressionData(activeLine, G.progSys);
+    G.progLine = data.line;
+    G.progSys = data.key;
+    const lineChips = [["hopper", "Hopper & Tank"], ["nose", "Nose"], ["ship", "Ship"], ["booster", "Booster"]].map(([id, lbl]) => {
+      const cnt = G.fleet.filter((v) => lineOfShape(shapeOf(v)) === id).length;
+      return `<button type="button" class="fl-chip${data.line === id ? " on" : ""}" data-pline="${id}">${esc(lbl)}${cnt ? ` (${cnt})` : ""}</button>`;
+    }).join("");
+    const sysChips = data.keys.map((k) => {
+      const lbl = (data.line === "ship" || data.line === "booster") && k === "land" ? "Structure" : partName(k);
+      return `<button type="button" class="fl-chip${data.key === k ? " on" : ""}" data-psys="${k}">${esc(lbl)}</button>`;
+    }).join("");
+    const snCount = data.points.length - 1;
+    const legNote = data.legacyCount ? ` · ${data.legacyCount} pre-0.24.2 SN omitted (no build record)` : "";
+    const cap = `<div class="prog-cap"><span><b>Gold line &amp; band:</b> factory card ± spread (data ${data.dataPts}/60) · <b>Green / red dots:</b> exact measured as-built ratings (zero leak on untested SNs)${esc(legNote)}</span><span>${snCount ? "Click any SN to open its Service Record" : "Build SNs on this line to plot history"}</span></div>`;
+    return `<div class="fl-filters">${lineChips}<em>|</em>${sysChips}</div>${progressionSvgHtml(data)}${cap}${recordsHtml()}`;
+  }
+  function goalsTabHtml() {
+    const doneCount = GOAL_ITEMS.filter(([k]) => G.objectives[k]).length;
+    const total = GOAL_ITEMS.length;
+    const pct = Math.round((doneCount / total) * 100);
+    const next = GOAL_ITEMS.find(([k]) => !G.objectives[k]);
+    const list = G.goalFilter === "open" ? GOAL_ITEMS.filter(([k]) => !G.objectives[k]) : GOAL_ITEMS;
+    const rows = list.map(([k, label]) => {
+      const idx = GOAL_ITEMS.findIndex((x) => x[0] === k);
+      const done = !!G.objectives[k];
+      const now = !!(next && next[0] === k);
+      const cls = done ? "done" : now ? "now" : "";
+      const cad = CADENCE_GOALS[k] && !done ? " · scales with cadence bonus" : "";
+      const mark = done ? `Done${ensureFirsts()[k] ? ` (Day ${ensureFirsts()[k]})` : ""}` : `Investors pay ${TUNING.GOAL_PAY[k]}${cad}`;
+      return `<div class="goal-row ${cls}"><div class="idx">${String(idx + 1).padStart(2, "0")}</div><div><div class="name">${esc(label)}</div><div class="line">${esc(mark)}</div></div></div>`;
+    }).join("");
+    const head = `<div class="goal-head">
+      <div class="goal-bar-wrap"><div class="goal-bar-lbl"><span>Program milestones</span><span>${doneCount} of ${total} (${pct}%)</span></div><div class="goal-bar"><i style="width:${pct}%"></i></div></div>
+      <div class="fl-filters" style="margin-top:0">
+        <button type="button" class="fl-chip${G.goalFilter === "all" ? " on" : ""}" data-gfilt="all">All (${total})</button>
+        <button type="button" class="fl-chip${G.goalFilter === "open" ? " on" : ""}" data-gfilt="open">Open (${total - doneCount})</button>
+      </div>
+    </div>`;
+    return `${head}<div class="goal-grid">${rows || `<p class="fleet-empty">Every program goal is complete.</p>`}</div>
+      <div class="goal-real"><b>In real life</b>Starhopper flew a short hop on 25 July 2019 and 150 m on 27 August 2019. SN5 flew the tank hop on 4 August 2020. SN6 flew it on 3 September 2020. Your serial is the rocket you built.</div>`;
+  }
+  function experienceTabHtml() {
+    const rev = raptorRevSpec(G.raptorRev || 0);
+    const nxt = nextRaptorRev();
+    const strip = `<div class="exp-strip">
+      <div class="exp-card"><b>Raptor Program</b>${esc(rev.name)} (${rev.lifeS} s · ${rev.massKg} kg)${nxt ? `<br><small style="color:#9a9a9a">Next: ${esc(nxt.short)}</small>` : `<br><small style="color:#3dd68c">Complete</small>`}</div>
+      <div class="exp-card"><b>Monthly Budget Base</b>${G.monthBase || TUNING.MONTH_BASE} money / 30 days<br><small style="color:#9a9a9a">+${TUNING.REVIEW_PER_CLEAN} per clean test · Overhead −${overheadPerDay()}/d</small></div>
+      <div class="exp-card${inDebt() ? " debt" : ""}"><b>Program Standing</b>${inDebt() ? `Debt run since Day ${G.debt.sinceDay}<br><small>${G.money < 0 ? `Balance ${Math.round(G.money)} / −${TUNING.CREDIT_LIMIT} limit` : "Debt paid off"}</small>` : `Solvent (${(MODES[G.mode] || MODES.medium).name})<br><small style="color:#9a9a9a">Day ${G.day} · Permit ${G.permit >= 1000 ? `${G.permit / 1000} km` : `${G.permit} m`}</small>`}</div>
+    </div>`;
+    const rows = [];
+    const add = (key, min, max) => {
+      const def = procDef(key);
+      if (!def) return;
+      const xp = procXp(key);
+      const curMin = learnDays(key, min), curMax = learnDays(key, max);
+      const flrMin = Math.max(def.min || 1, Math.ceil(min * def.floor - 1e-9));
+      const flrMax = Math.max(def.min || 1, Math.ceil(max * def.floor - 1e-9));
+      const spanBase = (min + max) / 2, spanFlr = (flrMin + flrMax) / 2, spanCur = (curMin + curMax) / 2;
+      const prog = spanBase > spanFlr + 1e-9 ? clamp(Math.round(((spanBase - spanCur) / (spanBase - spanFlr)) * 100), 0, 100) : (xp > 0 ? 100 : 0);
+      const now = daySpan(curMin, curMax), base = daySpan(min, max), flr = daySpan(flrMin, flrMax);
+      rows.push(`<tr><td><b>${esc(def.name)}</b></td><td>${xp}</td><td>${esc(now === base ? now : `${now} (was ${base})`)}</td><td>${esc(flr)}</td><td><span class="exp-bar"><i style="width:${prog}%"></i></span>${prog}%</td></tr>`);
+    };
+    add("build_hopper", TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX);
+    if (G.tankLanded || procXp("build_nose")) add("build_nose", TUNING.NOSE_BUILD_MIN, TUNING.NOSE_BUILD_MAX);
+    if (boosterLineOpen()) add("build_booster", TUNING.BOOSTER_BUILD_MIN, TUNING.BOOSTER_BUILD_MAX);
+    if (G.noseLanded || procXp("build_ship")) add("build_ship", TUNING.SHIP_BUILD_MIN, TUNING.SHIP_BUILD_MAX);
+    add("check", TUNING.CHECK_DAYS, TUNING.CHECK_DAYS);
+    if (towerStartedOrUp() || procXp("stack")) { add("stack", TUNING.STACK_DAYS, TUNING.STACK_DAYS); add("destack", TUNING.DESTACK_DAYS, TUNING.DESTACK_DAYS); }
+    Object.keys(ensureProc()).filter((k) => k.indexOf("repair_") === 0 && procXp(k) > 0).sort().forEach((k) => {
+      const part = k.slice(7);
+      if (part === "tank") add(k, TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX);
+      else { const d = repairDays(part) || 0; if (d >= 1.5) add(k, d, d); }
+    });
+    return `${strip}<p class="shop-meta" style="margin:0 0 8px">Each completed job adds 1 Experience, and a real test miss adds 1 to the line that built that SN (15% faster per doubling of effective reps). Scrubs teach nothing.</p>
+      <table class="fl-t"><tr><th>Process</th><th>XP</th><th>Time now</th><th>Floor</th><th>Learning</th></tr>${rows.join("")}</table>`;
+  }
+  function filteredRunLog() {
+    const rlog = Array.isArray(G.runLog) ? G.runLog : [];
+    const cat = G.logCat || "all";
+    const q = String(G.logQuery || "").trim().toLowerCase();
+    const out = rlog.filter((row) => {
+      if (cat !== "all" && logCategory(row) !== cat) return false;
+      if (q && !(`[d${row.day}] ${row.msg}`.toLowerCase().includes(q))) return false;
+      return true;
+    });
+    return G.logOrder === "oldest" ? out : out.slice().reverse();
+  }
+  function renderLogsListOnly(panel) {
+    const listEl = panel && panel.querySelector("#logs-list-body");
+    const cntEl = panel && panel.querySelector("#logs-match-count");
+    if (!listEl) return;
+    const rows = filteredRunLog();
+    const total = Array.isArray(G.runLog) ? G.runLog.length : 0;
+    if (cntEl) cntEl.textContent = rows.length === total ? `${total} entries` : `${rows.length} of ${total}`;
+    listEl.innerHTML = rows.length
+      ? rows.map((r) => `<div class="${esc(r.kind || "info")}"><span class="ld">[D${r.day}]</span>${esc(r.msg)}</div>`).join("")
+      : `<div class="info">No log entries match this filter.</div>`;
+  }
+  function logsTabHtml() {
+    const L = ensureLedger();
+    const tIn = L.budget + L.goals + L.milestones + L.monthly + L.forgiven;
+    const tOut = L.overhead + L.interest + L.steel + L.propellant + L.padOps + L.bayOps + L.raptor + L.scrubs;
+    const cats = [
+      ["steel", "Steel", "#6a8ab0"],
+      ["overhead", "Overhead", "#c4a15a"],
+      ["bayOps", "Bay", "#8fbc6a"],
+      ["padOps", "Pad", "#e07030"],
+      ["propellant", "Propellant", "#3dbe8a"],
+      ["raptor", "Raptor", "#b07ad8"],
+      ["scrubs", "Scrubs", "#e10600"],
+      ["interest", "Interest", "#a04040"],
+    ].filter(([k]) => (L[k] || 0) > 0);
+    const barSegs = tOut > 0 ? cats.map(([k, lbl, col]) => `<span style="width:${((L[k] / tOut) * 100).toFixed(2)}%;background:${col}" title="${esc(`${lbl}: ${L[k]} (${Math.round((L[k] / tOut) * 100)}%)`)}"></span>`).join("") : "";
+    const barLeg = cats.map(([k, lbl, col]) => `<span><i style="background:${col}"></i>${esc(lbl)} ${L[k]}</span>`).join("");
+    const filterDef = [["all", "All"], ["flights", "Flights"], ["pad", "Pad"], ["bay", "Bay"], ["factory", "Factory"], ["economy", "Economy"], ["scrubs", "Scrubs"]];
+    const chips = filterDef.map(([k, lbl]) => `<button type="button" class="fl-chip${(G.logCat || "all") === k ? " on" : ""}" data-lcat="${k}">${lbl}</button>`).join("");
+    return `<div class="logs-summary" style="margin-top:0">
+        <div class="logs-box"><b>Money In · ${tIn}${L.sinceDay > 1 ? ` (from D${L.sinceDay})` : ""}</b>Budget ${L.budget} · Goals ${L.goals} · Milestones ${L.milestones} · Monthly ${L.monthly}${L.forgiven ? ` · Late payroll ${L.forgiven}` : ""}</div>
+        <div class="logs-box"><b>Money Out · ${tOut} · Balance ${Math.round(G.money)}</b>Overhead ${L.overhead}${L.interest ? ` · Interest ${L.interest}` : ""} · Steel ${L.steel} · Propellant ${L.propellant} · Pad ${L.padOps} · Bay ${L.bayOps} · Raptor ${L.raptor} · Scrubs ${L.scrubs}</div>
+      </div>
+      ${barSegs ? `<div class="spend-bar">${barSegs}</div><div class="spend-leg">${barLeg}</div>` : ""}
+      <div class="log-toolbar">
+        ${chips}
+        <input type="text" id="logs-search" class="log-search" placeholder="Search logs (e.g. SN2, scrub, Raptor)..." value="${esc(G.logQuery || "")}" />
+        <button type="button" class="sbtn" id="btn-logs-order">${G.logOrder === "oldest" ? "Oldest first" : "Newest first"}</button>
+        <span id="logs-match-count" style="font:11px ui-monospace,Menlo,monospace;color:#9a9a9a"></span>
+        <button type="button" class="sbtn shop-refurb" id="btn-logs-copy">Copy report</button>
+        <button type="button" class="sbtn" id="btn-logs-dl">Download .txt</button>
+        <button type="button" class="sbtn" id="btn-logs-raw">Show text</button>
+      </div>
+      <div class="logs-list" id="logs-list-body"></div>
+      <textarea id="logs-raw-box" class="logs-raw" readonly></textarea>`;
+  }
+  function fleetTabHtml() {
     const active = liveFleet();
     const pastAll = G.fleet.filter((v) => v.status === "destroyed").slice().reverse();
-    const tab = ["active", "past", "records"].indexOf(G.fleetTab) >= 0 ? G.fleetTab : "active";
+    const sub = G.fleetSub === "past" ? "past" : "active";
     const parked = parkedIds();
     const past = pastAll.filter((v) => (G.fleetLine === "all" || lineOfShape(shapeOf(v)) === G.fleetLine)
       && (G.fleetEnd === "all" || (G.fleetEnd === "lost" ? !v.retired : !!v.retired)));
     const rec = G.fleetRecordId != null ? vehicleById(G.fleetRecordId) : null;
-    let body = "";
-    if (tab === "active") {
-      body = active.length ? active.map((v) => {
+    const subBar = `<div class="fl-filters" style="margin-top:0">
+      <button type="button" class="fl-chip${sub === "active" ? " on" : ""}" data-fsub="active">Active (${active.length})</button>
+      <button type="button" class="fl-chip${sub === "past" ? " on" : ""}" data-fsub="past">Past SNs (${pastAll.length})</button>
+      ${sub === "past" ? `<em>|</em>${[["all", "All"], ["hopper", "Hopper & Tank"], ["nose", "Nose"], ["ship", "Ship"], ["booster", "Booster"]].map(([v, l]) => `<button type="button" class="fl-chip${G.fleetLine === v ? " on" : ""}" data-line="${v}">${l}</button>`).join("")}<em>|</em>${[["all", "Any end"], ["lost", "Lost"], ["retired", "Retired"]].map(([v, l]) => `<button type="button" class="fl-chip${G.fleetEnd === v ? " on" : ""}" data-end="${v}">${l}</button>`).join("")}` : ""}
+    </div>`;
+    if (sub === "active") {
+      const list = active.length ? active.map((v) => {
         const sel = v.id === G.selectedVehicleId ? " sel" : "";
         const next = fleetNextLine(v);
         return `<div class="fleet-row${sel}"><button type="button" class="fl-open" data-vid="${v.id}">
@@ -8156,55 +8544,109 @@
           ${next ? `<div class="meta next">Next: ${esc(next)}</div>` : ""}</button>
           <button type="button" class="fl-rec" data-rec="${v.id}">Record</button></div>`;
       }).join("") : `<p class="fleet-empty">No active vehicles. Build one at Starfactory.</p>`;
-      if (rec && rec.status !== "destroyed") body = `<div class="fl-split has-rec"><div class="fl-list">${body}</div><div class="fl-card">${recordHtml(rec)}</div></div>`;
-    } else if (tab === "past") {
-      const chip = (grp, val, label) => `<button type="button" class="fl-chip${(grp === "line" ? G.fleetLine : G.fleetEnd) === val ? " on" : ""}" data-${grp}="${val}">${label}</button>`;
-      const filters = `<div class="fl-filters">${chip("line", "all", "All")}${chip("line", "hopper", "Hopper and tank")}${chip("line", "nose", "Nose")}${chip("line", "ship", "Ship")}${chip("line", "booster", "Booster")}<em>|</em>${chip("end", "all", "Any end")}${chip("end", "lost", "Lost")}${chip("end", "retired", "Retired")}</div>`;
-      const list = past.length ? past.map((v) => `<button type="button" class="fleet-row past${rec && rec.id === v.id ? " sel" : ""}" data-rec="${v.id}">
-          <div class="head"><span class="name">${esc(v.name)}</span><span class="tag${v.retired ? "" : " scrap"}">${v.retired ? "Retired" : "Lost"}</span></div>
-          <div class="meta">${esc(pastSummary(v))}</div>
-          <div class="fl-dots">${(v.history || []).map(eventDot).join("")}</div></button>`).join("")
-        : `<p class="fleet-empty">${pastAll.length ? "No past SNs match these filters." : "No past SNs yet."}</p>`;
-      const shown = rec && rec.status === "destroyed" ? rec : null;
-      body = `${filters}<div class="fl-split${shown ? " has-rec" : ""}"><div class="fl-list">${list}</div><div class="fl-card">${shown ? recordHtml(shown) : `<p class="fleet-empty">Pick a past SN to see its service record.</p>`}</div></div>
-        <p class="fl-legend">C cryo proof · T tanking · F static fire · H hop or flight · K bay check · R repair, refurb, or kit · S scrub · U stack or destack · W fill · X retired or lost. Green clean, red miss, grey scrub or bay work.</p>`;
-    } else {
-      body = recordsHtml();
+      const shown = rec && rec.status !== "destroyed" ? rec : null;
+      return `${subBar}${shown ? `<div class="fl-split has-rec"><div class="fl-list">${list}</div><div class="fl-card">${recordHtml(shown)}</div></div>` : `<div class="fl-list" style="margin-top:8px">${list}</div>`}`;
     }
-    const tabBtn = (t, label) => `<button type="button" class="stage-tab${tab === t ? " on" : ""}" data-ftab="${t}">${label}</button>`;
-    const html = `<div class="top">
-        <div class="left">Fleet<span>${active.length} active · ${pastAll.length} past</span></div>
-        <button type="button" id="fleet-close">Close</button>
-      </div>
-      <div class="stage-tabs fl-tabs">${tabBtn("active", "Active")}${tabBtn("past", "Past SNs")}${tabBtn("records", "Records")}</div>
-      ${body}`;
+    const list = past.length ? past.map((v) => `<button type="button" class="fleet-row past${rec && rec.id === v.id ? " sel" : ""}" data-rec="${v.id}">
+        <div class="head"><span class="name">${esc(v.name)}</span><span class="tag${v.retired ? "" : " scrap"}">${v.retired ? "Retired" : "Lost"}</span></div>
+        <div class="meta">${esc(pastSummary(v))}</div>
+        <div class="fl-dots">${(v.history || []).map(eventDot).join("")}</div></button>`).join("")
+      : `<p class="fleet-empty">${pastAll.length ? "No past SNs match these filters." : "No past SNs yet."}</p>`;
+    const shown = rec && rec.status === "destroyed" ? rec : null;
+    return `${subBar}<div class="fl-split${shown ? " has-rec" : ""}"><div class="fl-list">${list}</div><div class="fl-card">${shown ? recordHtml(shown) : `<p class="fleet-empty">Pick a past SN to see its service record.</p>`}</div></div>
+      <p class="fl-legend">C cryo proof · T tanking · F static fire · H hop or flight · K bay check · R repair, rework, or kit · S scrub · U stack or destack · W fill · X retired or lost. Green clean, red miss, grey scrub or bay work.</p>`;
+  }
+  function renderProgramHub() {
+    const sheet = document.getElementById("program-sheet");
+    const panel = document.getElementById("program-panel");
+    if (!sheet || !panel) return;
+    if (!G.programSheet) {
+      sheet.classList.remove("open");
+      sheet.setAttribute("aria-hidden", "true");
+      panel.dataset.sig = "";
+      return;
+    }
+    const tab = ["fleet", "progress", "goals", "experience", "logs"].indexOf(G.programTab) >= 0 ? G.programTab : "fleet";
     sheet.classList.add("open");
     sheet.setAttribute("aria-hidden", "false");
-    // The frame loop calls this while rockets move. An identical window is left alone, so scrolling is not reset.
-    if (panel.dataset.sig === html) return;
-    const listEl = panel.querySelector(".fl-list");
-    const keep = { panel: panel.scrollTop, list: listEl ? listEl.scrollTop : 0 };
+    // Preserve Logs search input focus during background ticks: update only list body if search input is focused.
+    const activeEl = document.activeElement;
+    if (tab === "logs" && activeEl && activeEl.id === "logs-search" && panel.dataset.tab === "logs") {
+      renderLogsListOnly(panel);
+      return;
+    }
+    const active = liveFleet();
+    const pastCount = G.fleet.filter((v) => v.status === "destroyed").length;
+    const openGoals = GOAL_ITEMS.filter(([k]) => !G.objectives[k]).length;
+    const rlogLen = Array.isArray(G.runLog) ? G.runLog.length : 0;
+    const L = ensureLedger();
+    const tIn = L.budget + L.goals + L.milestones + L.monthly + L.forgiven;
+    const tOut = L.overhead + L.interest + L.steel + L.propellant + L.padOps + L.bayOps + L.raptor + L.scrubs;
+    let body = "";
+    if (tab === "fleet") body = fleetTabHtml();
+    else if (tab === "progress") body = progressionTabHtml();
+    else if (tab === "goals") body = goalsTabHtml();
+    else if (tab === "experience") body = experienceTabHtml();
+    else body = logsTabHtml();
+    const tabBtn = (id, lbl) => `<button type="button" class="stage-tab${tab === id ? " on" : ""}" data-ptab="${id}">${lbl}</button>`;
+    const html = `<div class="top">
+        <div class="left">Program Hub<span>Day ${G.day} · ${(MODES[G.mode] || MODES.medium).name} · Money ${Math.round(G.money)} · −${overheadPerDay()}/day</span></div>
+        <button type="button" id="program-close">Close</button>
+      </div>
+      <div class="prog-tabs">
+        ${tabBtn("fleet", `Fleet (${active.length} · ${pastCount})`)}
+        ${tabBtn("progress", "Progression")}
+        ${tabBtn("goals", `Goals (${openGoals})`)}
+        ${tabBtn("experience", "Experience")}
+        ${tabBtn("logs", `Logs (${rlogLen})`)}
+      </div>
+      <div class="prog-body${tab === "logs" ? " logs-mode" : ""}">${body}</div>`;
+    const sig = tab === "logs"
+      ? `logs|${G.day}|${G.mode}|${Math.round(G.money)}|${overheadPerDay()}|${tIn}|${tOut}|${L.sinceDay}|${rlogLen}|${rlogLen ? G.runLog[rlogLen - 1].msg : ""}`
+      : html;
+    if (panel.dataset.sig === sig && panel.dataset.tab === tab) {
+      if (tab === "logs") renderLogsListOnly(panel);
+      return;
+    }
+    const oldBody = panel.querySelector(".prog-body");
+    const oldList = panel.querySelector(".fl-list") || panel.querySelector("#logs-list-body");
+    const oldRaw = panel.querySelector("#logs-raw-box");
+    const rawWasOpen = !!(oldRaw && oldRaw.classList.contains("open"));
+    const keep = { body: oldBody ? oldBody.scrollTop : 0, list: oldList ? oldList.scrollTop : 0 };
     const sameTab = panel.dataset.tab === tab;
     panel.innerHTML = html;
-    panel.dataset.sig = html;
+    panel.dataset.sig = sig;
     panel.dataset.tab = tab;
+    if (tab === "logs") {
+      renderLogsListOnly(panel);
+      if (rawWasOpen) {
+        const nb = panel.querySelector("#logs-raw-box");
+        const nr = panel.querySelector("#btn-logs-raw");
+        if (nb) { nb.value = buildRunReport(); nb.classList.add("open"); }
+        if (nr) nr.textContent = "Hide text";
+      }
+    }
     if (sameTab) {
-      panel.scrollTop = keep.panel;
-      const nl = panel.querySelector(".fl-list");
+      const nb = panel.querySelector(".prog-body");
+      if (nb) nb.scrollTop = keep.body;
+      const nl = panel.querySelector(".fl-list") || panel.querySelector("#logs-list-body");
       if (nl) nl.scrollTop = keep.list;
     }
-    sheet.setAttribute("aria-hidden", G.fleetSheet ? "false" : "true");
-    const close = panel.querySelector("#fleet-close");
-    if (close) close.onclick = () => { G.fleetSheet = false; renderFleetList(); };
-    panel.querySelectorAll("[data-ftab]").forEach((b) => { b.onclick = () => { G.fleetTab = b.getAttribute("data-ftab"); G.fleetRecordId = null; renderFleetList(); }; });
-    panel.querySelectorAll("[data-line]").forEach((b) => { b.onclick = () => { G.fleetLine = b.getAttribute("data-line"); renderFleetList(); }; });
-    panel.querySelectorAll("[data-end]").forEach((b) => { b.onclick = () => { G.fleetEnd = b.getAttribute("data-end"); renderFleetList(); }; });
-    panel.querySelectorAll("[data-rec]").forEach((b) => { b.onclick = () => { G.fleetRecordId = +b.getAttribute("data-rec"); renderFleetList(); }; });
+    const close = panel.querySelector("#program-close");
+    if (close) close.onclick = () => { G.programSheet = false; renderProgramHub(); };
+    panel.querySelectorAll("[data-ptab]").forEach((b) => {
+      b.onclick = () => { G.programTab = b.getAttribute("data-ptab"); renderProgramHub(); };
+    });
+    // Fleet tab bindings
+    panel.querySelectorAll("[data-fsub]").forEach((b) => { b.onclick = () => { G.fleetSub = b.getAttribute("data-fsub"); G.fleetRecordId = null; renderProgramHub(); }; });
+    panel.querySelectorAll("[data-line]").forEach((b) => { b.onclick = () => { G.fleetLine = b.getAttribute("data-line"); renderProgramHub(); }; });
+    panel.querySelectorAll("[data-end]").forEach((b) => { b.onclick = () => { G.fleetEnd = b.getAttribute("data-end"); renderProgramHub(); }; });
+    panel.querySelectorAll("[data-rec]").forEach((b) => { b.onclick = () => { G.fleetRecordId = +b.getAttribute("data-rec"); renderProgramHub(); }; });
     const back = panel.querySelector("#fl-back");
-    if (back) back.onclick = () => { G.fleetRecordId = null; renderFleetList(); };
+    if (back) back.onclick = () => { G.fleetRecordId = null; renderProgramHub(); };
     const openRocket = (id) => {
       G.selectedVehicleId = id;
-      G.fleetSheet = false;
+      G.programSheet = false;
       G.rocketSheet = id;
       const v = selectedVehicle();
       if (v && v.buildingId) G.selectedId = v.buildingId;
@@ -8212,7 +8654,55 @@
     };
     panel.querySelectorAll("[data-vid]").forEach((row) => { row.onclick = () => openRocket(+row.getAttribute("data-vid")); });
     panel.querySelectorAll("[data-open]").forEach((row) => { row.onclick = () => openRocket(+row.getAttribute("data-open")); });
+    // Progression tab bindings
+    panel.querySelectorAll("[data-pline]").forEach((b) => { b.onclick = () => { G.progLine = b.getAttribute("data-pline"); renderProgramHub(); }; });
+    panel.querySelectorAll("[data-psys]").forEach((b) => { b.onclick = () => { G.progSys = b.getAttribute("data-psys"); renderProgramHub(); }; });
+    panel.querySelectorAll("[data-jump-rec]").forEach((g) => {
+      g.onclick = () => {
+        const id = +g.getAttribute("data-jump-rec");
+        const v = vehicleById(id);
+        if (!v) return;
+        G.programTab = "fleet";
+        G.fleetSub = v.status === "destroyed" ? "past" : "active";
+        G.fleetLine = "all";
+        G.fleetEnd = "all";
+        G.fleetRecordId = v.id;
+        renderProgramHub();
+      };
+    });
+    // Goals tab bindings
+    panel.querySelectorAll("[data-gfilt]").forEach((b) => { b.onclick = () => { G.goalFilter = b.getAttribute("data-gfilt"); renderProgramHub(); }; });
+    // Logs tab bindings
+    panel.querySelectorAll("[data-lcat]").forEach((b) => {
+      b.onclick = () => {
+        G.logCat = b.getAttribute("data-lcat");
+        panel.querySelectorAll("[data-lcat]").forEach((x) => x.classList.toggle("on", x.getAttribute("data-lcat") === G.logCat));
+        renderLogsListOnly(panel);
+      };
+    });
+    const srch = panel.querySelector("#logs-search");
+    if (srch) srch.oninput = () => { G.logQuery = srch.value; renderLogsListOnly(panel); };
+    const ord = panel.querySelector("#btn-logs-order");
+    if (ord) ord.onclick = () => {
+      G.logOrder = G.logOrder === "oldest" ? "newest" : "oldest";
+      ord.textContent = G.logOrder === "oldest" ? "Oldest first" : "Newest first";
+      renderLogsListOnly(panel);
+    };
+    const cp = panel.querySelector("#btn-logs-copy");
+    if (cp) cp.onclick = () => copyRunReport(cp);
+    const dl = panel.querySelector("#btn-logs-dl");
+    if (dl) dl.onclick = () => downloadRunReport();
+    const rw = panel.querySelector("#btn-logs-raw");
+    const box = panel.querySelector("#logs-raw-box");
+    if (rw && box) rw.onclick = () => {
+      const opening = !box.classList.contains("open");
+      if (opening) box.value = buildRunReport();
+      box.classList.toggle("open", opening);
+      rw.textContent = opening ? "Hide text" : "Show text";
+      if (opening) { box.focus(); box.select(); }
+    };
   }
+  function renderFleetList() { renderProgramHub(); }
 
   function placeLabel(v) {
     const m = motionFor(v.id);
@@ -8933,79 +9423,7 @@
     renderChrome();
   }
 
-  function renderObjectives() {
-    const items = [
-      ["place_all", "Buy the three plots."],
-      ["build_rocket", "Build a rocket at Starfactory"],
-      ["multi_bay", "House 2 vehicles in Mid Bay"],
-      ["static_fire", "Finish a static fire"],
-      ["hop", "Land a hop."],
-      ["hop_25", "Land a 25 m hop."],
-      ["hop_50", "Land a 50 m hop."],
-      ["hop_150", "Land a 150 m hop."],
-      ["hop_tank", "Fly one tank SN twice."],
-      ["clean_fire", "Hold a clean static fire"],
-      ["refurb", "Finish a refurb in the bay"],
-      ["pad_l2", "Raise the pad to level 2"],
-      ["nose_fire", "Static fire a nose SN (3 Raptors)"],
-      ["hop_10km", "Land a 10 km flight."],
-      ["pad_l3", "Build the launch mount"],
-      ["booster_14", "Complete a 14-engine booster fire"],
-      ["pass_ship", "Pass a ship (6-engine fire)"],
-      ["pass_booster", "Pass a booster (33-engine fire)"],
-      ["tower", "Build the tower"],
-      ["stack", "Stack a Ship on a booster"],
-      ["wdr_partial", "Partial-fill the stack"],
-      ["wdr_full", "Full-stack wet dress rehearsal"],
-    ];
-    const open = items.filter(([k]) => !G.objectives[k]).length;
-    const panel = document.getElementById("goal-panel");
-    const sheet = document.getElementById("goal-sheet");
-    if (!panel || !sheet) return;
-    const next = items.find(([k]) => !G.objectives[k]);
-    const rows = items.map(([k, label], i) => {
-      const done = G.objectives[k];
-      const now = next && next[0] === k;
-      const cls = done ? "done" : now ? "now" : "";
-      const mark = done ? "Done" : `Investors pay ${TUNING.GOAL_PAY[k]}`;
-      return `<div class="goal-row ${cls}"><div class="idx">${String(i + 1).padStart(2, "0")}</div><div><div class="name">${esc(label)}</div><div class="line">${mark}</div></div></div>`;
-    }).join("");
-    const tab = G.goalTab === "program" ? "program" : "goals";
-    const tabs = `<div class="stage-tabs"><button type="button" class="stage-tab${tab === "goals" ? " on" : ""}" data-goal-tab="goals">Goals</button><button type="button" class="stage-tab${tab === "program" ? " on" : ""}" data-goal-tab="program">Program</button></div>`;
-    panel.innerHTML = `<div class="top"><div class="left">${open}<span>${open ? "still open" : "all done"}</span></div>
-      <button type="button" id="goal-close">Close</button></div>${tabs}${tab === "program" ? programRowsHtml() : rows}
-      <div class="goal-real"><b>In real life</b>Starhopper flew a short hop on 25 July 2019 and 150 m on 27 August 2019. SN5 flew the tank hop on 4 August 2020. SN6 flew it on 3 September 2020. Your serial is the rocket you built.</div>`;
-    sheet.classList.toggle("open", G.goalSheet);
-    sheet.setAttribute("aria-hidden", G.goalSheet ? "false" : "true");
-    const close = panel.querySelector("#goal-close");
-    if (close) close.onclick = () => { G.goalSheet = false; renderObjectives(); };
-    panel.querySelectorAll("[data-goal-tab]").forEach((btn) => {
-      btn.onclick = () => { G.goalTab = btn.getAttribute("data-goal-tab") === "program" ? "program" : "goals"; renderObjectives(); };
-    });
-  }
-  // The Program tab lists every process that learns, its Experience, and its time now against the base.
-  function programRowsHtml() {
-    const rows = [];
-    const add = (key, min, max) => {
-      const def = procDef(key);
-      const now = daySpan(learnDays(key, min), learnDays(key, max));
-      const base = daySpan(min, max);
-      rows.push(`<div class="goal-row"><div class="idx">${procXp(key)}</div><div><div class="name">${esc(def.name)}</div><div class="line">${esc(now === base ? now : `${now} · was ${base}`)}</div></div></div>`);
-    };
-    add("build_hopper", TUNING.BUILD_DAYS_MIN, TUNING.BUILD_DAYS_MAX);
-    if (G.tankLanded || procXp("build_nose")) add("build_nose", TUNING.NOSE_BUILD_MIN, TUNING.NOSE_BUILD_MAX);
-    if (boosterLineOpen()) add("build_booster", TUNING.BOOSTER_BUILD_MIN, TUNING.BOOSTER_BUILD_MAX);
-    if (G.noseLanded || procXp("build_ship")) add("build_ship", TUNING.SHIP_BUILD_MIN, TUNING.SHIP_BUILD_MAX);
-    add("check", TUNING.CHECK_DAYS, TUNING.CHECK_DAYS);
-    if (towerStartedOrUp() || procXp("stack")) { add("stack", TUNING.STACK_DAYS, TUNING.STACK_DAYS); add("destack", TUNING.DESTACK_DAYS, TUNING.DESTACK_DAYS); }
-    Object.keys(ensureProc()).filter((k) => k.indexOf("repair_") === 0 && procXp(k) > 0).sort().forEach((k) => {
-      const part = k.slice(7);
-      if (part === "tank") add(k, TUNING.REFURB_FAIL_MIN, TUNING.REFURB_FAIL_MAX);
-      else { const d = repairDays(part) || 0; if (d >= 1.5) add(k, d, d); }
-    });
-    const debtLine = inDebt() ? `<p class="note"><b>Debt run since Day ${G.debt.sinceDay}.</b> ${G.money < 0 ? `Balance ${Math.round(G.money)}; credit limit −${TUNING.CREDIT_LIMIT}.` : "The debt is paid off."}</p>` : "";
-    return `${debtLine}<p class="note">The number on the left is Experience. Each completed job adds 1, and a real test miss adds 1 more to the line that built that vehicle. Scrubs teach nothing.</p>${rows.join("")}`;
-  }
+  function renderObjectives() { renderProgramHub(); }
 
   // 0.25.1-pacing: clickable Active Queue showing all concurrent yard tracks.
   function renderJobNote() {
@@ -9213,12 +9631,14 @@
   function partFixAllowed(v, key) {
     if (!v || !validPartKey(v, key)) return false;
     const maxLife = engineMaxLifeS(v);
+    const nextLoad = !isStage(v) ? hopLoad(gateMeters(v)) : null;
+    const lifeFloor = Math.max(maxLife * 0.5, nextLoad ? nextLoad.burn : 0);
     const ei = engIdx(key);
     if (ei >= 0 && isNose(v)) {
       const e = ensureEngines(v)[ei];
-      return (e.lifeS || 0) < maxLife || (e.burns || 0) < TUNING.ENGINE_RESTARTS || (e.dmg || 0) > 1e-9;
+      return (e.dmg || 0) > 1e-9 || (e.lifeS || 0) < lifeFloor || (e.burns || 0) <= 1;
     }
-    if (key === "thrust") return (v.engineLifeS || 0) < maxLife || (sysOf(v, "thrust").dmg || 0) > 1e-9;
+    if (key === "thrust") return (sysOf(v, "thrust").dmg || 0) > 1e-9 || (v.engineLifeS || 0) < lifeFloor;
     return (sysOf(v, key).dmg || 0) > 1e-9;
   }
   function needsHeavyRefurb(v, part) {
@@ -9768,7 +10188,22 @@
     return cellText(key, knownReach(v, key)) || "Not tested";
   }
 
-  // One row per system: Now, Best refurb, and Gate in units, then the margin and the bay buttons.
+  // 0.25.3-program-ui: Compact 5-column Parts Matrix row with inline cost buttons and zero sub-row bloat.
+  function compactSpan(key, lo, hi) {
+    if (lo == null && hi == null) return "";
+    if (lo != null && hi != null && Math.abs(hi - lo) < SYS[key].grid / 2) return fmtSys(key, lo);
+    if (lo != null && hi != null) return `${fmtSys(key, lo)}–${fmtSys(key, hi)}`;
+    if (lo != null) return SYS[key].low ? `≥${fmtSys(key, lo)}` : `≥${fmtSys(key, lo)}`;
+    return `≤${fmtSys(key, hi)}`;
+  }
+  function compactWearText(key, fat, dmg, extra) {
+    const sign = SYS[key].low ? "+" : "−";
+    const bits = [];
+    if (fat > 1e-9) bits.push(`${sign}${fmtSys(key, fat)} fat`);
+    if (dmg > 1e-9) bits.push(`${sign}${fmtSys(key, dmg)} dmg`);
+    if (extra) bits.push(extra);
+    return bits.length ? bits.join(" · ") : "Fresh";
+  }
   function partRowHtml(v, key, inBay, meters, compact) {
     const stage = isStage(v);
     const sh = shapeOf(v);
@@ -9776,53 +10211,50 @@
     const short = shorts.indexOf(key) >= 0 || (key === "thrust" && shorts.indexOf("life") >= 0);
     const hot = short || v.refurbPart === key || v.refurbPart === `check:${key}` || v.refurbPart === `shop:${key}` || v.refurbPart === `kit:${key}` || v.refurbPart === `strip:${key}`;
     const busy = !!(v.refurbPart || bayPartBusy(v.id, bayTypeFor(v)) || v.status !== "in_bay");
-    const notes = [];
-    if (!compact) {
-      // 0.24.2: the rocket window is health only. Gates live on the pad cards and the factory card.
-      const check = checkWords(v, key);
-      if (check) notes.push({ text: check });
-    }
     let buttons = "";
     if (inBay) {
-      if (checkOpen(v, key)) {
-        const n = (sysOf(v, key).checks || 0) + 1;
-        buttons += `<button type="button" class="sbtn" id="btn-check-${key}" title="The ${checkName(key, v)} takes ${checkDaysText()} and costs ${TUNING.CHECK_COST} money. Check ${n} of 2." aria-label="${checkName(key, v)}"${busy ? " disabled" : ""}>Check</button>`;
-      }
+      const canChk = checkOpen(v, key);
       const isDmg = partFixAllowed(v, key);
+      const isHeavy = isDmg && needsHeavyRefurb(v, key);
       const isRework = !needsHeavyRefurb(v, key) && shopRefurbAllowed(v, key);
-      if (isDmg && needsHeavyRefurb(v, key)) {
+      const hasKit = stage && !!MASS_KITS[key];
+      const btnCount = (canChk ? 1 : 0) + ((isHeavy || isRework || isDmg) ? 1 : 0) + (hasKit ? 1 : 0);
+      const tight = btnCount >= 3;
+      if (canChk) {
+        const n = (sysOf(v, key).checks || 0) + 1;
+        buttons += `<button type="button" class="sbtn" id="btn-check-${key}" title="The ${checkName(key, v)} takes ${checkDaysText()} and costs ${TUNING.CHECK_COST} money. Check ${n} of 2." aria-label="${checkName(key, v)}"${busy ? " disabled" : ""}>${tight ? "Chk" : `Chk ${TUNING.CHECK_COST}m`}</button>`;
+      }
+      if (isHeavy) {
         const rc = repairCostFor(v, key);
         const when = repairDaysText(key);
-        const poorS = G.steel < rc.steel;
-        const poorM = !canPay(rc.money);
+        const poorS = G.steel < rc.steel, poorM = !canPay(rc.money);
         const off = busy || poorS || poorM;
         const sObj = sysOf(v, key);
         const rwAfter = !sObj.shopRefurbed && ((sObj.checks || 0) > 0 || sysExact(v, key)) ? " Repair damage first; Rework opens after." : "";
         const tip = `${repairName(key, v)}: ${rc.steel} steel + ${rc.money} money, ${when}.${rwAfter}${poorS ? ` Need ${rc.steel} steel.` : poorM ? ` ${needMoney(rc.money)}` : ""}`;
-        notes.push({ text: `Repair: ${rc.steel} steel + ${rc.money} money (${when}).`, short: true });
-        buttons += `<button type="button" class="sbtn dmg-repair" id="btn-repair-${key}" title="${esc(tip)}" aria-label="${esc(repairName(key, v))}"${off ? " disabled" : ""}>Repair</button>`;
+        const lbl = tight ? (key === "thrust" ? "Refurb" : "Repair") : `${key === "thrust" ? "Refurb" : "Repair"} ${rc.steel}st·${rc.money}m`;
+        buttons += `<button type="button" class="sbtn dmg-repair" id="btn-repair-${key}" title="${esc(tip)}" aria-label="${esc(repairName(key, v))}"${off ? " disabled" : ""}>${lbl}</button>`;
       } else if (isRework) {
         const rc = reworkCostFor(v, key);
         const cardVal = cardForShape(sh)[key];
         const sObj = sysOf(v, key);
         const atCard = sysExact(v, key) && (SYS[key].low ? sObj.rating <= cardVal + 1e-9 : sObj.rating >= cardVal - 1e-9);
-        const poorS = G.steel < rc.steel;
-        const poorM = !canPay(rc.money);
+        const poorS = G.steel < rc.steel, poorM = !canPay(rc.money);
         const off = busy || poorS || poorM;
         const matchNote = atCard ? "Matches factory card (+3 data only)." : "Matches this build to the factory card and adds +3 data.";
         const tip = `Rework (${rc.money} money + ${rc.steel} steel, ${dayCount(rc.days)}). ${matchNote}${poorS ? ` Need ${rc.steel} steel.` : poorM ? ` ${needMoney(rc.money)}` : ""}`;
-        notes.push({ text: `Rework: ${rc.money}m + ${rc.steel}st (${dayCount(rc.days)}), +3 data.` });
-        buttons += `<button type="button" class="sbtn shop-refurb" id="btn-rework-${key}" title="${esc(tip)}" aria-label="Rework ${esc(partLabelFor(v, key))}"${off ? " disabled" : ""}>Rework</button>`;
+        const lbl = tight ? "Rework" : `Rework ${rc.money}m·${rc.steel}st`;
+        buttons += `<button type="button" class="sbtn shop-refurb" id="btn-rework-${key}" title="${esc(tip)}" aria-label="Rework ${esc(partLabelFor(v, key))}"${off ? " disabled" : ""}>${lbl}</button>`;
       } else if (isDmg) {
         const rc = repairCostFor(v, key);
         const when = repairDaysText(key);
-        const poorS = G.steel < rc.steel;
-        const poorM = !canPay(rc.money);
+        const poorS = G.steel < rc.steel, poorM = !canPay(rc.money);
         const off = busy || poorS || poorM;
         const tip = `${repairName(key, v)}: ${rc.steel} steel + ${rc.money} money, ${when}.${poorS ? ` Need ${rc.steel} steel.` : poorM ? ` ${needMoney(rc.money)}` : ""}`;
-        buttons += `<button type="button" class="sbtn" id="btn-repair-${key}" title="${esc(tip)}" aria-label="${esc(repairName(key, v))}"${off ? " disabled" : ""}>${key === "thrust" ? "Refurb" : "Repair"}</button>`;
+        const lbl = tight ? (key === "thrust" ? "Refurb" : "Repair") : `${key === "thrust" ? "Refurb" : "Repair"} ${rc.steel}st·${rc.money}m`;
+        buttons += `<button type="button" class="sbtn" id="btn-repair-${key}" title="${esc(tip)}" aria-label="${esc(repairName(key, v))}"${off ? " disabled" : ""}>${lbl}</button>`;
       }
-      if (stage && MASS_KITS[key]) {
+      if (hasKit) {
         const kits = ensureMassKits(v);
         const k = MASS_KITS[key];
         const addT = (kitMassFor(v, key) / 1000).toFixed(1);
@@ -9833,30 +10265,41 @@
           const steelOk = G.steel >= k.steel;
           const off = busy || !roomOk || !steelOk;
           const sign = k.delta > 0 ? `+${k.delta}` : `${k.delta}`;
-          const lbl = !roomOk ? "Max mass" : !steelOk ? `Need ${k.steel} st` : `+Mass`;
+          const lbl = !roomOk ? "Max" : !steelOk ? `${k.steel}st` : "+Mass";
           buttons += `<button type="button" class="sbtn" id="btn-kit-${key}" title="Install ${esc(k.name)}: ${sign} ${sysUnit(key)}, +${addT} t dry mass (${k.steel} steel, ${dayCount(k.days)})."${off ? " disabled" : ""}>${lbl}</button>`;
         }
       }
     }
-    const bc = baseCurrent(v, key);
-    const untestedLabel = SYS[key].flightOnly ? "Measured on the 10 km flight" : "Not tested";
+    const s = sysOf(v, key);
+    const read = s.lo != null || s.hi != null;
+    const bLo = read ? s.lo : s.buildMin, bHi = read ? s.hi : s.buildMax;
+    const baseNum = compactSpan(key, bLo, bHi);
+    const rng = playerKnownRange(v, key);
+    const cLo = SYS[key].low ? rng.best : rng.worst, cHi = SYS[key].low ? rng.worst : rng.best;
+    const curNum = baseNum ? compactSpan(key, cLo, cHi) : "";
+    const kitOn = stage && ensureMassKits(v)[key];
+    const uStr = unitShort(key);
+    const life = key === "thrust" && !stage && !isNose(v) ? `${Math.round(v.engineLifeS || 0)}/${engineMaxLifeS(v)} s` : "";
+    const wearTxt = compactWearText(key, s.fat || 0, s.dmg || 0, life);
+    const wearNone = wearTxt === "Fresh";
     const pName = key === "thrust" && !isNose(v) && !stage ? raptorRevSpec(raptorRevOf(v)).short : partLabelFor(v, key);
-    const kitTag = stage && ensureMassKits(v)[key] ? ` (+${(kitMassFor(v, key) / 1000).toFixed(1)}t)` : "";
-    const partLabel = inBay && checkOpen(v, key) ? `${esc(pName)}<span>Check ${(sysOf(v, key).checks || 0) + 1} of 2${esc(kitTag)}</span>` : `${esc(pName)}${kitTag ? `<span>${esc(kitTag.trim())}</span>` : ""}`;
-    const redTip = short ? ` title="${esc(`Short for ${flightWords(v, meters)}. The pad shows the odds.`)}"` : "";
+    const kitTag = kitOn ? ` (+${(kitMassFor(v, key) / 1000).toFixed(1)}t)` : "";
+    const partLabel = inBay && checkOpen(v, key) ? `${esc(pName)}<span>Chk ${(s.checks || 0) + 1}/2${esc(kitTag)}</span>` : `${esc(pName)}${kitTag ? `<span>${esc(kitTag.trim())}</span>` : ""}`;
     const flightOnlyBlank = SYS[key].flightOnly && !sysRead(v, key);
     const sGate = gateFor(v, key, meters);
     const sView = sGate != null ? gateView(v, key, sGate) : "ok";
     const statusTag = needsHeavyRefurb(v, key) ? `<span class="part-tag dmg">Damaged</span>`
       : shopRefurbAllowed(v, key) ? (sView === "short" ? `<span class="part-tag def">Defect</span>` : `<span class="part-tag low">Low margin</span>`) : "";
-    const main = `<tr class="${hot ? "hot" : ""}${notes.length ? " has-sub" : ""}"><td class="p">${partLabel}</td>`
-      + `<td class="v${bc.base && !flightOnlyBlank ? "" : " dim"}">${esc(flightOnlyBlank ? untestedLabel : (bc.base || untestedLabel))}</td>`
-      + `<td class="v${short ? " short" : ""}${bc.current && !flightOnlyBlank ? "" : " dim"}"${redTip}>${esc(flightOnlyBlank ? "—" : (bc.current || untestedLabel))}${statusTag}</td>`
-      + `<td class="v${bc.wearNone ? " dim" : ""}">${esc(bc.wear)}</td>`
+    const valTip = short ? ` title="${esc(`Short for ${flightWords(v, meters)}. The pad shows the odds.`)}"` : (checkWords(v, key) ? ` title="${esc(checkWords(v, key))}"` : "");
+    let valHtml;
+    if (flightOnlyBlank) valHtml = `Measured on 10 km`;
+    else if (!curNum) valHtml = `Not tested`;
+    else if (baseNum && (baseNum !== curNum || kitOn)) valHtml = `<span class="val-mut">${esc(baseNum)} →</span> ${esc(curNum)} ${esc(uStr)}${kitOn ? " +kit" : ""}${statusTag}`;
+    else valHtml = `${esc(curNum)} ${esc(uStr)}${statusTag}`;
+    return `<tr class="${hot ? "hot" : ""}"><td class="p">${partLabel}</td>`
+      + `<td class="v${short ? " short" : ""}${flightOnlyBlank || !curNum ? " dim" : ""}"${valTip}>${valHtml}</td>`
+      + `<td class="v${wearNone ? " dim" : ""}">${esc(wearTxt)}</td>`
       + `<td class="b">${conditionBarHtml(v, key)}</td><td class="k">${buttons}</td></tr>`;
-    if (!notes.length) return main;
-    const sub = notes.map((n) => `<span class="c${n.short ? " short" : ""}">${esc(n.text)}</span>`).join(" ");
-    return `${main}<tr class="sub${hot ? " hot" : ""}"><td class="p"></td><td class="s" colspan="5">${sub}</td></tr>`;
   }
 
   // 0.24.2: Base is the part as built (no wear, no kit). Current is after wear, plus any kit. Wear splits fatigue and damage.
@@ -9928,7 +10371,7 @@
     const tip = `Condition ${okP}% usable${dmgP > 0 ? ` · ${dmgP}% repairable` : ""}${fatP > 0 ? ` · ${fatP}% permanent fatigue` : ""}${key === "thrust" ? ` · Life ${Math.round(v.engineLifeS || 0)}/${maxL} s` : ""}`;
     return renderCondBar(seg, tip);
   }
-  // Individual Raptor row for 3-Raptor nose SNs (compact inline life & burns so 1280x800 fits cleanly).
+  // Individual Raptor row for 3-Raptor nose SNs (compact 5-column matrix, zero sub-rows).
   function engineRowHtml(v, idx, inBay, meters) {
     const key = `e${idx}`;
     const e = ensureEngines(v)[idx];
@@ -9940,12 +10383,11 @@
     const k = engKnownNow(e);
     const nowTxt = spanText("thrust", k);
     const maxL = engineMaxLifeS(v);
-    const notes = [];
     let buttons = "";
     if (inBay) {
       if (checkOpen(v, key)) {
         const n = (e.checks || 0) + 1;
-        buttons += `<button type="button" class="sbtn" id="btn-check-${key}" title="Inspect Raptor ${idx + 1} (${checkDaysText()}, ${TUNING.CHECK_COST} money). Check ${n} of 2."${busy ? " disabled" : ""}>Check</button>`;
+        buttons += `<button type="button" class="sbtn" id="btn-check-${key}" title="Inspect Raptor ${idx + 1} (${checkDaysText()}, ${TUNING.CHECK_COST} money). Check ${n} of 2."${busy ? " disabled" : ""}>Chk ${TUNING.CHECK_COST}m</button>`;
       }
       const isDmg = partFixAllowed(v, key);
       const isRework = !needsHeavyRefurb(v, key) && shopRefurbAllowed(v, key);
@@ -9955,8 +10397,7 @@
         const off = busy || poorS || poorM;
         const rwAfter = !e.shopRefurbed && ((e.checks || 0) > 0 || engExact(e)) ? " Repair damage first; Rework opens after." : "";
         const tip = `Refurb Raptor ${idx + 1} (${rc.steel} steel + ${rc.money} money, ${repairDaysText(key)}). Restores ${maxL} s life and ${TUNING.ENGINE_RESTARTS} burns.${rwAfter}${poorS ? ` Need ${rc.steel} steel.` : poorM ? ` ${needMoney(rc.money)}` : ""}`;
-        notes.push({ text: `Refurb: ${rc.steel}st + ${rc.money}m (${repairDaysText(key)}).`, short: true });
-        buttons += `<button type="button" class="sbtn dmg-repair" id="btn-repair-${key}" title="${esc(tip)}"${off ? " disabled" : ""}>Refurb</button>`;
+        buttons += `<button type="button" class="sbtn dmg-repair" id="btn-repair-${key}" title="${esc(tip)}"${off ? " disabled" : ""}>Refurb ${rc.steel}st·${rc.money}m</button>`;
       } else if (isRework) {
         const rc = reworkCostFor(v, key);
         const atCard = engExact(e) && e.rating >= ensureNoseCard().thrust - 1e-9;
@@ -9964,53 +10405,52 @@
         const off = busy || poorS || poorM;
         const matchNote = atCard ? "Matches nose factory card (+3 data only)." : "Matches nose factory card and adds +3 data.";
         const tip = `Rework Raptor ${idx + 1} (${rc.money} money + ${rc.steel} steel, ${dayCount(rc.days)}). ${matchNote}${poorS ? ` Need ${rc.steel} steel.` : poorM ? ` ${needMoney(rc.money)}` : ""}`;
-        notes.push({ text: `Rework: ${rc.money}m + ${rc.steel}st (${dayCount(rc.days)}), +3 data.` });
-        buttons += `<button type="button" class="sbtn shop-refurb" id="btn-rework-${key}" title="${esc(tip)}"${off ? " disabled" : ""}>Rework</button>`;
+        buttons += `<button type="button" class="sbtn shop-refurb" id="btn-rework-${key}" title="${esc(tip)}"${off ? " disabled" : ""}>Rework ${rc.money}m·${rc.steel}st</button>`;
       } else if (isDmg) {
         const rc = repairCostFor(v, key);
         const poorS = G.steel < rc.steel, poorM = !canPay(rc.money);
         const off = busy || poorS || poorM;
         const tip = `Refurb Raptor ${idx + 1} (${rc.steel} steel + ${rc.money} money, ${repairDaysText(key)}). Restores ${maxL} s life and ${TUNING.ENGINE_RESTARTS} burns.${poorS ? ` Need ${rc.steel} steel.` : poorM ? ` ${needMoney(rc.money)}` : ""}`;
-        buttons += `<button type="button" class="sbtn" id="btn-repair-${key}" title="${esc(tip)}"${off ? " disabled" : ""}>Refurb</button>`;
+        buttons += `<button type="button" class="sbtn" id="btn-repair-${key}" title="${esc(tip)}"${off ? " disabled" : ""}>Refurb ${rc.steel}st·${rc.money}m</button>`;
       }
     }
-    const label = inBay && checkOpen(v, key) ? `Raptor ${idx + 1}<span>Check ${(e.checks || 0) + 1}/2</span>` : `Raptor ${idx + 1}`;
-    const eBase = engRead(e) ? `${spanText("thrust", { lo: e.lo, hi: e.hi })} kN` : (e.buildMin != null ? `${spanText("thrust", { lo: e.buildMin, hi: e.buildMax })} kN` : "");
-    const eCur = nowTxt ? `${nowTxt} kN` : (eBase ? (() => { const rr = engKnownRange(e); return `${spanText("thrust", { lo: rr.worst, hi: rr.best })} kN`; })() : "");
-    const eWear = wearText("thrust", e.fat || 0, e.dmg || 0, `${Math.round(e.lifeS || 0)}/${maxL} s · ${e.burns || 0}b`);
+    const label = inBay && checkOpen(v, key) ? `Raptor ${idx + 1}<span>Chk ${(e.checks || 0) + 1}/2</span>` : `Raptor ${idx + 1}`;
+    const eBaseNum = engRead(e) ? compactSpan("thrust", e.lo, e.hi) : (e.buildMin != null ? compactSpan("thrust", e.buildMin, e.buildMax) : "");
+    const eCurNum = (k.lo != null || k.hi != null) ? compactSpan("thrust", k.lo, k.hi) : (eBaseNum ? (() => { const rr = engKnownRange(e); return compactSpan("thrust", rr.worst, rr.best); })() : "");
+    const eCur = eCurNum ? `${eCurNum} kN` : "";
+    const eWear = compactWearText("thrust", e.fat || 0, e.dmg || 0, `${Math.round(e.lifeS || 0)}/${maxL}s · ${e.burns || 0}b`);
     const eTip = short ? ` title="${esc(view === "short" ? "Short for the 10 km flight. The pad shows the odds." : "Low on life or relight burns for the 10 km flight. Refurb in High Bay.")}"` : "";
     const eTag = needsHeavyRefurb(v, key) ? `<span class="part-tag dmg">Damaged</span>`
       : shopRefurbAllowed(v, key) ? (view === "short" ? `<span class="part-tag def">Defect</span>` : `<span class="part-tag low">Low margin</span>`) : "";
     const eSeg = conditionSegments("thrust", e.fat || 0, e.dmg || 0, e.lifeS || 0, maxL);
-    const eBar = renderCondBar(eSeg, `Condition ${Math.round(eSeg.ok * 100)}% usable · Life ${Math.round(e.lifeS || 0)}/${maxL} s · ${e.burns || 0} burns`);
-    const main = `<tr class="${hot ? "hot" : ""}${notes.length ? " has-sub" : ""}"><td class="p">${label}</td>`
-      + `<td class="v${eBase ? "" : " dim"}">${esc(eBase || "Not tested")}</td>`
-      + `<td class="v${short ? " short" : ""}${eCur ? "" : " dim"}"${eTip}>${esc(eCur || "Not tested")}${eTag}</td>`
+    const eBar = renderCondBar(eSeg, `Condition ${condPcts(eSeg).okP}% usable · Life ${Math.round(e.lifeS || 0)}/${maxL} s · ${e.burns || 0} burns`);
+    const valHtml = !eCurNum ? "Not tested" : (eBaseNum && eBaseNum !== eCurNum ? `<span class="val-mut">${esc(eBaseNum)} →</span> ${esc(eCurNum)} kN${eTag}` : `${esc(eCurNum)} kN${eTag}`);
+    return `<tr class="${hot ? "hot" : ""}"><td class="p">${label}</td>`
+      + `<td class="v${short ? " short" : ""}${eCur ? "" : " dim"}"${eTip}>${valHtml}</td>`
       + `<td class="v">${esc(eWear)}</td><td class="b">${eBar}</td><td class="k">${buttons}</td></tr>`;
-    if (!notes.length) return main;
-    const sub = notes.map((n) => `<span class="c${n.short ? " short" : ""}">${esc(n.text)}</span>`).join(" ");
-    return `${main}<tr class="sub${hot ? " hot" : ""}"><td class="p"></td><td class="s" colspan="5">${sub}</td></tr>`;
   }
 
   function partsTableHtml(v) {
     const inBay = v.status === "in_bay" || v.status === "refurb";
     const meters = gateMeters(v);
+    const head = `<thead><tr><th>Part</th><th>Built → Now</th><th>Wear</th><th>Condition</th><th class="k">${inBay ? "Bay actions" : ""}</th></tr></thead>`;
     if (isNose(v)) {
       const rows = [
         partRowHtml(v, "tank", inBay, 10000, true),
         partRowHtml(v, "leak", inBay, 10000, true),
+        partRowHtml(v, "land", inBay, 10000, true),
+        `<tr class="div"><td colspan="5">Flight-only readings (measured on 10 km flight)</td></tr>`,
+        partRowHtml(v, "header", inBay, 10000, true),
+        partRowHtml(v, "relight", inBay, 10000, true),
+        `<tr class="div"><td colspan="5">Three Raptor engines (2 of 3 must relight for landing)</td></tr>`,
         engineRowHtml(v, 0, inBay, 10000),
         engineRowHtml(v, 1, inBay, 10000),
         engineRowHtml(v, 2, inBay, 10000),
-        partRowHtml(v, "land", inBay, 10000, true),
-        `<tr class="div"><td colspan="6">Flight-only readings (pad cannot finish — measured on 10 km flight)</td></tr>`,
-        partRowHtml(v, "header", inBay, 10000, true),
-        partRowHtml(v, "relight", inBay, 10000, true),
       ].join("");
-      return `<table class="parts nose-tbl"><thead><tr><th>Part</th><th>Base</th><th>Current</th><th>Wear</th><th>Condition</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+      return `<table class="parts nose-tbl">${head}<tbody>${rows}</tbody></table>`;
     }
     const rows = SYS_KEYS.map((key) => partRowHtml(v, key, inBay, meters, false)).join("");
-    return `<table class="parts"><thead><tr><th>Part</th><th>Base</th><th>Current</th><th>Wear</th><th>Condition</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+    return `<table class="parts">${head}<tbody>${rows}</tbody></table>`;
   }
 
   let rocketSheetDraw = "";
@@ -10034,78 +10474,89 @@
     const dryHop = hopSelection(v);
     const aboard = aboardKg(v);
     const venting = !scrapped && rocketHoldsFuel(v) && !motionFor(v.id);
-    const loadRow = scrapped ? "" : rocketHoldsFuel(v)
-      ? `<div class="empty-row"><span>${Math.round(aboard.ch4)} kg methane · ${Math.round(aboard.lox)} kg oxygen</span>${venting ? `<button type="button" class="sbtn" id="btn-vent" title="Vent dumps the load. The ground tanks do not gain it." aria-label="Vent">Vent</button>` : ""}</div>`
-      : `<div class="empty-row quiet"><span>0 kg methane · 0 kg oxygen</span></div>`;
-    const empty = !scrapped && v.needsDetank
-      ? `<div class="empty-row"><span>Empty the tanks<b>${Math.floor(G.ch4)}</b><small>kg CH4</small><b>${Math.floor(G.lox)}</b><small>kg LOX</small></span><button type="button" class="sbtn" id="btn-empty" title="Empty the tanks. The scrubbed load leaves the tanks." aria-label="Empty the tanks">Empty</button></div>`
-      : "";
-    const massRow = stage && !scrapped
-      ? `<div class="mass-row"><span>Dry mass <b>${(stageDryMassKg(v) / 1000).toFixed(1)} / ${(stageMaxDryKg(v) / 1000).toFixed(0)} t</b> · Est. LEO reserve <b>${estLeoReserveT(v).toFixed(1)} t</b></span>${v.stagePassed ? `<span class="pass-tag">QUALIFIED</span>` : `<span>Step ${v.fireStep || 0}/${stageRungsFor(v).length}</span>`}</div>`
-      : "";
-    let under = "";
+    // Contextual status strip only (never show empty 0 kg fuel banner).
+    let banners = "";
     if (scrapped) {
       const stateLine = v.retired ? `${v.name} is retired.` : `${v.name} is scrap.`;
       const noteLine = v.endNote ? ` ${v.endNote}` : "";
-      under += `<p class="wait">${esc(stateLine + noteLine)}</p>`;
-    } else if (stage) {
-      under += `<p class="wait">${isBooster(v) ? "Super Heavy uses a 33-Raptor 2 cluster. Use +Mass kits above to trade payload reserve for margin on this booster." : "Ship uses a 6-Raptor 2 cluster (3 sea-level, 3 vacuum). Use +Mass kits above to trade payload reserve for margin."}</p>`;
-    } else if (nose) {
-      under += `<p class="wait">Nose SNs fly three ${esc(raptorRevSpec(raptorRevOf(v)).short)} engines (2 of 3 must relight for landing). Upgrade the Raptor Program in Starfactory for future SNs.</p>`;
-    } else if (engineJob) {
-      under += `<p class="wait">Raptor thrust · ${dayCount(engineJob.daysLeft)} left</p>`;
-    } else {
-      const rv = raptorRevSpec(raptorRevOf(v));
-      under += `<p class="wait">Fitted with ${esc(rv.short)} (${rv.lifeS} s life, ${rv.massKg} kg). Upgrade the Raptor Program in Starfactory for future SNs.</p>`;
+      banners += `<div class="status-note dead"><span>${esc(stateLine + noteLine)}</span></div>`;
     }
-    if (structureJob) under += `<p class="wait">Stage dry mass · ${dayCount(structureJob.daysLeft)} left</p>`;
     if (!scrapped && G.stack && (G.stack.boosterId === v.id || G.stack.shipId === v.id)) {
       const other = G.stack.boosterId === v.id ? stackShip() : stackBooster();
-      if (other) under = `<p class="wait">Stacked with ${esc(other.name)}${G.stack.wdrClean ? " · Ready for flight" : ""}. <button type="button" class="sbtn" id="btn-other-stage">Open ${esc(other.name)}</button></p>` + under;
+      if (other) banners += `<div class="status-note warn"><span>Stacked with ${esc(other.name)}${G.stack.wdrClean ? " · Ready for flight" : ""}</span><button type="button" class="sbtn" id="btn-other-stage">Open ${esc(other.name)}</button></div>`;
     }
+    if (stage && !scrapped) {
+      banners += `<div class="mass-row"><span>Dry mass <b>${(stageDryMassKg(v) / 1000).toFixed(1)} / ${(stageMaxDryKg(v) / 1000).toFixed(0)} t</b> · Est. LEO reserve <b>${estLeoReserveT(v).toFixed(1)} t</b></span>${v.stagePassed ? `<span class="pass-tag">QUALIFIED</span>` : `<span>Step ${v.fireStep || 0}/${stageRungsFor(v).length}</span>`}</div>`;
+    }
+    if (!scrapped && rocketHoldsFuel(v)) {
+      banners += `<div class="empty-row"><span>Onboard fuel: <b>${Math.round(aboard.ch4)}</b><small>kg CH4</small><b>${Math.round(aboard.lox)}</b><small>kg LOX</small></span>${venting ? `<button type="button" class="sbtn" id="btn-vent" title="Vent dumps the load. The ground tanks do not gain it." aria-label="Vent">Vent</button>` : ""}</div>`;
+    }
+    if (!scrapped && v.needsDetank) {
+      banners += `<div class="empty-row"><span>Empty the tanks<b>${Math.floor(G.ch4)}</b><small>kg CH4</small><b>${Math.floor(G.lox)}</b><small>kg LOX</small></span><button type="button" class="sbtn" id="btn-empty" title="Empty the tanks. The scrubbed load leaves the tanks." aria-label="Empty the tanks">Empty</button></div>`;
+    }
+    if (!scrapped && v.refurbPart && v.refurbLeft > 0) {
+      banners += `<div class="status-note warn"><span>Bay work: ${esc(jobNoun(v))} · ${dayCount(v.refurbLeft)} left</span></div>`;
+    }
+    if (engineJob) banners += `<div class="status-note warn"><span>Raptor thrust · ${dayCount(engineJob.daysLeft)} left</span></div>`;
+    if (structureJob) banners += `<div class="status-note warn"><span>Stage dry mass · ${dayCount(structureJob.daysLeft)} left</span></div>`;
+    if (!scrapped && shapeOf(v) === "hopper" && G.permit >= 150) {
+      banners += `<div class="status-note"><span>Hoppers fly 25 m and 50 m only. Build a tank SN for 150 m.</span></div>`;
+    }
+    const rv = raptorRevSpec(raptorRevOf(v));
     const thrustLabel = nose
-      ? ensureEngines(v).map((e, i) => `R${i + 1}:${engExact(e) ? engNow(e) : "?"}`).join(" ")
-      : (sysExact(v, "thrust") ? `${engineNowKn(v)} kN` : "not tested");
+      ? `${ensureEngines(v).filter(engExact).length}/3 tested`
+      : (sysExact(v, "thrust") ? `${engineNowKn(v)} kN` : "Untested");
     const burnsLabel = nose
       ? ensureEngines(v).map((e) => e.burns || 0).join("/")
       : String(TUNING.ENGINE_RESTARTS);
+    const engMassTxt = isBooster(v) ? `${TUNING.ENGINE_2_MASS_KG}×33` : isShip(v) ? `${TUNING.ENGINE_2_MASS_KG}×6` : nose ? `${engineMassKg(v)}×3` : String(engineMassKg(v));
     const shorts = scrapped ? [] : knownShorts(v, gateMeters(v));
     const mStr = stage ? "qualification" : (gateMeters(v) >= 1000 ? `${gateMeters(v) / 1000} km` : `${gateMeters(v)} m`);
-    const miss = shorts.length ? `<span class="miss">${esc(shorts[0] === "life" ? "Raptor life" : partLabelFor(v, shorts[0]))} is short for ${mStr}.</span>` : "";
-    if (!scrapped && shapeOf(v) === "hopper" && G.permit >= 150) under += `<p class="wait">A hopper cannot fly the 150 m hop. Only a tank SN flies it.</p>`;
-    if (!scrapped && v.status === "in_bay") {
-      const busyBay = !!(v.refurbPart || bayPartBusy(v.id, bayTypeFor(v)));
-      const retSteel = isBooster(v) ? TUNING.BOOSTER_RETIRE_STEEL : isShip(v) ? TUNING.SHIP_RETIRE_STEEL : nose ? TUNING.NOSE_RETIRE_STEEL : TUNING.RETIRE_STEEL;
-      const retireCard = `<div class="up"><div class="l1">Retire ${esc(v.name)}<small>+${retSteel} steel</small></div>`
-        + `<button type="button" class="sbtn" id="btn-retire" title="Retire frees the bay slot." aria-label="Retire">Retire</button>`
-        + `<div class="l2">Frees the slot and returns a quarter of the build steel.</div></div>`;
-      const burstCard = `<div class="up"><div class="l1">Test to burst<small>${dayCount(TUNING.BURST_DAYS)} · 0 steel</small></div>`
-        + `<button type="button" class="sbtn" id="btn-burst" title="Test to burst" aria-label="Test to burst"${busyBay ? " disabled" : ""}>Burst</button>`
-        + `<div class="l2">Reveals built tank pressure and scraps the vehicle.</div></div>`;
-      under += (nose || stage) ? `<div class="up-pair">${retireCard}${burstCard}</div>` : (retireCard + burstCard);
-    }
-    const engMassTxt = isBooster(v) ? `${TUNING.ENGINE_2_MASS_KG}×33` : isShip(v) ? `${TUNING.ENGINE_2_MASS_KG}×6` : nose ? `${engineMassKg(v)}×3` : String(engineMassKg(v));
+    const miss = shorts.length ? `<span class="miss">${esc(shorts[0] === "life" ? "Raptor life" : partLabelFor(v, shorts[0]))} short for ${mStr}</span>` : "";
     const cadTxt = !scrapped && v.builtDay ? cadenceLineText(v) : "";
     const liveBadge = G.rocketSheetLive === v.id && clockState() === "running"
       ? `<span class="clock-pill running">Day ${G.day} · ● Running</span>` : "";
+    let dispHtml = "";
+    if (!scrapped && v.status === "in_bay") {
+      const busyBay = !!(v.refurbPart || bayPartBusy(v.id, bayTypeFor(v)));
+      const retSteel = isBooster(v) ? TUNING.BOOSTER_RETIRE_STEEL : isShip(v) ? TUNING.SHIP_RETIRE_STEEL : nose ? TUNING.NOSE_RETIRE_STEEL : TUNING.RETIRE_STEEL;
+      const sh = shapeOf(v);
+      const tankMet = cardMeets("tank", cardForShape(sh).tank, stage ? sh : nose);
+      const burstTip = stage
+        ? `Test to burst (${dayCount(TUNING.BURST_DAYS)}, 0 steel back): reveals built tank pressure, adds +10 tank data, and scraps ${v.name}.`
+        : tankMet
+          ? `Test to burst (${dayCount(TUNING.BURST_DAYS)}, 0 steel back): Tank card is already at target — adds +8 tank data only (Retire returns +${retSteel} steel) and scraps ${v.name}.`
+          : `Test to burst (${dayCount(TUNING.BURST_DAYS)}, 0 steel back): reveals built tank pressure, teaches Starfactory tank card, adds +8 tank data, and scraps ${v.name}.`;
+      dispHtml = `<div class="bp-disp">
+        <button type="button" class="sbtn" id="btn-retire" title="Retire ${esc(v.name)}: frees the bay slot and returns +${retSteel} steel." aria-label="Retire">Retire +${retSteel}st</button>
+        <button type="button" class="sbtn" id="btn-burst" title="${esc(burstTip)}" aria-label="Test to burst"${busyBay ? " disabled" : ""}>Burst ${TUNING.BURST_DAYS}d</button>
+      </div>`;
+    }
+    const specsHtml = `<div class="bp-specs">
+      <div><span>Dry mass</span><b>${stageDryMassKg(v).toLocaleString()} kg</b></div>
+      ${dryHop ? `<div><span>Flight</span><b>${dryHop.flightKg.toLocaleString()} kg</b></div>` : ""}
+      <div><span>Raptor</span><b>${esc(stage ? "R2 · 327s" : `${rv.short.replace("Raptor ", "")} · ${engineIspS(v)}s`)}</b></div>
+      <div><span>Thrust</span><b>${esc(thrustLabel)}</b></div>
+      <div><span>Eng mass</span><b>${esc(engMassTxt)} kg</b></div>
+      <div><span>Burns</span><b>${esc(burnsLabel)}</b></div>
+    </div>`;
     const html = `<div class="top">
-        <span class="nm">${esc(v.name)}</span><span class="place">${esc(placeLabel(v))}</span>${cadTxt ? `<span class="place" style="color:#c4a15a">${esc(cadTxt)}</span>` : ""}${miss}${liveBadge}
+        <span class="nm">${esc(v.name)}</span><span class="part-tag">${esc(shapeWord(v))} · ${esc(stage ? "Raptor 2" : rv.short)}</span><span class="place">${esc(placeLabel(v))}</span>${cadTxt ? `<span class="place" style="color:#c4a15a">${esc(cadTxt)}</span>` : ""}${miss}${liveBadge}
         <button type="button" id="rocket-close">Close</button>
       </div>
       <div class="sheet-body">
-        <div class="plate${v.status === "in_bay" || v.status === "refurb" ? "" : " look"}">
-          ${rocketCutaway(v)}
-          <div>${massRow}${loadRow}${empty}${partsTableHtml(v)}${under}</div>
+        <div class="cockpit${v.status === "in_bay" || v.status === "refurb" ? "" : " look"}">
+          <div class="bp-rail">
+            <div class="bp-box">${rocketCutaway(v)}</div>
+            ${specsHtml}
+            ${dispHtml}
+            <div class="bp-wiki"><button type="button" class="wl" data-wiki="${stage ? "stages" : "flight"}">${stage ? "Stage rules" : "Flight numbers"} in wiki</button></div>
+          </div>
+          <div class="cockpit-main">
+            ${banners}
+            ${partsTableHtml(v)}
+          </div>
         </div>
-      </div>
-      <div class="strip">
-        <span>Dry mass<b>${stageDryMassKg(v)} kg</b></span>
-        ${dryHop ? `<span>Flight mass<b>${dryHop.flightKg} kg</b></span>` : ""}
-        <span>Thrust<b>${esc(thrustLabel)}</b></span>
-        <span>Specific impulse<b>${engineIspS(v)} s</b></span>
-        <span>Engine mass<b>${engMassTxt} kg</b></span>
-        <span>Burns<b>${esc(burnsLabel)}</b></span>
-        <button type="button" class="wl" data-wiki="${stage ? "stages" : "flight"}">${stage ? "Stage rules in the wiki" : "Flight numbers in the wiki"}</button>
       </div>`;
     sheet.classList.add("open");
     sheet.setAttribute("aria-hidden", "false");
@@ -10126,9 +10577,6 @@
     if (otherBtn) otherBtn.onclick = () => { const o = G.stack && (G.stack.boosterId === v.id ? stackShip() : stackBooster()); if (o) { G.rocketSheet = o.id; G.selectedVehicleId = o.id; renderChrome(); } };
     const emptyBtn = panel.querySelector("#btn-empty");
     if (emptyBtn) emptyBtn.onclick = () => emptyTanks(v.id);
-
-    const structure = panel.querySelector("#btn-structure");
-    if (structure) structure.onclick = () => startStructureLighten(v.id);
     const bindKeys = nose ? ["tank", "leak", "e0", "e1", "e2", "land", "header", "relight"] : SYS_KEYS;
     bindKeys.forEach((key) => {
       const check = panel.querySelector(`#btn-check-${key}`);
@@ -10415,7 +10863,7 @@
     return text;
   }
   function fallbackCopy(text, onDone) {
-    const ta = G.logsSheet ? document.getElementById("logs-raw-box") : null;
+    const ta = (G.programSheet && G.programTab === "logs") ? document.getElementById("logs-raw-box") : null;
     if (ta) {
       ta.value = text;
       ta.classList.add("open");
@@ -10448,80 +10896,20 @@
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  function renderLogsModal() {
-    const sheet = document.getElementById("logs-sheet");
-    const panel = document.getElementById("logs-panel");
-    if (!sheet || !panel) return;
-    if (!G.logsSheet) {
-      sheet.classList.remove("open");
-      sheet.setAttribute("aria-hidden", "true");
-      panel.dataset.sig = "";
-      return;
-    }
-    const L = ensureLedger();
-    const tIn = L.budget + L.goals + L.milestones + L.monthly + L.forgiven;
-    const tOut = L.overhead + L.interest + L.steel + L.propellant + L.padOps + L.bayOps + L.raptor + L.scrubs;
-    const rlog = Array.isArray(G.runLog) ? G.runLog : [];
-    const sig = `${G.day}|${G.mode}|${tIn}|${tOut}|${L.sinceDay}|${rlog.length}|${rlog.length ? rlog[rlog.length - 1].msg : ""}`;
-    sheet.classList.add("open");
-    sheet.setAttribute("aria-hidden", "false");
-    if (panel.dataset.sig === sig) return;
-    const oldList = panel.querySelector(".logs-list");
-    const keepScroll = oldList ? oldList.scrollTop : 0;
-    const oldRaw = panel.querySelector("#logs-raw-box");
-    const rawWasOpen = !!(oldRaw && oldRaw.classList.contains("open"));
-    panel.dataset.sig = sig;
-    const listHtml = rlog.length
-      ? rlog.slice().reverse().map((r) => `<div class="${esc(r.kind || "info")}"><span class="ld">[D${r.day}]</span>${esc(r.msg)}</div>`).join("")
-      : `<div class="info">No log entries yet.</div>`;
-    panel.innerHTML = `<div class="top">
-        <div class="left">Run logs &amp; cash ledger<span>Day ${G.day} · ${(MODES[G.mode] || MODES.medium).name} · ${rlog.length} entries${L.sinceDay > 1 ? ` · Ledger from D${L.sinceDay}` : ""}</span></div>
-        <button type="button" id="logs-close">Close</button>
-      </div>
-      <div class="logs-summary">
-        <div class="logs-box"><b>Money In · ${tIn}</b>Budget ${L.budget} · Goals ${L.goals} · Milestones ${L.milestones} · Monthly ${L.monthly}${L.forgiven ? ` · Late payroll ${L.forgiven}` : ""}</div>
-        <div class="logs-box"><b>Money Out · ${tOut}</b>Overhead ${L.overhead}${L.interest ? ` · Interest ${L.interest}` : ""} · Steel ${L.steel} · Propellant ${L.propellant} · Pad ${L.padOps} · Bay ${L.bayOps} · Raptor ${L.raptor} · Scrubs ${L.scrubs}</div>
-      </div>
-      <div class="logs-acts">
-        <button type="button" class="sbtn shop-refurb" id="btn-logs-copy">Copy report</button>
-        <button type="button" class="sbtn" id="btn-logs-dl">Download .txt</button>
-        <button type="button" class="sbtn" id="btn-logs-raw">Show text</button>
-      </div>
-      <div class="logs-list">${listHtml}</div>
-      <textarea id="logs-raw-box" class="logs-raw${rawWasOpen ? " open" : ""}" readonly></textarea>`;
-    const newList = panel.querySelector(".logs-list");
-    if (newList) newList.scrollTop = keepScroll;
-    if (rawWasOpen) {
-      const nb = panel.querySelector("#logs-raw-box");
-      if (nb) nb.value = buildRunReport();
-    }
-    panel.querySelector("#logs-close").onclick = () => { G.logsSheet = false; renderLogsModal(); };
-    const cp = panel.querySelector("#btn-logs-copy");
-    if (cp) cp.onclick = () => copyRunReport(cp);
-    const dl = panel.querySelector("#btn-logs-dl");
-    if (dl) dl.onclick = () => downloadRunReport();
-    const rw = panel.querySelector("#btn-logs-raw");
-    const box = panel.querySelector("#logs-raw-box");
-    if (rw && box) rw.onclick = () => {
-      box.value = buildRunReport();
-      box.classList.toggle("open");
-      if (box.classList.contains("open")) { box.focus(); box.select(); }
-    };
-  }
+  function renderLogsModal() { renderProgramHub(); }
 
   function renderChrome() {
     renderWeather();
     renderResources();
     renderPalette();
-    renderFleetList();
     renderInspector();
     renderRocketSheet();
     renderPlanner();
     renderGoCall();
-    renderLogsModal();
     renderJobNote();
     renderWiki();
     updateObjectives();
+    renderProgramHub();
   }
 
   // ── Map ──
@@ -11739,11 +12127,9 @@
       if (ask && ask.classList.contains("open")) { closeRestartAsk(); return; }
       if (motionKind("fire")) { finishFire(); return; }
       if (G.goCall) { holdGoCall(); return; }
-      if (G.logsSheet) { G.logsSheet = false; renderLogsModal(); return; }
       if (G.plannerSheet) { G.plannerSheet = false; renderPlanner(); return; }
       if (G.wikiSheet) { G.wikiSheet = false; renderWiki(); return; }
-      if (G.fleetSheet) { G.fleetSheet = false; renderFleetList(); return; }
-      if (G.goalSheet) { G.goalSheet = false; renderObjectives(); return; }
+      if (G.programSheet) { G.programSheet = false; renderProgramHub(); return; }
       if (G.rocketSheet) { G.rocketSheet = null; renderRocketSheet(); return; }
     }
   });
@@ -11751,14 +12137,11 @@
     G.wikiSheet = !G.wikiSheet;
     renderWiki();
   });
-  document.getElementById("logs-open").addEventListener("click", () => {
-    G.logsSheet = !G.logsSheet;
-    renderLogsModal();
-  });
-  document.getElementById("logs-sheet").addEventListener("click", (ev) => {
-    if (ev.target.id !== "logs-sheet") return;
-    G.logsSheet = false;
-    renderLogsModal();
+  document.getElementById("logs-open").addEventListener("click", () => { toggleProgramHub("logs"); });
+  document.getElementById("program-sheet").addEventListener("click", (ev) => {
+    if (ev.target.id !== "program-sheet") return;
+    G.programSheet = false;
+    renderProgramHub();
   });
   document.getElementById("wiki-sheet").addEventListener("click", (ev) => {
     if (ev.target.id !== "wiki-sheet") return;
@@ -12469,11 +12852,9 @@
     G.hopView = null;
     G.rocketSheet = null;
     G.rocketSheetLive = null;
-    G.goalSheet = false;
-    G.fleetSheet = false;
+    G.programSheet = false;
     G.wikiSheet = false;
     G.plannerSheet = false;
-    G.logsSheet = false;
     G.goCall = null;
     G.drag = null;
   }
@@ -12533,7 +12914,7 @@
   }
   document.getElementById("broke-over").addEventListener("click", () => restartGame());
   document.getElementById("broke-debt").addEventListener("click", () => keepGoingInDebt());
-  document.getElementById("broke-copy").addEventListener("click", (ev) => copyRunReport(ev.currentTarget));
+  document.getElementById("broke-export").addEventListener("click", (ev) => copyRunReport(ev.currentTarget));
 
   function takeSave() {
     const raw = storageGet(SAVE_KEY);
@@ -12613,24 +12994,8 @@
   });
   document.getElementById("restart-cancel").addEventListener("click", closeRestartAsk);
   document.getElementById("restart-go").addEventListener("click", restartGame);
-  document.getElementById("fleet-open").addEventListener("click", () => {
-    G.fleetSheet = !G.fleetSheet;
-    renderFleetList();
-  });
-  document.getElementById("fleet-sheet").addEventListener("click", (ev) => {
-    if (ev.target.id !== "fleet-sheet") return;
-    G.fleetSheet = false;
-    renderFleetList();
-  });
-  document.getElementById("next-goal").addEventListener("click", () => {
-    G.goalSheet = !G.goalSheet;
-    renderObjectives();
-  });
-  document.getElementById("goal-sheet").addEventListener("click", (ev) => {
-    if (ev.target.id !== "goal-sheet") return;
-    G.goalSheet = false;
-    renderObjectives();
-  });
+  document.getElementById("fleet-open").addEventListener("click", () => { toggleProgramHub("fleet"); });
+  document.getElementById("next-goal").addEventListener("click", () => { toggleProgramHub("goals"); });
   document.getElementById("rocket-sheet").addEventListener("click", (ev) => {
     if (ev.target.id !== "rocket-sheet") return;
     G.rocketSheet = null;
@@ -12667,7 +13032,7 @@
     renderSkipBar();
     if (!G.paused && (G.rollouts.length || hasActiveJobs())) {
       inspAcc += dt;
-      if (inspAcc > 0.3) { inspAcc = 0; renderInspector(); renderResources(); renderFleetList(); renderJobNote(); if (G.rocketSheet != null) renderRocketSheet(); }
+      if (inspAcc > 0.3) { inspAcc = 0; renderInspector(); renderResources(); renderProgramHub(); renderJobNote(); if (G.rocketSheet != null) renderRocketSheet(); }
     }
     if (motionKind("fly")) renderFlightPanel();
     draw();
@@ -12945,6 +13310,9 @@
       startRepair(name, key) { return startPartRepair(name, key); },
       runReport() { return buildRunReport(); },
       ledger() { return Object.assign({}, ensureLedger()); },
+      openProgram(tab) { openProgramHub(tab || "fleet"); return G.programTab; },
+      closeProgram() { G.programSheet = false; renderProgramHub(); },
+      progressionData(line, key) { return progressionData(line, key); },
       redraw() { draw(); },
       saveNow() {
         return writeGameSave(TEST_SAVE_KEY);
@@ -12976,6 +13344,8 @@
           animMode: G.animMode,
           raptorRev: G.raptorRev || 0,
           engineMaxLifeS: engineMaxLifeS(null),
+          programSheet: !!G.programSheet,
+          programTab: G.programTab, 
           ledger: Object.assign({}, ensureLedger()),
           siteJob: G.siteJob ? Object.assign({}, G.siteJob) : null,
           debt: { on: inDebt(), sinceDay: (G.debt && G.debt.sinceDay) || 0 },
