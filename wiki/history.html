@@ -64,7 +64,7 @@
   </style>
 </head>
 <body>
-<nav class="wnav"><b>Starbase wiki</b><a href="home.html" class="">Home</a><a href="buildings.html" class="">Buildings</a><a href="vehicles.html" class="">Vehicles</a><a href="mechanics.html" class="">Mechanics</a><a href="history.html" class="on">History</a><a href="roadmap.html" class="">Roadmap</a><span class="sp"></span><span class="tag">Live 0.25.3-program-ui</span></nav>
+<nav class="wnav"><b>Starbase wiki</b><a href="home.html" class="">Home</a><a href="buildings.html" class="">Buildings</a><a href="vehicles.html" class="">Vehicles</a><a href="mechanics.html" class="">Mechanics</a><a href="history.html" class="on">History</a><a href="roadmap.html" class="">Roadmap</a><span class="sp"></span><span class="tag">Live 0.26.0-orbit</span></nav>
   <div class="app">
     <aside class="rail">
       <p class="mark">Starbase</p>
@@ -214,6 +214,16 @@
           game: "Live since 0.24.1-turn-based-economy. You pick a starting budget (Easy, Medium, Hard). Days move only when you end them, and the pad gets one action a day. Overhead grows with the yard. Milestones release funding and raise the monthly budget. Run out after Day 30 and the run ends, unless you keep going in debt."
         },
         {
+          id: "deluge-hotstage-orbit",
+          group: "Now",
+          title: "Water deluge, hot-staging, and orbit",
+          lede: "Thirty-three Raptors blasting concrete tear a crater under the mount, and lighting the upper stage before booster separation keeps propellant settled for the push to orbit.",
+          real: [
+            "On 20 April 2023, Integrated Flight Test 1 launched over bare Fondag concrete, blasting a crater under the orbital launch mount and showering debris across the pad. Before Flight 2 on 18 November 2023, SpaceX installed a water-cooled steel deluge plate under the mount and added a vented hot-staging ring so Ship could light its Raptors while still atop Super Heavy."
+          ],
+          game: "Live since 0.26.0-orbit. You can launch Flight 1 without Water Deluge, but it adds a −0.25 Liftoff reliability penalty, closes the pad for 6 days of mount repair, and locks further full-stack launches until you build the deluge (70 steel, 5 days). Fitting the Hot-Staging Ring in Starfactory (40 steel, 3 days) lifts stage separation from a 45% baseline to an S-curve with +0.35 bonus. Reaching 210 km and 7.80 km/s logs an Orbit Card and finishes Phase 0."
+        },
+        {
           id: "wet-dress",
           group: "Now",
           title: "Stacking and the wet dress rehearsal",
@@ -222,7 +232,7 @@
             "Booster 7 and Ship 24 ran seven partial tanking tests between October 2022 and January 2023. On 23 January 2023 they loaded the full stack, more than 4.5 million kg of propellant, and counted down without firing.",
             "Afterwards Ship 24 was destacked so Booster 7 could fire all 33 engines. Water tanks for a deluge system were only arriving at the pad around then."
           ],
-          game: "Live since 0.25.0-stack. The tower (pad level 4, 150 steel) stacks a passed Ship on a passed booster. Partial fills come first and can be repeated for data. The full wet dress rehearsal needs a bigger tank farm and an open range. Each stage rolls its own odds, and a clean rehearsal makes the stack Ready for flight. The deluge waits for 0.26.0-suborbital."
+          game: "Live since 0.25.0-stack; updated in 0.26.0-orbit. The tower (pad level 4, 150 steel) stacks a passed Ship on a passed booster. Partial fills come first, and a clean full wet dress rehearsal makes the stack Ready for flight for 7 days (re-qualified by a 1-day partial fill if it expires). The Water Deluge plate and pumps and full-stack launch to orbit are live in 0.26.0-orbit."
         },
       {
         id: "rp1",
@@ -263,7 +273,7 @@
         real: [
           "Getting off the pad is thrust and mass. Staying in orbit is specific impulse, a restart, and steering. Those are different failures, and the debrief should say which one you hit."
         ],
-        game: "Not in the game yet. A success leaves an orbit card with altitude, inclination, and the payload mass."
+        game: "Live for Starship full stacks since 0.26.0-orbit: a 5-phase ascent reaches 210 km and 7.80 km/s, records an Orbit Card (flight, day, stack, and LEO payload reserve), and closes Phase 0. Falcon 1 orbital flights arrive in Phase 4."
       },
       {
         id: "reuse",
@@ -283,7 +293,7 @@
         real: [
           "Cargo to a station, a crew flight, a satellite for another country, and a military payload are different promises. Each one waits until your rocket has flown that class."
         ],
-        game: "The first paying contract arrives with the suborbital flight test at 0.26.0-suborbital. NASA, crew, foreign, and military cards come in the Falcon story."
+        game: "Paying contracts move to Phase 1 (after recovery and catch) and Phase 7. NASA, crew, foreign, and military cards come in the Falcon story."
       },
       {
         id: "falcon-9",
@@ -323,7 +333,7 @@
         real: [
           "Starbase in Texas is where Starship was really developed. Phase 0 of this game is that story, from the first Starhopper to orbit. Falcon never started there."
         ],
-        game: "Ship and Super Heavy are built and static-fired from 0.23.0-stages. The tower, the stack, and the wet dress rehearsal arrived in 0.25.0-stack. The catch comes at 1.1.0-catch. The depot opens the Moon and Mars branch."
+        game: "Ship and Super Heavy are built and static-fired from 0.23.0-stages. The tower, stack, and wet dress rehearsal arrived in 0.25.0-stack, and Water Deluge, Hot-Staging Ring, and full-stack orbital launch shipped in 0.26.0-orbit. Booster recovery and tower catch come in Phase 1 (1.0.0-recovery and 1.1.0-catch). The depot opens the Moon and Mars branch."
       },
       {
         id: "compute",
@@ -376,6 +386,6 @@
     window.addEventListener("hashchange", () => show(location.hash.slice(1)));
     show(location.hash.slice(1) || "how-to-use");
   </script>
-<footer class="wchg"><b>Changes</b><br>Changed 2026-12-17 by Gemini 4 Neon (Web): 0.25.3-program-ui shipped: Live tag bumped.<br>Changed 2026-12-17 by Gemini 4 Neon (Web): 0.25.2-hardware shipped: Live tag bumped and merlin card updated to the Starfactory Raptor Program.<br>Changed 2026-12-16 by Gemini (Neon) (Web): 0.25.1-pacing shipped: Live tag bumped.<br>Changed 2026-12-16 by Claude Opus 5.5 (Microsoft Copilot): 0.25.0-stack shipped: Live tag; the <code>wet-dress</code> card moves from Next to Now and reads Live; the <code>starship</code> card names the shipped row.<br>Changed 2026-12-16 by Claude Opus 5.5 (Microsoft Copilot): consistency review: the sky card matches the 0.24.1 T-0 and GO-call scrub rules.<br>Changed 2026-12-16 by Claude Opus 5.5 (Microsoft Copilot): new cards <code>launch-mount</code>, <code>learning-curve</code>, <code>program-budget</code>, and <code>wet-dress</code> (group Next); <code>thrust</code>, <code>static-fire</code>, <code>pad-and-bay</code>, <code>stages</code>, <code>customers</code>, and <code>starship</code> brought up to the live 0.24.2 rules and the renumbered rows; slot instead of berth.<br>Changed 2026-12-09 by Claude Opus (Microsoft Copilot): moved from <code>design-docs/learning-guide.html</code>, added the <code>stages</code> card, fixed the <code>starship</code> card, dropped “article”.</footer>
+<footer class="wchg"><b>Changes</b><br>Changed 2026-12-17 by Gemini 4 Neon (Web): 0.26.0-orbit shipped: Live tag bumped, added <code>deluge-hotstage-orbit</code> card, and updated <code>wet-dress</code>, <code>hop-orbit</code>, <code>customers</code>, and <code>starship</code> cards to live 0.26.0-orbit rules.<br>Changed 2026-12-17 by Gemini 4 Neon (Web): 0.25.3-program-ui shipped: Live tag bumped.<br>Changed 2026-12-17 by Gemini 4 Neon (Web): 0.25.2-hardware shipped: Live tag bumped and merlin card updated to the Starfactory Raptor Program.<br>Changed 2026-12-16 by Gemini (Neon) (Web): 0.25.1-pacing shipped: Live tag bumped.<br>Changed 2026-12-16 by Claude Opus 5.5 (Microsoft Copilot): 0.25.0-stack shipped: Live tag; the <code>wet-dress</code> card moves from Next to Now and reads Live; the <code>starship</code> card names the shipped row.<br>Changed 2026-12-16 by Claude Opus 5.5 (Microsoft Copilot): consistency review: the sky card matches the 0.24.1 T-0 and GO-call scrub rules.<br>Changed 2026-12-16 by Claude Opus 5.5 (Microsoft Copilot): new cards <code>launch-mount</code>, <code>learning-curve</code>, <code>program-budget</code>, and <code>wet-dress</code> (group Next); <code>thrust</code>, <code>static-fire</code>, <code>pad-and-bay</code>, <code>stages</code>, <code>customers</code>, and <code>starship</code> brought up to the live 0.24.2 rules and the renumbered rows; slot instead of berth.<br>Changed 2026-12-09 by Claude Opus (Microsoft Copilot): moved from <code>design-docs/learning-guide.html</code>, added the <code>stages</code> card, fixed the <code>starship</code> card, dropped “article”.</footer>
 </body>
 </html>

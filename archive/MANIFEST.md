@@ -42,3 +42,4 @@
 | index-0.25.0-stack.html | 0.25.0-stack | Playable site before the active-job clock, concurrent Active Queue, site construction and rollout days, weather fronts, cadence bonus, and animation skips. |
 | index-0.25.1-pacing.html | 0.25.1-pacing | Playable site before Defect Check vs Rework, costly steel+money repairs, 3-tone Condition bars, Starfactory Raptor Program (1.0–2.0), wider residual build spreads, and the Logs & Run Export modal. |
 | index-0.25.2-hardware.html | 0.25.2-hardware | Playable site before the Blueprint Cockpit Rocket Window, unified 5-tab Program Hub, zero-leak SN-to-SN Progression graph, filterable & searchable Run Log, healthy-Raptor Refurb threshold, and +8 tank data on non-stage Test to burst. |
+| index-0.25.3-program-ui.html | 0.25.3-program-ui | Playable site before the Water Deluge plate and pumps, Hot-Staging Ring, 7-day stack readiness window, 5-phase full-stack launch to orbit, Orbit Cards, and Phase 0 Complete summary screen. |
